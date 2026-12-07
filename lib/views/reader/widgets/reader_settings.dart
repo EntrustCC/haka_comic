@@ -1,10 +1,12 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
 import 'package:haka_comic/views/reader/providers/reader_provider.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 
 class ReaderSettings extends StatefulWidget {
-  const ReaderSettings({super.key});
+  const ReaderSettings({super.key, this.scrollController});
+  final ScrollController? scrollController;
 
   @override
   State<ReaderSettings> createState() => _ReaderSettingsState();
@@ -35,225 +37,224 @@ class _ReaderSettingsState extends State<ReaderSettings> {
     super.dispose();
   }
 
+  Widget _toggle(
+    String title,
+    bool value,
+    ValueChanged<bool> onChanged, {
+    String? subtitle,
+  }) {
+    return CupertinoListTile(
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      trailing: CupertinoSwitch(value: value, onChanged: onChanged),
+    );
+  }
+
+  Widget _slider({
+    required String title,
+    required String description,
+    required String label,
+    required double value,
+    required double min,
+    required double max,
+    required int divisions,
+    required ValueChanged<double> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(title, style: const TextStyle(fontSize: 17)),
+              ),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: CupertinoColors.secondaryLabel.resolveFrom(context),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            description,
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: CupertinoColors.secondaryLabel.resolveFrom(context),
+            ),
+          ),
+          SizedBox(
+            height: 40,
+            width: double.infinity,
+            child: CupertinoSlider(
+              value: value.clamp(min, max),
+              min: min,
+              max: max,
+              divisions: divisions,
+              onChanged: onChanged,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _section(String title, List<Widget> children) =>
+      CupertinoListSection.insetGrouped(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        header: Text(title),
+        hasLeading: false,
+        children: children,
+      );
+
   @override
   Widget build(BuildContext context) {
     final showPageNumbers = context.stateSelector((p) => p.showPageNumbers);
-    final dimPagesInDarkMode = context.stateSelector(
-      (p) => p.dimPagesInDarkMode,
-    );
+    final dimPages = context.stateSelector((p) => p.dimPagesInDarkMode);
+    final width = context.stateSelector((p) => p.verticalListWidthRatio);
 
-    final widthRatio = context.stateSelector((p) => p.verticalListWidthRatio);
-
-    final volumeController = context.reader.volumeController;
-    final volumeUpAction = context.reader.volumeUpAction;
-    final volumeDownAction = context.reader.volumeDownAction;
-
-    return Scaffold(
-      appBar: AppBar(title: const Text('阅读设置')),
-      body: SafeArea(
-        child: ListView(
-          children: [
-            SwitchListTile(
-              value: showPageNumbers,
-              onChanged: (v) {
-                context.stateReader.toggleShowPageNumbers();
-              },
-              title: const Text('显示页码'),
+    return IosPageScaffold(
+      title: '阅读设置',
+      automaticallyImplyLeading: false,
+      trailing: CupertinoButton(
+        padding: EdgeInsets.zero,
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('完成'),
+      ),
+      body: ListView(
+        controller: widget.scrollController,
+        padding: const EdgeInsets.only(top: 16, bottom: 8),
+        children: [
+          _section('显示', [
+            _toggle(
+              '显示页码',
+              showPageNumbers,
+              (_) => context.stateReader.toggleShowPageNumbers(),
             ),
-            SwitchListTile(
-              title: const Text('深色模式下调暗漫画'),
-              value: dimPagesInDarkMode,
-              onChanged: (value) =>
-                  context.stateReader.dimPagesInDarkMode = value,
+            _toggle(
+              '深色模式下调暗漫画',
+              dimPages,
+              (v) => context.stateReader.dimPagesInDarkMode = v,
             ),
+            _slider(
+              title: '漫画宽度',
+              label: '${(width * 100).round()}% 屏宽',
+              description: '调整连续阅读时漫画的宽度，适合长条漫画和大屏阅读。',
+              value: width,
+              min: 0.2,
+              max: 1,
+              divisions: 8,
+              onChanged: (v) => context.stateReader.verticalListWidthRatio = v,
+            ),
+          ]),
+          _section('翻页', [
             ValueListenableBuilder(
               valueListenable: slipFactor,
-              builder: (context, value, child) {
-                return ListTile(
-                  title: const Text('滑动距离'),
-                  trailing: Text('$value * 屏高'),
-                  subtitle: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 5,
-                    children: [
-                      const Text('用于调整阅读时翻页的滑动距离。仅在“连续从上到下”阅读模式下生效。'),
-                      Slider(
-                        padding: const .symmetric(horizontal: 0.0),
-                        value: value * 10,
-                        min: 3,
-                        max: 10,
-                        divisions: 7,
-                        onChanged: (value) {
-                          slipFactor.value = value / 10;
-                          AppConf().slipFactor = value / 10;
-                        },
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            ListTile(
-              title: const Text('漫画宽度'),
-              trailing: Text('$widthRatio * 屏宽'),
-              subtitle: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 5,
-                children: [
-                  const Text(
-                    '用于调整阅读时漫画的宽度，对于大屏阅读韩漫等类似漫画时可能有帮助。仅在“连续从上到下”阅读模式下生效。',
-                  ),
-                  Slider(
-                    padding: const .symmetric(horizontal: 0.0),
-                    value: widthRatio * 10,
-                    min: 2,
-                    max: 10,
-                    divisions: 8,
-                    onChanged: (double v) {
-                      context.stateReader.verticalListWidthRatio = v / 10;
-                    },
-                  ),
-                ],
+              builder: (context, value, _) => _slider(
+                title: '滑动距离',
+                label: '${(value * 100).round()}% 屏高',
+                description: '连续阅读时，每次翻页移动的距离。',
+                value: value,
+                min: 0.3,
+                max: 1,
+                divisions: 7,
+                onChanged: (v) {
+                  slipFactor.value = v;
+                  AppConf().slipFactor = v;
+                },
               ),
             ),
             ValueListenableBuilder(
-              valueListenable: enableGesture,
-              builder: (context, value, child) {
-                return SwitchListTile(
-                  value: value,
-                  onChanged: (value) {
-                    AppConf().enableGesture = value;
-                    enableGesture.value = value;
-                  },
-                  title: const Text('点击翻页'),
-                  subtitle: const Text('启用时，点击屏幕特定区域可以翻页。'),
-                );
-              },
-            ),
-            ValueListenableBuilder(
-              valueListenable: verticalCenterFraction,
-              builder: (context, value, child) {
-                return ListTile(
-                  title: const Text('条漫菜单呼出占比'),
-                  trailing: Text('$value * 屏高'),
-                  subtitle: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 5,
-                    children: [
-                      const Text(
-                        '设置条漫模式下，屏幕中心有多少比例的区域可以呼出菜单，剩余区域用于翻页。当“点击翻页”启用时生效。',
-                      ),
-                      Slider(
-                        padding: const .symmetric(horizontal: 0.0),
-                        value: value * 10,
-                        min: 1,
-                        max: 8,
-                        divisions: 7,
-                        onChanged: (value) {
-                          verticalCenterFraction.value = value / 10;
-                          AppConf().verticalCenterFraction = value / 10;
-                        },
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            ValueListenableBuilder(
-              valueListenable: horizontalCenterFraction,
-              builder: (context, value, child) {
-                return ListTile(
-                  title: const Text('页漫菜单呼出占比'),
-                  trailing: Text('$value * 屏宽'),
-                  subtitle: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 5,
-                    children: [
-                      const Text('效果与“条漫菜单呼出占比”相同，但用于横向阅读模式。'),
-                      Slider(
-                        padding: const .symmetric(horizontal: 0.0),
-                        value: value * 10,
-                        min: 1,
-                        max: 8,
-                        divisions: 7,
-                        onChanged: (value) {
-                          horizontalCenterFraction.value = value / 10;
-                          AppConf().horizontalCenterFraction = value / 10;
-                        },
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-            ValueListenableBuilder(
               valueListenable: enablePageAnimation,
-              builder: (context, value, child) {
-                return SwitchListTile(
-                  value: value,
-                  onChanged: (value) {
-                    AppConf().enablePageAnimation = value;
-                    enablePageAnimation.value = value;
-                  },
-                  title: const Text('翻页动画'),
-                  subtitle: const Text('关闭后，点击翻页时不会有过渡动画。有助于改善墨水屏设备的阅读体验。'),
-                );
-              },
+              builder: (context, value, _) => _toggle('翻页动画', value, (v) {
+                enablePageAnimation.value = v;
+                AppConf().enablePageAnimation = v;
+              }),
             ),
             ValueListenableBuilder(
               valueListenable: enableVolume,
-              builder: (context, value, child) {
-                return SwitchListTile(
-                  value: value,
-                  onChanged: (value) {
-                    AppConf().enableVolume = value;
-                    enableVolume.value = value;
-                    if (value) {
-                      volumeController.startListening(
-                        volumeUpAction: volumeUpAction,
-                        volumeDownAction: volumeDownAction,
-                      );
-                    } else {
-                      volumeController.stopListening();
-                    }
-                  },
-                  title: const Text('音量键翻页'),
-                  subtitle: const Text('启用时，可以使用音量键翻页。'),
-                );
-              },
+              builder: (context, value, _) => _toggle('音量键翻页', value, (v) {
+                enableVolume.value = v;
+                AppConf().enableVolume = v;
+                final reader = context.reader;
+                if (v) {
+                  reader.volumeController.startListening(
+                    volumeUpAction: reader.volumeUpAction,
+                    volumeDownAction: reader.volumeDownAction,
+                  );
+                } else {
+                  reader.volumeController.stopListening();
+                }
+              }),
+            ),
+          ]),
+          _section('触控区域', [
+            ValueListenableBuilder(
+              valueListenable: enableGesture,
+              builder: (context, value, _) => _toggle('点击翻页', value, (v) {
+                enableGesture.value = v;
+                AppConf().enableGesture = v;
+              }),
             ),
             ValueListenableBuilder(
-              valueListenable: preloadImageCount,
-              builder: (context, value, child) {
-                return ListTile(
-                  title: const Text('预加载图片数量'),
-                  trailing: Text('$value张'),
-                  subtitle: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 5,
-                    children: [
-                      const Text('网络较差时可以适当调大，但可能有一定性能负担。'),
-                      Slider(
-                        padding: const .symmetric(horizontal: 0.0),
-                        value: value.toDouble(),
-                        min: 2,
-                        max: 8,
-                        divisions: 6,
-                        onChanged: (value) {
-                          final count = value.round();
-                          preloadImageCount.value = count;
-                          AppConf().preloadImageCount = count;
-                          context.reader.preloadController.maxPreloadCount =
-                              count;
-                        },
-                      ),
-                    ],
-                  ),
-                );
-              },
+              valueListenable: verticalCenterFraction,
+              builder: (context, value, _) => _slider(
+                title: '条漫菜单区域',
+                label: '${(value * 100).round()}% 屏高',
+                description: '屏幕中间区域用于呼出菜单，两侧用于翻页。开启点击翻页后生效。',
+                value: value,
+                min: 0.1,
+                max: 0.8,
+                divisions: 7,
+                onChanged: (v) {
+                  verticalCenterFraction.value = v;
+                  AppConf().verticalCenterFraction = v;
+                },
+              ),
             ),
-          ],
-        ),
+            ValueListenableBuilder(
+              valueListenable: horizontalCenterFraction,
+              builder: (context, value, _) => _slider(
+                title: '页漫菜单区域',
+                label: '${(value * 100).round()}% 屏宽',
+                description: '横向阅读时，屏幕中间用于呼出菜单的区域。',
+                value: value,
+                min: 0.1,
+                max: 0.8,
+                divisions: 7,
+                onChanged: (v) {
+                  horizontalCenterFraction.value = v;
+                  AppConf().horizontalCenterFraction = v;
+                },
+              ),
+            ),
+          ]),
+          _section('性能', [
+            ValueListenableBuilder(
+              valueListenable: preloadImageCount,
+              builder: (context, value, _) => _slider(
+                title: '预加载图片',
+                label: '$value 张',
+                description: '网络较慢时可以适当增加，数量越多占用的内存也越多。',
+                value: value.toDouble(),
+                min: 2,
+                max: 8,
+                divisions: 6,
+                onChanged: (v) {
+                  final count = v.round();
+                  preloadImageCount.value = count;
+                  AppConf().preloadImageCount = count;
+                  context.reader.preloadController.maxPreloadCount = count;
+                },
+              ),
+            ),
+          ]),
+        ],
       ),
     );
   }

@@ -1,5 +1,8 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+
 import 'dart:async';
 import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/http.dart';
@@ -109,7 +112,7 @@ class _ProfileLoadingHeader extends StatelessWidget {
       height: 200 + context.top,
       child: Padding(
         padding: .only(top: context.top),
-        child: const Center(child: CircularProgressIndicator()),
+        child: const Center(child: CupertinoActivityIndicator()),
       ),
     );
   }

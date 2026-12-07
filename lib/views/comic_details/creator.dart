@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/extension.dart';
@@ -20,17 +20,13 @@ class ComicCreator extends StatelessWidget {
     final String time = updatedAt == null
         ? ''
         : DateTime.parse(updatedAt!).toString().split(' ')[0];
-    return InkWell(
-      onTap: () => showCreator(context, creator),
-      borderRadius: const BorderRadius.all(Radius.circular(8)),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-        decoration: BoxDecoration(
-          color: context.colorScheme.surfaceContainer,
-          borderRadius: const BorderRadius.all(Radius.circular(8)),
-        ),
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: () => showCreator(context, creator),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
         child: Row(
-          spacing: 8,
+          spacing: 10,
           children: [
             UiImage(
               shape: .circle,
@@ -39,18 +35,32 @@ class ComicCreator extends StatelessWidget {
               width: 40,
               height: 40,
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 5,
-              children: [
-                Text(
-                  creator?.name ?? '',
-                  style: context.textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(time, style: context.textTheme.bodySmall),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 3,
+                children: [
+                  Text(
+                    creator?.name ?? '',
+                    style: context.textTheme.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    time,
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: CupertinoColors.secondaryLabel.resolveFrom(
+                        context,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              CupertinoIcons.chevron_right,
+              size: 16,
+              color: CupertinoColors.tertiaryLabel.resolveFrom(context),
             ),
           ],
         ),

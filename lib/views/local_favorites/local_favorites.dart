@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
 import 'package:go_router/go_router.dart';
@@ -318,8 +319,7 @@ class _LocalFavoritesState extends State<LocalFavorites> with RequestMixin {
     return ListTile(
       key: key,
       selected: selected,
-      selectedTileColor:
-          context.brightness == Brightness.dark
+      selectedTileColor: context.brightness == Brightness.dark
           ? AppTheme.darkFill
           : AppTheme.fill,
       title: Text(
@@ -329,11 +329,7 @@ class _LocalFavoritesState extends State<LocalFavorites> with RequestMixin {
         overflow: TextOverflow.ellipsis,
       ),
       trailing: Text('$count', style: AppTheme.caption),
-      leading: Icon(
-        Icons.folder,
-        size: 28,
-        color: context.colorScheme.primary,
-      ),
+      leading: Icon(Icons.folder, size: 28, color: context.colorScheme.primary),
       onTap: onTap,
     );
   }
@@ -425,7 +421,7 @@ class _LocalFavoritesState extends State<LocalFavorites> with RequestMixin {
           onRetry: _getFoldersHandler.refresh,
         ),
 
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Center(child: CupertinoActivityIndicator()),
       },
     );
   }

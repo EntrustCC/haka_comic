@@ -204,16 +204,20 @@ class _AppState extends State<App> with RequestMixin {
   ThemeData getTheme(Brightness brightness, Color accent) {
     final base = AppTheme.material(brightness);
     final isDark = brightness == Brightness.dark;
+    final resolvedAccent = isDark && accent == AppTheme.tint
+        ? const Color(0xFF0A84FF)
+        : accent;
 
     return base.copyWith(
       colorScheme: base.colorScheme.copyWith(
-        primary: accent,
+        primary: resolvedAccent,
         onPrimary: CupertinoColors.white,
-        secondary: isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel,
+        secondary: isDark
+            ? AppTheme.darkSecondaryLabel
+            : AppTheme.secondaryLabel,
       ),
-      cupertinoOverrideTheme: AppTheme.cupertino(brightness).copyWith(
-        primaryColor: accent,
-      ),
+      cupertinoOverrideTheme: AppTheme.cupertino(brightness)
+          .copyWith(primaryColor: resolvedAccent),
     );
   }
 
@@ -229,7 +233,7 @@ class _AppState extends State<App> with RequestMixin {
     final themeColor = context.themeColorSelector((p) => p.themeColor);
     final accent = _resolveAccent(themeColor);
     return MaterialApp.router(
-      title: "cc Comic",
+      title: "cc comic",
       routerConfig: appRouter,
       theme: getTheme(Brightness.light, accent),
       darkTheme: getTheme(Brightness.dark, accent),

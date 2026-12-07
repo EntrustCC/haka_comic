@@ -1,9 +1,12 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/widgets/error_page.dart';
+import 'package:haka_comic/widgets/ios/ios_dialogs.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class Logs extends StatefulWidget {
@@ -85,6 +88,17 @@ class _LogsState extends State<Logs> with RequestMixin {
     Toast.show(message: '已复制');
   }
 
+  Future<void> _confirmClear() async {
+    final confirmed = await IosDialogs.confirm(
+      context,
+      title: '清空日志',
+      message: '清空后无法恢复。',
+      confirmLabel: '清空',
+      destructive: true,
+    );
+    if (confirmed && mounted) _clearHandler.run();
+  }
+
   Widget _buildBody() {
     return switch (_handler.state) {
       Success(:final data) => _buildSuccessState(data),
@@ -92,7 +106,7 @@ class _LogsState extends State<Logs> with RequestMixin {
         errorMessage: error.toString(),
         onRetry: _handler.refresh,
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const Center(child: CupertinoActivityIndicator()),
     };
   }
 
@@ -122,7 +136,9 @@ class _LogsState extends State<Logs> with RequestMixin {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkCardBackground : AppTheme.cardBackground,
+        color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(
+          context,
+        ),
         borderRadius: BorderRadius.circular(AppTheme.sectionRadius + 2),
         border: Border(left: BorderSide(color: levelStyle.textColor, width: 3)),
       ),
@@ -189,15 +205,18 @@ class _LogsState extends State<Logs> with RequestMixin {
             ),
           ),
         ),
-        IconButton(
+        CupertinoButton(
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(44, 44),
           onPressed: () => _copyLog(log),
-          tooltip: '复制日志',
-          icon: Icon(
-            Icons.copy_rounded,
-            size: 18,
-            color: scheme.onSurfaceVariant,
+          child: Tooltip(
+            message: '复制日志',
+            child: Icon(
+              CupertinoIcons.doc_on_doc,
+              size: 18,
+              color: scheme.onSurfaceVariant,
+            ),
           ),
-          visualDensity: VisualDensity.compact,
         ),
       ],
     );
@@ -237,23 +256,20 @@ class _LogsState extends State<Logs> with RequestMixin {
   @override
   Widget build(BuildContext context) {
     final isClearing = _clearHandler.state.loading;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('日志'),
-        actions: [
-          IconButton(
-            tooltip: '清空日志',
-            onPressed: isClearing ? null : _clearHandler.run,
-            icon: isClearing
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.delete_forever_rounded),
-          ),
-        ],
+    return IosPageScaffold(
+      title: '日志',
+      trailing: CupertinoButton(
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(44, 44),
+        onPressed: isClearing ? null : _confirmClear,
+        child: Tooltip(
+          message: '清空日志',
+          child: isClearing
+              ? const CupertinoActivityIndicator(radius: 8)
+              : const Icon(CupertinoIcons.delete),
+        ),
       ),
-      body: SafeArea(child: _buildBody()),
+      body: _buildBody(),
     );
   }
 

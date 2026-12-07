@@ -18,6 +18,12 @@ import UIKit
   }
 
   private func registerCustomPlugins(with registry: FlutterPluginRegistry) {
+    if !registry.hasPlugin(CcNativeUiPlugin.pluginKey),
+      let registrar = registry.registrar(forPlugin: CcNativeUiPlugin.pluginKey)
+    {
+      CcNativeUiPlugin.register(with: registrar)
+    }
+
     if !registry.hasPlugin(HakaIosFileSaverPlugin.pluginKey),
       let registrar = registry.registrar(forPlugin: HakaIosFileSaverPlugin.pluginKey)
     {

@@ -1,16 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 enum ButtonType { filled, text }
 
-class Button extends StatefulWidget {
-  final ButtonType type;
-
-  final Widget child;
-
-  final void Function()? onPressed;
-
-  final bool isLoading;
-
+/// 保留业务按钮接口，统一使用 Cupertino 的点击反馈和 loading 状态。
+class Button extends StatelessWidget {
   const Button({
     super.key,
     required this.type,
@@ -18,14 +11,12 @@ class Button extends StatefulWidget {
     this.onPressed,
     this.isLoading = false,
   });
-
   const Button.filled({
     super.key,
     required this.child,
     this.onPressed,
     this.isLoading = false,
   }) : type = ButtonType.filled;
-
   const Button.text({
     super.key,
     required this.child,
@@ -33,47 +24,35 @@ class Button extends StatefulWidget {
     this.isLoading = false,
   }) : type = ButtonType.text;
 
-  @override
-  State<Button> createState() => _ButtonState();
-}
-
-class _ButtonState extends State<Button> {
-  Widget _buildCircularProgressIndicator(ButtonType type) {
-    final Size size = switch (type) {
-      ButtonType.filled => const Size(24, 24),
-      ButtonType.text => const Size(14, 14),
-    };
-    return Builder(
-      builder: (context) {
-        final textColor = DefaultTextStyle.of(context).style.color;
-        return CircularProgressIndicator(
-          constraints: BoxConstraints.tight(size),
-          strokeWidth: 2,
-          color: textColor,
-        );
-      },
-    );
-  }
-
-  Widget buildButton() {
-    return switch (widget.type) {
-      ButtonType.filled => FilledButton(
-        onPressed: widget.isLoading ? () {} : widget.onPressed,
-        child: widget.isLoading
-            ? _buildCircularProgressIndicator(widget.type)
-            : widget.child,
-      ),
-      ButtonType.text => TextButton(
-        onPressed: widget.isLoading ? () {} : widget.onPressed,
-        child: widget.isLoading
-            ? _buildCircularProgressIndicator(widget.type)
-            : widget.child,
-      ),
-    };
-  }
+  final ButtonType type;
+  final Widget child;
+  final VoidCallback? onPressed;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
-    return buildButton();
+    final filled = type == ButtonType.filled;
+    final content = isLoading
+        ? CupertinoActivityIndicator(
+            radius: filled ? 10 : 8,
+            color: filled ? CupertinoColors.white : null,
+          )
+        : child;
+    if (filled) {
+      return CupertinoButton.filled(
+        onPressed: isLoading ? null : onPressed,
+        disabledColor: isLoading
+            ? CupertinoTheme.of(context).primaryColor
+            : CupertinoColors.tertiarySystemFill,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        borderRadius: BorderRadius.circular(12),
+        child: content,
+      );
+    }
+    return CupertinoButton(
+      onPressed: isLoading ? null : onPressed,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: content,
+    );
   }
 }

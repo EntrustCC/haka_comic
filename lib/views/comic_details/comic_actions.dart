@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/database/read_record_helper.dart';
 import 'package:haka_comic/network/models.dart';
@@ -27,58 +27,66 @@ class ComicActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        spacing: 8,
-        children: [
-          if (UiMode.notM1(context)) ...[
-            IosPillButton(
-              icon: const Icon(Icons.menu_book_outlined),
-              label: '从头开始',
-              onPressed: () => onStartRead(),
-            ),
-            if (readRecord != null)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (UiMode.notM1(context))
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
               IosPillButton(
-                icon: const Icon(Icons.bookmark_border),
-                label: '继续阅读',
-                onPressed: () => onStartRead(
-                  chapterId: readRecord!.chapterId,
-                  pageNo: readRecord!.pageNo,
-                ),
+                icon: const Icon(CupertinoIcons.book),
+                label: '从头开始',
+                onPressed: () => onStartRead(),
               ),
-          ],
-          LikedAction(isLiked: data.isLiked, id: comicId),
-          CollectAction(isFavorite: data.isFavourite, id: comicId),
-          IosPillButton(
-            icon: const Icon(Icons.mode_comment_outlined),
-            label: '${data.commentsCount}',
-            onPressed: data.allowComment
-                ? () {
-                    context.push('/comments/$comicId');
-                  }
-                : null,
-          ),
-          IosPillButton(
-            icon: const Icon(Icons.download_outlined),
-            label: '下载',
-            onPressed: () {
-              context.push(
-                '/downloader',
-                extra: {
-                  'chapters': chapters,
-                  'downloadComic': DownloadComic(
-                    id: comicId,
-                    title: data.title,
-                    cover: data.thumb.url,
-                    image: data.thumb,
+              if (readRecord != null)
+                IosPillButton(
+                  icon: const Icon(CupertinoIcons.bookmark),
+                  label: '继续阅读',
+                  onPressed: () => onStartRead(
+                    chapterId: readRecord!.chapterId,
+                    pageNo: readRecord!.pageNo,
                   ),
-                },
-              );
-            },
+                ),
+            ],
           ),
-        ],
-      ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            LikedAction(isLiked: data.isLiked, id: comicId),
+            CollectAction(isFavorite: data.isFavourite, id: comicId),
+            IosPillButton(
+              icon: const Icon(CupertinoIcons.chat_bubble),
+              label: '${data.commentsCount}',
+              onPressed: data.allowComment
+                  ? () {
+                      context.push('/comments/$comicId');
+                    }
+                  : null,
+            ),
+            IosPillButton(
+              icon: const Icon(CupertinoIcons.arrow_down_circle),
+              label: '下载',
+              onPressed: () {
+                context.push(
+                  '/downloader',
+                  extra: {
+                    'chapters': chapters,
+                    'downloadComic': DownloadComic(
+                      id: comicId,
+                      title: data.title,
+                      cover: data.thumb.url,
+                      image: data.thumb,
+                    ),
+                  },
+                );
+              },
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

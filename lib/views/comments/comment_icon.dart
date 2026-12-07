@@ -1,5 +1,4 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 class CommentIcon extends StatelessWidget {
   const CommentIcon({
@@ -8,6 +7,7 @@ class CommentIcon extends StatelessWidget {
     this.loading = false,
     required this.icon,
     required this.count,
+    this.semanticLabel = '评论',
   });
 
   final VoidCallback? onTap;
@@ -18,26 +18,50 @@ class CommentIcon extends StatelessWidget {
 
   final int count;
 
+  final String semanticLabel;
+
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: .circular(99),
-      child: Padding(
-        padding: const .symmetric(horizontal: 6, vertical: 3),
-        child: Row(
-          spacing: 5,
-          mainAxisSize: .min,
-          children: [
-            loading
-                ? CircularProgressIndicator(
-                    constraints: .tight(const Size(12, 12)),
-                    strokeWidth: 1,
-                    color: context.textTheme.bodySmall?.color,
-                  )
-                : icon,
-            Text('$count', style: context.textTheme.bodySmall),
-          ],
+    return Semantics(
+      button: onTap != null,
+      label: semanticLabel,
+      value: '$count',
+      child: CupertinoButton(
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(44, 44),
+        onPressed: onTap,
+        child: SizedBox(
+          width: 44,
+          child: Row(
+            spacing: 5,
+            mainAxisSize: .min,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              loading
+                  ? CupertinoActivityIndicator(
+                      radius: 6,
+                      color: CupertinoColors.secondaryLabel.resolveFrom(
+                        context,
+                      ),
+                    )
+                  : IconTheme.merge(
+                      data: IconThemeData(
+                        size: 16,
+                        color: CupertinoColors.secondaryLabel.resolveFrom(
+                          context,
+                        ),
+                      ),
+                      child: icon,
+                    ),
+              Text(
+                '$count',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: CupertinoColors.secondaryLabel.resolveFrom(context),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

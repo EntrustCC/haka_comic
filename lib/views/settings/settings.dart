@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart' hide Block;
-import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/settings/app_icon.dart';
 import 'package:haka_comic/views/settings/auth.dart';
 import 'package:haka_comic/views/settings/browse_mode.dart';
@@ -17,122 +15,112 @@ import 'package:haka_comic/views/settings/theme.dart' as t;
 import 'package:haka_comic/views/settings/theme_color.dart';
 import 'package:haka_comic/views/settings/widgets/block.dart';
 import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 
 class Settings extends StatelessWidget {
   const Settings({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.brightness == Brightness.dark;
-    return Scaffold(
-      backgroundColor: isDark
-          ? AppTheme.darkGroupedBackground
-          : AppTheme.groupedBackground,
-      appBar: AppBar(title: const Text('设置')),
-      body: SafeArea(
-        child: ListView(
-          padding: const .fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            32,
+    return IosPageScaffold(
+      title: '设置',
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+        children: [
+          Block(
+            title: '外观',
+            children: [
+              const t.Theme(),
+              const ThemeColor(),
+              if (isAndroid) const AppIcon(),
+            ],
           ),
-          children: [
-            Block(
-              title: '外观',
-              children: [
-                const t.Theme(),
-                const ThemeColor(),
-                if (isAndroid) const AppIcon(),
-              ],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            Block(
-              title: '哔咔相关',
-              children: [
-                const ChangePassword(),
-                const ChangeImageQuality(),
-                MenuListTile.withAction(
-                  icon: Icons.network_check_outlined,
-                  title: 'API切换',
-                  onTap: () => context.push('/api_settings'),
-                  subtitle: const Text('修改访问的服务器地址'),
-                ),
-                MenuListTile.withAction(
-                  icon: Icons.topic_outlined,
-                  title: '显示的分类',
-                  onTap: () => context.push('/visible_categories'),
-                  subtitle: const Text('可设置分类页显示哪些分类'),
-                ),
-                MenuListTile.withAction(
-                  icon: Icons.label_off_outlined,
-                  title: '屏蔽',
-                  onTap: () => context.push('/block_settings'),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            Block(
-              title: '代理',
-              children: [
-                MenuListTile.withAction(
-                  icon: Icons.hub_outlined,
-                  title: 'SOCKS5代理',
-                  onTap: () => context.push('/proxy_settings'),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            const Block(
-              title: '浏览',
-              children: [BrowseMode(), Pager(), ComicBlockScale()],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            Block(
-              title: '备份',
-              children: [
-                MenuListTile.withAction(
-                  icon: Icons.backup_outlined,
-                  title: 'WebDAV',
-                  onTap: () {
-                    context.push('/webdav');
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            Block(
-              title: '通用',
-              children: [
-                if (!isIOS) const DownloadPathSetting(),
-                const ClearCache(),
-                const Auth(),
-                MenuListTile.withAction(
-                  icon: Icons.info_outline,
-                  title: '关于',
-                  onTap: () {
-                    context.push('/about');
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            Block(
-              title: '调试',
-              children: [
-                MenuListTile.withAction(
-                  icon: Icons.bug_report_outlined,
-                  title: '日志',
-                  onTap: () {
-                    context.push('/logs');
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            const Block(children: [Logout()]),
-          ],
-        ),
+          const SizedBox(height: 32),
+          Block(
+            title: '哔咔相关',
+            children: [
+              const ChangePassword(),
+              const ChangeImageQuality(),
+              MenuListTile.withAction(
+                icon: Icons.network_check_outlined,
+                title: 'API切换',
+                onTap: () => context.push('/api_settings'),
+                subtitle: const Text('修改访问的服务器地址'),
+              ),
+              MenuListTile.withAction(
+                icon: Icons.topic_outlined,
+                title: '显示的分类',
+                onTap: () => context.push('/visible_categories'),
+                subtitle: const Text('可设置分类页显示哪些分类'),
+              ),
+              MenuListTile.withAction(
+                icon: Icons.label_off_outlined,
+                title: '屏蔽',
+                onTap: () => context.push('/block_settings'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          Block(
+            title: '代理',
+            children: [
+              MenuListTile.withAction(
+                icon: Icons.hub_outlined,
+                title: 'SOCKS5代理',
+                onTap: () => context.push('/proxy_settings'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          const Block(
+            title: '浏览',
+            children: [BrowseMode(), Pager(), ComicBlockScale()],
+          ),
+          const SizedBox(height: 32),
+          Block(
+            title: '备份',
+            children: [
+              MenuListTile.withAction(
+                icon: Icons.backup_outlined,
+                title: 'WebDAV',
+                onTap: () {
+                  context.push('/webdav');
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          Block(
+            title: '通用',
+            children: [
+              if (!isIOS) const DownloadPathSetting(),
+              const ClearCache(),
+              const Auth(),
+              MenuListTile.withAction(
+                icon: Icons.info_outline,
+                title: '关于',
+                onTap: () {
+                  context.push('/about');
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          Block(
+            title: '调试',
+            children: [
+              MenuListTile.withAction(
+                icon: Icons.bug_report_outlined,
+                title: '日志',
+                onTap: () {
+                  context.push('/logs');
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 32),
+          const Block(children: [Logout()]),
+        ],
       ),
     );
   }

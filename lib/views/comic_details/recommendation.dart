@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -146,7 +148,7 @@ class _RecommendationState extends State<Recommendation> with RequestMixin {
       child: Builder(
         builder: (context) {
           if (handler.state case Loading()) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: CupertinoActivityIndicator());
           }
 
           if (handler.state case Error()) {

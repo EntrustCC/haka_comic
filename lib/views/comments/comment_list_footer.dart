@@ -1,5 +1,4 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 class CommentListFooter extends StatelessWidget {
   const CommentListFooter({super.key, required this.loading});
@@ -12,11 +11,14 @@ class CommentListFooter extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Center(
         child: loading
-            ? CircularProgressIndicator(
-                constraints: BoxConstraints.tight(const Size(28, 28)),
-                strokeWidth: 3,
-              )
-            : Text('没有更多数据了', style: context.textTheme.bodySmall),
+            ? const CupertinoActivityIndicator(radius: 14)
+            : Text(
+                '没有更多数据了',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: CupertinoColors.secondaryLabel.resolveFrom(context),
+                ),
+              ),
       ),
     );
   }

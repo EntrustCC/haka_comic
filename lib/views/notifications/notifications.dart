@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/mixin/pagination.dart';
 import 'package:haka_comic/network/http.dart';
@@ -65,12 +66,7 @@ class _NotificationsState extends State<Notifications>
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Center(
                     child: _handler.state.loading
-                        ? CircularProgressIndicator(
-                            constraints: BoxConstraints.tight(
-                              const Size(28, 28),
-                            ),
-                            strokeWidth: 3,
-                          )
+                        ? const CupertinoActivityIndicator(radius: 14)
                         : Text('没有更多数据了', style: context.textTheme.bodySmall),
                   ),
                 );
@@ -115,7 +111,7 @@ class _NotificationsState extends State<Notifications>
           errorMessage: error.toString(),
           onRetry: _refresh,
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Center(child: CupertinoActivityIndicator()),
       },
     );
   }

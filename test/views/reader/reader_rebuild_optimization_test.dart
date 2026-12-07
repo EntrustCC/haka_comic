@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSlider;
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show SemanticsAction;
@@ -114,17 +116,17 @@ void main() {
           start();
           await toggle();
           await tester.pump(const Duration(milliseconds: 100));
-          expect(find.byType(Slider), findsNothing);
+          expect(find.byType(CupertinoSlider), findsNothing);
 
           await toggle();
           await tester.pump(const Duration(milliseconds: 50));
           await toggle();
           await tester.pump(const Duration(milliseconds: 250));
-          expect(find.byType(Slider), findsOneWidget);
+          expect(find.byType(CupertinoSlider), findsOneWidget);
           expect(find.semantics.byAction(SemanticsAction.increase), findsOne);
 
           await toggle();
-          expect(find.byType(Slider), findsNothing);
+          expect(find.byType(CupertinoSlider), findsNothing);
           expect(
             find.semantics.byAction(SemanticsAction.increase),
             findsNothing,

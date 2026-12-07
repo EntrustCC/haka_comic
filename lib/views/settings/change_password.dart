@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/config/app_config.dart';
@@ -5,7 +6,6 @@ import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
-import 'package:haka_comic/widgets/button.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class ChangePassword extends StatelessWidget {
@@ -17,7 +17,7 @@ class ChangePassword extends StatelessWidget {
       icon: Icons.edit_outlined,
       title: '修改密码',
       onTap: () {
-        showDialog(
+        showCupertinoDialog(
           context: context,
           builder: (context) => const ChangePassWordDialog(),
         );
@@ -59,36 +59,49 @@ class _ChangePassWordDialogState extends State<ChangePassWordDialog>
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return CupertinoAlertDialog(
       title: const Text('修改密码'),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        decoration: const InputDecoration(hintText: '新密码'),
+      content: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: CupertinoTextField(
+          controller: controller,
+          autofocus: true,
+          placeholder: '新密码',
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: CupertinoColors.tertiarySystemFill.resolveFrom(context),
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
       ),
       actions: [
-        TextButton(
+        CupertinoDialogAction(
           onPressed: () {
             context.pop();
           },
           child: const Text('取消'),
         ),
-        Button.text(
-          onPressed: () {
-            final password = controller.text;
-            if (password.isEmpty) {
-              Toast.show(message: '请输入新密码');
-              return;
-            }
-            _handler.run(
-              UpdatePasswordPayload(
-                newPassword: password,
-                oldPassword: AppConf.instance.password,
-              ),
-            );
-          },
-          isLoading: _handler.state.loading,
-          child: const Text('确定'),
+        CupertinoDialogAction(
+          onPressed: _handler.state.loading
+              ? null
+              : () {
+                  // 同一帧内的连续点击也不能重复提交密码更新。
+                  if (_handler.state.loading) return;
+                  final password = controller.text;
+                  if (password.isEmpty) {
+                    Toast.show(message: '请输入新密码');
+                    return;
+                  }
+                  _handler.run(
+                    UpdatePasswordPayload(
+                      newPassword: password,
+                      oldPassword: AppConf.instance.password,
+                    ),
+                  );
+                },
+          child: _handler.state.loading
+              ? const CupertinoActivityIndicator()
+              : const Text('确定'),
         ),
       ],
     );

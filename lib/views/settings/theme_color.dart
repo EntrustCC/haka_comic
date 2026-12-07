@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/providers/theme_color_provider.dart';
 import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
@@ -15,47 +14,14 @@ class ThemeColor extends StatelessWidget {
     final themeColor = context.themeColorSelector((p) => p.themeColor);
     return MenuListTile.withValue(
       title: '主题颜色',
-      value: themeColor.title,
+      value: themeColorLabel(themeColor),
       icon: Icons.color_lens_outlined,
       items: _colors.map((String color) {
         return PopupMenuItem(
           value: color,
           child: ListTile(
-            leading: color == 'System'
-                ? Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      gradient: SweepGradient(
-                        colors: ThemeColorOption.values
-                            .where((element) => element.title != 'System')
-                            .map((e) => e.color)
-                            .toList(),
-                        stops: _generateStops(7),
-                        center: Alignment.center,
-                        startAngle: 0,
-                        endAngle: 2 * pi,
-                        tileMode: TileMode.clamp,
-                      ),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.settings,
-                        size: 18,
-                        color: Colors.white,
-                      ),
-                    ),
-                  )
-                : Container(
-                    width: 20,
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: ThemeColorOption.fromTitle(color).color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-            title: Text(color),
+            title: Text(_colorLabel(color)),
+            selected: color == themeColor.title,
           ),
         );
       }).toList(),
@@ -64,11 +30,18 @@ class ThemeColor extends StatelessWidget {
     );
   }
 
-  List<double> _generateStops(int count) {
-    final stops = <double>[];
-    for (int i = 0; i < count; i++) {
-      stops.add(i / (count - 1));
-    }
-    return stops;
-  }
+  String _colorLabel(String storedValue) =>
+      themeColorLabel(ThemeColorOption.fromTitle(storedValue));
 }
+
+/// 保持原有存储值的兼容入口。
+String themeColorLabel(ThemeColorOption color) => switch (color) {
+  ThemeColorOption.system => '跟随系统',
+  ThemeColorOption.red => '红色',
+  ThemeColorOption.pink => '粉色',
+  ThemeColorOption.green => '绿色',
+  ThemeColorOption.blue => '蓝色',
+  ThemeColorOption.yellow => '黄色',
+  ThemeColorOption.orange => '橙色',
+  ThemeColorOption.purple => '紫色',
+};

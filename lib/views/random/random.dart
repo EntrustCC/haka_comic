@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/providers/block_provider.dart';
@@ -38,7 +39,7 @@ class _RandomState extends State<Random> with RequestMixin {
           errorMessage: error.toString(),
           onRetry: _handler.refresh,
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Center(child: CupertinoActivityIndicator()),
       },
       floatingActionButton: FloatingActionButton(
         onPressed: _handler.state.loading ? null : () => _handler.refresh(),

@@ -1,15 +1,15 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' show Divider;
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/mixin/pagination.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/views/comments/comment_input.dart';
 import 'package:haka_comic/views/comments/comment_list.dart';
-import 'package:haka_comic/widgets/error_page.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 import 'package:haka_comic/widgets/toast.dart';
 import 'package:haka_comic/widgets/ui_avatar.dart';
 
@@ -62,46 +62,46 @@ class _SubCommentsPageState extends State<SubCommentsPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      appBar: AppBar(title: const Text('子评论')),
+    return IosPageScaffold(
+      title: '子评论',
       body: switch (handler.state) {
-        RequestState(:final data) when data != null => SafeArea(
-          child: CommentList(
-            scrollController: scrollController,
-            data: data.comments.docs
-                .map(
-                  (e) => SourceItem(
-                    createdAt: e.created_at,
-                    content: e.content,
-                    user: e.user,
-                    id: e.uid,
-                    isLiked: e.isLiked,
-                    likesCount: e.likesCount,
-                    commentsCount: e.totalComments,
-                  ),
-                )
-                .toList(),
-            loading: handler.state.loading,
-            onBottomBoxTap: _showCommentInput,
-            topBuilder: (context) => _buildTop(),
-          ),
+        RequestState(:final data) when data != null => CommentList(
+          scrollController: scrollController,
+          data: data.comments.docs
+              .map(
+                (e) => SourceItem(
+                  createdAt: e.created_at,
+                  content: e.content,
+                  user: e.user,
+                  id: e.uid,
+                  isLiked: e.isLiked,
+                  likesCount: e.likesCount,
+                  commentsCount: e.totalComments,
+                ),
+              )
+              .toList(),
+          loading: handler.state.loading,
+          onBottomBoxTap: _showCommentInput,
+          topBuilder: (context) => _buildTop(),
         ),
-        Error(:final error) => ErrorPage(
-          errorMessage: error.toString(),
+        Error(:final error) => CommentErrorState(
+          message: error.toString(),
           onRetry: _refresh,
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Center(child: CupertinoActivityIndicator()),
       },
     );
   }
 
   Widget _buildTop() {
     final comment = widget.comment;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 15),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(
+        context,
+      ),
       child: Column(
-        spacing: 8,
+        spacing: 12,
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
@@ -110,9 +110,8 @@ class _SubCommentsPageState extends State<SubCommentsPage>
             children: [
               Align(
                 alignment: Alignment.topCenter,
-                child: InkWell(
+                child: GestureDetector(
                   onTap: () => showCreator(context, comment.user),
-                  borderRadius: .circular(8),
                   child: UiAvatar(size: 40, source: comment.user.avatar),
                 ),
               ),
@@ -124,34 +123,45 @@ class _SubCommentsPageState extends State<SubCommentsPage>
                   children: [
                     Text(
                       comment.user.name,
-                      style: context.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       getFormattedTime(comment.created_at),
-                      style: context.textTheme.bodySmall,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: CupertinoColors.secondaryLabel.resolveFrom(
+                          context,
+                        ),
+                      ),
                     ),
-                    Text(comment.content, style: context.textTheme.bodyMedium),
+                    Text(
+                      comment.content,
+                      style: const TextStyle(fontSize: 16, height: 1.4),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-          const Divider(),
+          Divider(
+            height: 1 / MediaQuery.devicePixelRatioOf(context),
+            thickness: 1 / MediaQuery.devicePixelRatioOf(context),
+            color: CupertinoColors.separator.resolveFrom(context),
+          ),
         ],
       ),
     );
   }
 
   void _showCommentInput() {
-    showModalBottomSheet(
+    showCupertinoModalPopup<void>(
       context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(),
-      constraints: const BoxConstraints(maxWidth: double.infinity),
+      useRootNavigator: true,
       builder: (context) => CommentInput(
         id: widget.comment.id,
         handler: sendReply.useRequest(

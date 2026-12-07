@@ -1,7 +1,7 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 
 /// 所有分类
 List<String> categories = [
@@ -67,8 +67,8 @@ class _VisibleCategoriesState extends State<VisibleCategories> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('显示的分类')),
+    return IosPageScaffold(
+      title: '显示的分类',
       body: LayoutBuilder(
         builder: (context, constraints) {
           final crossAxisCount = (constraints.maxWidth / 180).floor().clamp(
@@ -126,54 +126,52 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final isDark = context.brightness == Brightness.dark;
-    final textStyle = AppTheme.rowTitle.copyWith(
-      color: selected
-          ? colorScheme.primary
-          : (isDark ? AppTheme.darkLabel : AppTheme.label),
+    final tint = CupertinoTheme.of(context).primaryColor;
+    final textStyle = TextStyle(
+      fontSize: 16,
+      color: selected ? tint : CupertinoColors.label.resolveFrom(context),
       fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
     );
 
-    // 用 InkWell 而非 GestureDetector：保留 Material 的点击语义与无障碍支持，
-    // 但主题里已设 NoSplash.splashFactory + 透明 highlightColor，
-    // 所以视觉上仍是 iOS 的「无波纹、无高亮」反馈。
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark ? AppTheme.darkFill : AppTheme.fill,
-          borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-          border: Border.all(
-            color: selected ? colorScheme.primary : Colors.transparent,
-            width: AppTheme.hairline * 3,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          decoration: BoxDecoration(
+            color: CupertinoColors.tertiarySystemFill.resolveFrom(context),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selected ? tint : const Color(0x00000000),
+              width: 1.5,
+            ),
           ),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: textStyle,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textStyle,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Icon(
-              selected
-                  ? Icons.check_circle_rounded
-                  : Icons.radio_button_unchecked_rounded,
-              color: selected
-                  ? colorScheme.primary
-                  : (isDark
-                        ? AppTheme.darkTertiaryLabel
-                        : AppTheme.tertiaryLabel),
-              size: 22,
-            ),
-          ],
+              const SizedBox(width: 10),
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                color: selected
+                    ? tint
+                    : CupertinoColors.tertiaryLabel.resolveFrom(context),
+                size: 22,
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,7 +1,7 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors,
-    CupertinoPageTransitionsBuilder,
-    CupertinoThemeData;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoColors, CupertinoPageTransitionsBuilder, CupertinoThemeData;
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 
 /// iOS 原生风格设计令牌。
 ///
@@ -102,7 +102,7 @@ class AppTheme {
 
   /// 列表行标题。
   static const TextStyle rowTitle = TextStyle(
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: FontWeight.w400,
     letterSpacing: -0.32,
     height: 1.35,
@@ -158,7 +158,9 @@ class AppTheme {
       barBackgroundColor: isDark
           ? const Color(0xE61C1C1E)
           : const Color(0xE6F9F9F9),
-      scaffoldBackgroundColor: isDark ? darkGroupedBackground : groupedBackground,
+      scaffoldBackgroundColor: isDark
+          ? darkGroupedBackground
+          : groupedBackground,
       applyThemeToAll: true,
     );
   }
@@ -173,8 +175,12 @@ class AppTheme {
       brightness: brightness,
       primary: tint,
       onPrimary: CupertinoColors.white,
-      primaryContainer: isDark ? const Color(0xFF0A3D66) : const Color(0xFFD6EAFF),
-      onPrimaryContainer: isDark ? CupertinoColors.white : const Color(0xFF00294D),
+      primaryContainer: isDark
+          ? const Color(0xFF0A3D66)
+          : const Color(0xFFD6EAFF),
+      onPrimaryContainer: isDark
+          ? CupertinoColors.white
+          : const Color(0xFF00294D),
       secondary: isDark ? const Color(0xFF8E8E93) : const Color(0xFF6E6E73),
       onSecondary: CupertinoColors.white,
       secondaryContainer: isDark
@@ -189,13 +195,15 @@ class AppTheme {
       onTertiaryContainer: isDark ? darkLabel : label,
       error: const Color(0xFFFF3B30),
       onError: CupertinoColors.white,
-      errorContainer: isDark ? const Color(0xFF4A1411) : const Color(0xFFFFE5E3),
-      onErrorContainer: isDark ? CupertinoColors.white : const Color(0xFF8A1C17),
+      errorContainer: isDark
+          ? const Color(0xFF4A1411)
+          : const Color(0xFFFFE5E3),
+      onErrorContainer: isDark
+          ? CupertinoColors.white
+          : const Color(0xFF8A1C17),
       surface: isDark ? darkCardBackground : cardBackground,
       onSurface: isDark ? darkLabel : label,
-      surfaceContainerLowest: isDark
-          ? darkGroupedBackground
-          : cardBackground,
+      surfaceContainerLowest: isDark ? darkGroupedBackground : cardBackground,
       surfaceContainerLow: isDark
           ? const Color(0xFF161618)
           : const Color(0xFFFAFAFC),
@@ -210,12 +218,18 @@ class AppTheme {
           : const Color(0xFFE5E5EA),
       onSurfaceVariant: isDark ? darkSecondaryLabel : secondaryLabel,
       outline: isDark ? darkSeparator : separator,
-      outlineVariant: isDark ? const Color(0x33545458) : const Color(0x1F3C3C43),
+      outlineVariant: isDark
+          ? const Color(0x33545458)
+          : const Color(0x1F3C3C43),
       shadow: const Color(0xFF000000),
       scrim: const Color(0xFF000000),
-      inverseSurface: isDark ? const Color(0xFFF2F2F7) : const Color(0xFF1C1C1E),
+      inverseSurface: isDark
+          ? const Color(0xFFF2F2F7)
+          : const Color(0xFF1C1C1E),
       onInverseSurface: isDark ? label : darkLabel,
-      inversePrimary: isDark ? const Color(0xFF0062CC) : const Color(0xFF66B3FF),
+      inversePrimary: isDark
+          ? const Color(0xFF0062CC)
+          : const Color(0xFF66B3FF),
       surfaceTint: Colors.transparent,
     );
 
@@ -223,8 +237,13 @@ class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
       useMaterial3: true,
+      fontFamily: defaultTargetPlatform == TargetPlatform.iOS
+          ? '.SF Pro Text'
+          : null,
       fontFamilyFallback: fontFallback,
-      scaffoldBackgroundColor: isDark ? darkGroupedBackground : groupedBackground,
+      scaffoldBackgroundColor: isDark
+          ? darkGroupedBackground
+          : groupedBackground,
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
     );
@@ -271,9 +290,8 @@ class AppTheme {
             titleLarge: title.copyWith(color: isDark ? darkLabel : label),
             titleMedium: rowTitle.copyWith(color: isDark ? darkLabel : label),
             bodyLarge: body.copyWith(color: isDark ? darkLabel : label),
-            bodyMedium: subhead.copyWith(
-              color: isDark ? darkSecondaryLabel : secondaryLabel,
-            ),
+            // 默认正文保持主文本对比度，说明文字由具体组件显式降级。
+            bodyMedium: body.copyWith(color: isDark ? darkLabel : label),
             bodySmall: sectionHeader.copyWith(
               color: isDark ? darkSecondaryLabel : secondaryLabel,
             ),

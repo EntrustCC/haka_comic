@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoIcons, CupertinoListTile;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/network/utils.dart';
@@ -35,18 +37,38 @@ void main() {
     expect(find.text('说明'), findsOneWidget);
     expect(find.byType(ChoiceChip), findsNothing);
     expect(find.byType(RadioListTile<Api>), findsNothing);
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.byIcon(CupertinoIcons.checkmark), findsOneWidget);
 
-    expect(find.widgetWithText(ListTile, Api.go2778.name), findsOneWidget);
-    expect(find.widgetWithText(ListTile, Api.picacomic.name), findsOneWidget);
+    final initiallySelected = tester.widget<CupertinoListTile>(
+      find.widgetWithText(CupertinoListTile, Api.go2778.name),
+    );
+    expect(
+      (initiallySelected.trailing! as Icon).icon,
+      CupertinoIcons.checkmark,
+    );
 
-    await tester.tap(find.widgetWithText(ListTile, Api.picacomic.name));
+    expect(
+      find.widgetWithText(CupertinoListTile, Api.go2778.name),
+      findsOneWidget,
+    );
+    expect(
+      find.widgetWithText(CupertinoListTile, Api.picacomic.name),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.widgetWithText(CupertinoListTile, Api.picacomic.name),
+    );
     await tester.pump();
 
-    final selectedTile = tester.widget<ListTile>(
-      find.widgetWithText(ListTile, Api.picacomic.name),
-    );
-    expect(selectedTile.selected, isTrue);
     expect(AppConf().api, Api.picacomic);
+    expect(
+      find.widgetWithText(CupertinoListTile, Api.picacomic.name),
+      findsOneWidget,
+    );
+    final newlySelected = tester.widget<CupertinoListTile>(
+      find.widgetWithText(CupertinoListTile, Api.picacomic.name),
+    );
+    expect((newlySelected.trailing! as Icon).icon, CupertinoIcons.checkmark);
   });
 }

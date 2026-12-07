@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:haka_comic/network/models.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/views/comic_details/title_box.dart';
 import 'package:haka_comic/views/comic_details/types.dart';
 
@@ -19,6 +20,8 @@ class ChaptersList extends StatefulWidget {
 }
 
 class _ChaptersListState extends State<ChaptersList> {
+  static const _initialCount = 40;
+
   bool expand = false;
   bool isLatestToOldest = true;
 
@@ -30,25 +33,35 @@ class _ChaptersListState extends State<ChaptersList> {
     return TitleBox(
       title: '目录',
       actions: [
-        IconButton(
-          icon: Icon(
-            isLatestToOldest
-                ? Icons.vertical_align_top
-                : Icons.vertical_align_bottom,
-          ),
+        CupertinoButton(
+          padding: EdgeInsets.zero,
           onPressed: () {
             setState(() {
               isLatestToOldest = !isLatestToOldest;
             });
           },
+          child: Icon(
+            isLatestToOldest
+                ? CupertinoIcons.arrow_down_to_line
+                : CupertinoIcons.arrow_up_to_line,
+            size: 20,
+            color: CupertinoColors.label.resolveFrom(context),
+            semanticLabel: isLatestToOldest ? '最新章节优先' : '最早章节优先',
+          ),
         ),
       ],
       builder: (context) {
         if (widget.chapters.isEmpty) {
-          return const SizedBox(
-            height: 200,
-            width: double.infinity,
-            child: Center(child: CircularProgressIndicator()),
+          return SizedBox(
+            height: 88,
+            child: Center(
+              child: Text(
+                '暂无章节',
+                style: AppTheme.subhead.copyWith(
+                  color: CupertinoColors.secondaryLabel.resolveFrom(context),
+                ),
+              ),
+            ),
           );
         }
 
@@ -58,58 +71,88 @@ class _ChaptersListState extends State<ChaptersList> {
   }
 
   Widget _buildChapterList() {
-    final chapters = expand ? sortedChapters : sortedChapters.take(40).toList();
+    final chapters = expand
+        ? sortedChapters
+        : sortedChapters.take(_initialCount).toList();
 
     return CustomScrollView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       slivers: [
-        SliverGrid.builder(
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 200,
-            mainAxisSpacing: 5,
-            crossAxisSpacing: 5,
-            childAspectRatio: 4,
-          ),
+        SliverList.separated(
           itemCount: chapters.length,
-          itemBuilder: (context, index) {
-            final chapter = chapters[index];
-            return Card(
-              elevation: 0,
-              clipBehavior: Clip.hardEdge,
-              child: InkWell(
-                onTap: () => widget.startRead(chapterId: chapter.id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: Center(
-                    child: Text(
-                      chapter.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
+          itemBuilder: (context, index) => _ChapterRow(
+            chapter: chapters[index],
+            onTap: () => widget.startRead(chapterId: chapters[index].id),
+          ),
+          separatorBuilder: (context, index) => Padding(
+            padding: const EdgeInsets.only(left: 16),
+            child: Container(
+              height: AppTheme.hairline,
+              color: CupertinoColors.separator.resolveFrom(context),
+            ),
+          ),
         ),
-        if (widget.chapters.length > 40) ...[
-          const SliverToBoxAdapter(child: SizedBox(height: 10)),
+        if (widget.chapters.length > _initialCount)
           SliverToBoxAdapter(
-            child: Center(
-              child: TextButton.icon(
-                onPressed: () {
-                  setState(() {
-                    expand = !expand;
-                  });
-                },
-                label: Text(expand ? '收起' : '展开'),
-                icon: Icon(expand ? Icons.expand_less : Icons.expand_more),
+            child: CupertinoButton(
+              minimumSize: const Size(44, 44),
+              onPressed: () => setState(() => expand = !expand),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 4,
+                children: [
+                  Text(expand ? '收起' : '显示全部 ${widget.chapters.length} 章'),
+                  Icon(
+                    expand
+                        ? CupertinoIcons.chevron_up
+                        : CupertinoIcons.chevron_down,
+                    size: 15,
+                  ),
+                ],
               ),
             ),
           ),
-        ],
       ],
+    );
+  }
+}
+
+class _ChapterRow extends StatelessWidget {
+  const _ChapterRow({required this.chapter, required this.onTap});
+
+  final Chapter chapter;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  chapter.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.body,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                CupertinoIcons.chevron_right,
+                size: 16,
+                color: CupertinoColors.tertiaryLabel.resolveFrom(context),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

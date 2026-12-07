@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/mixin/batch_select.dart';
 import 'package:haka_comic/mixin/pagination.dart';
@@ -129,7 +130,7 @@ class _FavoritesState extends State<Favorites>
                   errorMessage: error.toString(),
                   onRetry: _handler.refresh,
                 ),
-                _ => const Center(child: CircularProgressIndicator()),
+                _ => const Center(child: CupertinoActivityIndicator()),
               },
               if (isSelecting && selectedCids.isNotEmpty)
                 Positioned(
@@ -137,12 +138,14 @@ class _FavoritesState extends State<Favorites>
                   left: 16,
                   right: 16,
                   child: FilledButton(
-                    onPressed: isDownloading ? null : () => batchDownload(comics),
+                    onPressed: isDownloading
+                        ? null
+                        : () => batchDownload(comics),
                     child: isDownloading
                         ? const SizedBox(
                             height: 20,
                             width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CupertinoActivityIndicator(radius: 10),
                           )
                         : Text('批量下载(${selectedCids.length})'),
                   ),
@@ -217,24 +220,36 @@ class _NormalAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: const Text('收藏漫画'),
       actions: [
         MenuAnchor(
-          menuChildren: [
-            {'label': '新到旧', 'type': ComicSortType.dd},
-            {'label': '旧到新', 'type': ComicSortType.da},
-          ].map((e) => MenuItemButton(
-            onPressed: isDownloading ? null : () => onSortChange(e['type'] as ComicSortType),
-            child: Row(
-              spacing: 5,
-              children: [
-                Text(e['label'] as String),
-                if (sortType == e['type'])
-                  Icon(Icons.done, size: 16, color: context.colorScheme.primary),
-              ],
-            ),
-          )).toList(),
+          menuChildren:
+              [
+                    {'label': '新到旧', 'type': ComicSortType.dd},
+                    {'label': '旧到新', 'type': ComicSortType.da},
+                  ]
+                  .map(
+                    (e) => MenuItemButton(
+                      onPressed: isDownloading
+                          ? null
+                          : () => onSortChange(e['type'] as ComicSortType),
+                      child: Row(
+                        spacing: 5,
+                        children: [
+                          Text(e['label'] as String),
+                          if (sortType == e['type'])
+                            Icon(
+                              Icons.done,
+                              size: 16,
+                              color: context.colorScheme.primary,
+                            ),
+                        ],
+                      ),
+                    ),
+                  )
+                  .toList(),
           builder: (_, controller, _) => IconButton(
             icon: const Icon(Icons.sort),
             tooltip: '排序',
-            onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+            onPressed: () =>
+                controller.isOpen ? controller.close() : controller.open(),
           ),
         ),
       ],

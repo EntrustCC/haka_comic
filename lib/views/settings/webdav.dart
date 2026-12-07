@@ -1,6 +1,7 @@
 import 'dart:io' show File, Directory;
+
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/database/history_helper.dart';
 import 'package:haka_comic/database/images_helper.dart';
@@ -9,8 +10,9 @@ import 'package:haka_comic/database/read_record_helper.dart';
 import 'package:haka_comic/rust/api/compress.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/widgets/button.dart';
 import 'package:haka_comic/widgets/toast.dart';
+import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:webdav_client/webdav_client.dart' hide File;
 import 'package:path/path.dart' as p;
@@ -150,81 +152,124 @@ class _WebDAVState extends State<WebDAV> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('WebDAV')),
+    return IosPageScaffold(
+      title: 'WebDAV',
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400),
           child: ListView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
             children: [
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: 'URL',
-                  hintText: '例如：https://example.com/webdav',
-                  border: OutlineInputBorder(),
-                ),
-                controller: _urlController,
-                onChanged: (_) => save(),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: '用户名',
-                  border: OutlineInputBorder(),
-                ),
-                controller: _usernameController,
-                onChanged: (_) => save(),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                decoration: InputDecoration(
-                  labelText: '密码',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_off
-                          : Icons.visibility,
-                    ),
-                    onPressed: () {
-                      setState(() => _obscurePassword = !_obscurePassword);
-                    },
+              IosGroupedSection(
+                hasLeading: false,
+                dividerIndent: 16,
+                children: [
+                  _WebDAVField(
+                    label: 'URL',
+                    placeholder: 'https://example.com/webdav',
+                    controller: _urlController,
+                    onChanged: save,
                   ),
-                ),
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                onChanged: (_) => save(),
+                  _WebDAVField(
+                    label: '用户名',
+                    controller: _usernameController,
+                    onChanged: save,
+                  ),
+                  _WebDAVField(
+                    label: '密码',
+                    controller: _passwordController,
+                    obscureText: _obscurePassword,
+                    onChanged: save,
+                    suffix: CupertinoButton(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(44, 44),
+                      onPressed: () =>
+                          setState(() => _obscurePassword = !_obscurePassword),
+                      child: Icon(
+                        _obscurePassword
+                            ? CupertinoIcons.eye_slash
+                            : CupertinoIcons.eye,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              RadioGroup(
+              const SizedBox(height: 32),
+              CupertinoSlidingSegmentedControl<ActionType>(
                 groupValue: _actionType,
-                onChanged: (value) {
-                  setState(() {
-                    _actionType = value!;
-                  });
+                onValueChanged: (value) {
+                  if (value != null) {
+                    setState(() => _actionType = value);
+                  }
                 },
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('操作'),
-                    Radio(value: ActionType.upload),
-                    Text('上传'),
-                    SizedBox(width: 12),
-                    Radio(value: ActionType.download),
-                    Text('下载'),
-                  ],
-                ),
+                children: const {
+                  ActionType.upload: Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('上传'),
+                  ),
+                  ActionType.download: Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Text('下载'),
+                  ),
+                },
               ),
-              const SizedBox(height: 12),
-              Button.filled(
-                onPressed: connectWebDAV,
-                isLoading: _loading,
-                child: const Text('继续'),
+              const SizedBox(height: 16),
+              CupertinoButton.filled(
+                minimumSize: const Size.fromHeight(44),
+                onPressed: _loading ? null : connectWebDAV,
+                child: _loading
+                    ? const CupertinoActivityIndicator()
+                    : const Text('继续'),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _WebDAVField extends StatelessWidget {
+  const _WebDAVField({
+    required this.label,
+    required this.controller,
+    required this.onChanged,
+    this.placeholder,
+    this.obscureText = false,
+    this.suffix,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final VoidCallback onChanged;
+  final String? placeholder;
+  final bool obscureText;
+  final Widget? suffix;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 66,
+            child: Text(label, style: const TextStyle(fontSize: 17)),
+          ),
+          Expanded(
+            child: CupertinoTextField(
+              controller: controller,
+              obscureText: obscureText,
+              placeholder: placeholder,
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              decoration: const BoxDecoration(),
+              textAlign: TextAlign.end,
+              onChanged: (_) => onChanged(),
+            ),
+          ),
+          ?suffix,
+        ],
       ),
     );
   }

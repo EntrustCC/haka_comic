@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
@@ -52,7 +52,12 @@ class _ThumbUpState extends State<ThumbUp> with RequestMixin {
       onTap: () => _handler.run(widget.id),
       count: _likesCount,
       loading: _handler.state.loading,
-      icon: Icon(_isLiked ? Icons.thumb_up : Icons.thumb_up_outlined, size: 16),
+      semanticLabel: _isLiked ? '取消点赞' : '点赞',
+      icon: Icon(
+        _isLiked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+        size: 16,
+        color: _isLiked ? CupertinoColors.systemRed : null,
+      ),
     );
   }
 }

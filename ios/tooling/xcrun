@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+# Dart 原生构建 hook 只保留 PATH；从当前 Xcode 工具路径恢复 SDK 查找环境。
+if [ -z "${DEVELOPER_DIR:-}" ]; then
+  CC_COMIC_XCODEBUILD=$(command -v xcodebuild)
+  case "$CC_COMIC_XCODEBUILD" in
+    */Contents/Developer/usr/bin/xcodebuild)
+      export DEVELOPER_DIR="${CC_COMIC_XCODEBUILD%/usr/bin/xcodebuild}"
+      ;;
+    *)
+      export DEVELOPER_DIR="$(/usr/bin/xcode-select --print-path)"
+      ;;
+  esac
+fi
+
+exec /usr/bin/xcrun "$@"

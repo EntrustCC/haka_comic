@@ -1,9 +1,8 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
 
-/// 设置项行。保留原有的两个命名构造（withValue / withAction），
-/// 内部改用 iOS 风格的 [IosListTile] 渲染。
+/// 设置项行。保留现有构造和 PopupMenuEntry 选择接口。
 class MenuListTile<T> extends StatelessWidget {
   const MenuListTile.withValue({
     super.key,
@@ -13,6 +12,7 @@ class MenuListTile<T> extends StatelessWidget {
     required this.items,
     this.onSelected,
     this.subtitle,
+    this.destructive = false,
   }) : onTap = null;
 
   const MenuListTile.withAction({
@@ -22,6 +22,7 @@ class MenuListTile<T> extends StatelessWidget {
     required this.onTap,
     this.value,
     this.subtitle,
+    this.destructive = false,
   }) : items = null,
        onSelected = null;
 
@@ -32,6 +33,7 @@ class MenuListTile<T> extends StatelessWidget {
   final ValueChanged<T>? onSelected;
   final VoidCallback? onTap;
   final Widget? subtitle;
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
@@ -39,51 +41,85 @@ class MenuListTile<T> extends StatelessWidget {
       title: title,
       leading: icon,
       value: value,
-      subtitle: _subtitleText(context),
+      subtitle: _subtitleText(),
+      destructive: destructive,
       onTap: onTap ?? () => _showMenu(context),
     );
   }
 
-  /// 原接口的 subtitle 是 Widget，iOS 行只需要纯文本。
-  /// 这里尽力取文本，取不到就退化成 null，避免破坏现有调用。
-  String? _subtitleText(BuildContext context) {
-    final s = subtitle;
-    if (s == null) return null;
-    if (s is Text) {
-      final data = s.data;
-      if (data != null) return data;
-      final span = s.textSpan;
-      if (span is TextSpan) return span.toPlainText();
+  /// 旧接口接受 Widget 副标题；设置页摘要只呈现纯文本。
+  String? _subtitleText() {
+    final value = subtitle;
+    if (value is Text) {
+      if (value.data != null) return value.data;
+      if (value.textSpan case final TextSpan span) return span.toPlainText();
     }
     return null;
   }
 
-  void _showMenu(BuildContext context) async {
-    final RenderBox button = context.findRenderObject() as RenderBox;
-    final RenderBox overlay =
-        Overlay.of(context).context.findRenderObject() as RenderBox;
-    final RelativeRect position = RelativeRect.fromRect(
-      Rect.fromPoints(
-        button.localToGlobal(Offset.zero, ancestor: overlay),
-        button.localToGlobal(
-          button.size.bottomRight(Offset.zero),
-          ancestor: overlay,
+  Future<void> _showMenu(BuildContext context) async {
+    final options = items!.whereType<PopupMenuItem<T>>().toList();
+    final selected = await showCupertinoModalPopup<T>(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: Text(title),
+        actions: [
+          for (final option in options)
+            CupertinoActionSheetAction(
+              isDefaultAction: _isSelected(option),
+              onPressed: () {
+                if (!option.enabled) return;
+                option.onTap?.call();
+                Navigator.of(context).pop(option.value);
+              },
+              child: Row(
+                children: [
+                  if (_leading(option.child) case final Widget leading) ...[
+                    leading,
+                    const SizedBox(width: 12),
+                  ],
+                  Expanded(child: _menuLabel(option.child)),
+                  if (_isSelected(option))
+                    Icon(
+                      CupertinoIcons.checkmark,
+                      size: 18,
+                      color: CupertinoTheme.of(context).primaryColor,
+                    ),
+                ],
+              ),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
         ),
       ),
-      Offset.zero & overlay.size,
     );
 
-    final value = await showMenu(
-      context: context,
-      position: position,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.sectionRadius + 2),
-      ),
-      items: items!,
-    );
+    if (selected != null) onSelected?.call(selected);
+  }
 
-    if (value != null) {
-      onSelected?.call(value);
+  bool _isSelected(PopupMenuItem<T> item) {
+    final child = item.child;
+    if (child is ListTile) {
+      if (child.selected) return true;
+      if (child.leading case final Icon icon) {
+        return icon.icon == Icons.check_circle ||
+            icon.icon == Icons.check_circle_outline;
+      }
     }
+    if (child is Row) {
+      return child.children.whereType<Icon>().any(
+        (icon) => icon.icon == Icons.check_circle,
+      );
+    }
+    return false;
+  }
+
+  Widget? _leading(Widget? child) => child is ListTile ? child.leading : null;
+
+  Widget _menuLabel(Widget? child) {
+    if (child is ListTile) return child.title ?? const SizedBox.shrink();
+    return child ?? const SizedBox.shrink();
   }
 }

@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/mixin/pagination.dart';
 import 'package:haka_comic/network/http.dart';
@@ -7,7 +7,7 @@ import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/views/comments/comment_input.dart';
 import 'package:haka_comic/views/comments/comment_list.dart';
-import 'package:haka_comic/widgets/error_page.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class CommentsPage extends StatefulWidget {
@@ -60,55 +60,50 @@ class _CommentsPageState extends State<CommentsPage>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      resizeToAvoidBottomInset: false,
-      appBar: AppBar(
-        title: const Text('评论'),
-        leading: BackButton(
-          onPressed: () =>
-              Navigator.of(context, rootNavigator: true).maybePop(),
-        ),
+    return IosPageScaffold(
+      title: '评论',
+      leading: CupertinoButton(
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(44, 44),
+        onPressed: () => Navigator.of(context, rootNavigator: true).maybePop(),
+        child: const Icon(CupertinoIcons.back, size: 22),
       ),
       body: switch (handler.state) {
-        RequestState(:final data) when data != null => SafeArea(
-          child: CommentList(
-            scrollController: scrollController,
-            data: data.comments.docs
-                .map(
-                  (e) => SourceItem(
-                    createdAt: e.created_at,
-                    content: e.content,
-                    user: e.user,
-                    id: e.uid,
-                    isLiked: e.isLiked,
-                    likesCount: e.likesCount,
-                    commentsCount: e.totalComments ?? e.commentsCount,
-                  ),
-                )
-                .toList(),
-            loading: handler.state.loading,
-            onBottomBoxTap: _showCommentInput,
-            onCommentIconTap: (index) => context.push(
-              '/comments/${widget.id}/sub_comments',
-              extra: data.comments.docs[index],
-            ),
+        RequestState(:final data) when data != null => CommentList(
+          scrollController: scrollController,
+          data: data.comments.docs
+              .map(
+                (e) => SourceItem(
+                  createdAt: e.created_at,
+                  content: e.content,
+                  user: e.user,
+                  id: e.uid,
+                  isLiked: e.isLiked,
+                  likesCount: e.likesCount,
+                  commentsCount: e.totalComments ?? e.commentsCount,
+                ),
+              )
+              .toList(),
+          loading: handler.state.loading,
+          onBottomBoxTap: _showCommentInput,
+          onCommentIconTap: (index) => context.push(
+            '/comments/${widget.id}/sub_comments',
+            extra: data.comments.docs[index],
           ),
         ),
-        Error(:final error) => ErrorPage(
-          errorMessage: error.toString(),
+        Error(:final error) => CommentErrorState(
+          message: error.toString(),
           onRetry: _refresh,
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Center(child: CupertinoActivityIndicator()),
       },
     );
   }
 
   void _showCommentInput() {
-    showModalBottomSheet(
+    showCupertinoModalPopup<void>(
       context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(),
-      constraints: const BoxConstraints(maxWidth: double.infinity),
+      useRootNavigator: true,
       builder: (context) => CommentInput(
         id: widget.id,
         handler: sendComment.useRequest(

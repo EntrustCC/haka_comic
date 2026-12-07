@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/setup_config.dart';
 import 'package:haka_comic/utils/extension.dart';
@@ -18,13 +19,13 @@ class Loader {
             const ModalBarrier(dismissible: false, color: Colors.transparent),
             Center(
               child: Container(
-                width: 70,
-                height: 70,
+                width: 64,
+                height: 64,
                 decoration: BoxDecoration(
                   color: context.colorScheme.surfaceContainerLowest,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Center(child: CircularProgressIndicator()),
+                child: const Center(child: CupertinoActivityIndicator()),
               ),
             ),
           ],

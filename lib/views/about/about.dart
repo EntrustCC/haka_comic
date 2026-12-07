@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/config/app_config.dart';
@@ -93,10 +94,7 @@ class _AboutState extends State<About> with RequestMixin {
           ListTile(
             title: const Text('检查更新'),
             trailing: _handler.state.loading
-                ? CircularProgressIndicator(
-                    constraints: BoxConstraints.tight(const Size(16, 16)),
-                    strokeWidth: 2,
-                  )
+                ? const CupertinoActivityIndicator(radius: 8)
                 : const Icon(Icons.arrow_forward_ios),
             onTap: () => _handler.run(),
           ),

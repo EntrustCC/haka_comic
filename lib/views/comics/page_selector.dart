@@ -1,11 +1,10 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
-class PageSelector extends StatelessWidget {
+class PageSelector extends StatefulWidget {
   const PageSelector({
     super.key,
     required this.currentPage,
@@ -23,49 +22,73 @@ class PageSelector extends StatelessWidget {
   final bool? isSliver;
 
   @override
+  State<PageSelector> createState() => _PageSelectorState();
+}
+
+class _PageSelectorState extends State<PageSelector> {
+  final _pageController = TextEditingController();
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final Widget child = Row(
-      children: [
-        _PageButton(
-          label: '上一页',
-          onPressed: currentPage <= 1 ? null : () => onPageChange(currentPage - 1),
+    final Widget child = Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        border: Border.symmetric(
+          horizontal: BorderSide(
+            color: CupertinoColors.separator.resolveFrom(context),
+            width: AppTheme.hairline,
+          ),
         ),
-        const Spacer(),
-        // iOS 里"当前状态"是纯文字，不做成按钮外观。
-        GestureDetector(
-          onTap: () => showPageSelector(context, pages, onPageChange),
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Text(
-              '$currentPage / $pages',
-              style: AppTheme.subhead.copyWith(
-                color: context.colorScheme.primary,
+      ),
+      child: Row(
+        children: [
+          _PageButton(
+            icon: CupertinoIcons.back,
+            label: '上一页',
+            onPressed: widget.currentPage <= 1
+                ? null
+                : () => widget.onPageChange(widget.currentPage - 1),
+          ),
+          const Spacer(),
+          // iOS 里"当前状态"是纯文字，不做成按钮外观。
+          GestureDetector(
+            onTap: () =>
+                showPageSelector(context, widget.pages, widget.onPageChange),
+            behavior: HitTestBehavior.opaque,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Center(
+                child: Text(
+                  '${widget.currentPage} / ${widget.pages}',
+                  style: AppTheme.caption.copyWith(
+                    color: CupertinoColors.secondaryLabel.resolveFrom(context),
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        const Spacer(),
-        _PageButton(
-          label: '下一页',
-          onPressed: currentPage >= pages
-              ? null
-              : () => onPageChange(currentPage + 1),
-        ),
-      ],
+          const Spacer(),
+          _PageButton(
+            icon: CupertinoIcons.forward,
+            iconAfter: true,
+            label: '下一页',
+            onPressed: widget.currentPage >= widget.pages
+                ? null
+                : () => widget.onPageChange(widget.currentPage + 1),
+          ),
+        ],
+      ),
     );
 
-    return isSliver ?? true
-        ? SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 12,
-                horizontal: AppTheme.pagePadding,
-              ),
-              child: child,
-            ),
-          )
-        : child;
+    return widget.isSliver ?? true ? SliverToBoxAdapter(child: child) : child;
   }
 
   void showPageSelector(
@@ -73,84 +96,82 @@ class PageSelector extends StatelessWidget {
     int pages,
     Function(int page) onSubmit,
   ) async {
-    String res = "";
-    await showDialog(
+    final res = await showCupertinoDialog<String>(
       context: context,
-      builder: (dialogContext) {
-        var controller = TextEditingController();
-        return AlertDialog(
-          title: const Text('页面跳转', style: AppTheme.title),
-          content: SizedBox(
-            width: 300,
-            child: TextField(
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                border: const OutlineInputBorder(),
-                labelText: "页码",
-                suffixText: "输入范围: 1-${pages.toString()}",
+      builder: (dialogContext) => CupertinoAlertDialog(
+        title: const Text('页面跳转'),
+        content: Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CupertinoTextField(
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                placeholder: '页码',
+                controller: _pageController,
+                textAlign: TextAlign.center,
+                onSubmitted: (value) => dialogContext.pop(value),
               ),
-              controller: controller,
-              onSubmitted: (s) {
-                res = s;
-                context.pop();
-              },
-            ),
+              const SizedBox(height: 8),
+              Text('输入范围：1–$pages'),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => context.pop(),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () {
-                res = controller.text;
-                context.pop();
-              },
-              child: const Text('跳转'),
-            ),
-          ],
-        );
-      },
+        ),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => dialogContext.pop(),
+            child: const Text('取消'),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => dialogContext.pop(_pageController.text),
+            child: const Text('跳转'),
+          ),
+        ],
+      ),
     );
-    if (int.tryParse(res) != null) {
-      int i = int.parse(res);
-      if (i > 0 && i <= pages) {
-        onSubmit(i);
-        return;
-      }
-    }
-    if (res != "") {
-      Future.delayed(const Duration(milliseconds: 500), () {
-        Toast.show(message: '跳转页码不正确');
-      });
+    _pageController.clear();
+    final page = int.tryParse(res ?? '');
+    if (page != null && page > 0 && page <= pages) {
+      onSubmit(page);
+    } else if (res?.isNotEmpty == true) {
+      Toast.show(message: '跳转页码不正确');
     }
   }
 }
 
-/// iOS 文字按钮。主色文字，禁用态降到三级灰，无背景无边框。
 class _PageButton extends StatelessWidget {
-  const _PageButton({required this.label, required this.onPressed});
+  const _PageButton({
+    required this.label,
+    required this.onPressed,
+    required this.icon,
+    this.iconAfter = false,
+  });
 
   final String label;
+  final IconData icon;
+  final bool iconAfter;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.brightness == Brightness.dark;
     final enabled = onPressed != null;
+    final color = enabled
+        ? CupertinoTheme.of(context).primaryColor
+        : CupertinoColors.tertiaryLabel.resolveFrom(context);
     return GestureDetector(
       onTap: onPressed,
       behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: Text(
-          label,
-          style: AppTheme.subhead.copyWith(
-            color: enabled
-                ? context.colorScheme.primary
-                : (isDark ? AppTheme.darkTertiaryLabel : AppTheme.tertiaryLabel),
-          ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(
+          spacing: 3,
+          children: [
+            if (!iconAfter) Icon(icon, size: 16, color: color),
+            Text(label, style: AppTheme.caption.copyWith(color: color)),
+            if (iconAfter) Icon(icon, size: 16, color: color),
+          ],
         ),
       ),
     );

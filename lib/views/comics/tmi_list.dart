@@ -1,6 +1,8 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/views/settings/browse_mode.dart';
+import 'package:haka_comic/widgets/empty.dart';
 
 class TMIList extends StatelessWidget {
   const TMIList({
@@ -58,20 +60,49 @@ class TMIList extends StatelessWidget {
                   childAspectRatio: 2.5,
                 );
 
-          return CustomScrollView(
+          return Scrollbar(
             controller: controller,
-            slivers: [
-              if (pageSelectorBuilder != null) pageSelectorBuilder!(context),
-              SliverGrid.builder(
-                gridDelegate: gridDelegate,
-                itemBuilder: itemBuilder,
-                itemCount: itemCount,
-              ),
-              if (pageSelectorBuilder != null) pageSelectorBuilder!(context),
-              if (footerBuilder != null) footerBuilder!(context),
-            ],
+            child: CustomScrollView(
+              controller: controller,
+              slivers: [
+                if (pageSelectorBuilder != null) pageSelectorBuilder!(context),
+                // 屏蔽筛选可能让当前页为空；保留分页和加载入口以便继续浏览。
+                if (itemCount == 0)
+                  const SliverToBoxAdapter(child: Empty())
+                else if (isSimpleMode)
+                  SliverGrid.builder(
+                    gridDelegate: gridDelegate,
+                    itemBuilder: itemBuilder,
+                    itemCount: itemCount,
+                  )
+                else
+                  SliverList.separated(
+                    itemBuilder: itemBuilder,
+                    itemCount: itemCount,
+                    separatorBuilder: (context, index) =>
+                        const _BookSeparator(),
+                  ),
+                if (pageSelectorBuilder != null) pageSelectorBuilder!(context),
+                if (footerBuilder != null) footerBuilder!(context),
+              ],
+            ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _BookSeparator extends StatelessWidget {
+  const _BookSeparator();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 90),
+      child: Container(
+        height: 0.5,
+        color: CupertinoColors.separator.resolveFrom(context),
       ),
     );
   }

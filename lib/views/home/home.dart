@@ -1,3 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/utils/ui.dart';
 import 'package:haka_comic/views/categories/categories.dart';
@@ -25,11 +28,42 @@ class _HomeState extends State<Home> {
 
   @override
   Widget build(BuildContext context) {
+    if (UiMode.m1(context)) {
+      return Scaffold(
+        body: IosPageScaffold(
+          title: _selectedIndex == 0 ? '分类' : '我的',
+          automaticallyImplyLeading: false,
+          safeAreaBottom: false,
+          trailing: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _HeaderAction(
+                icon: CupertinoIcons.search,
+                label: '搜索',
+                route: '/search',
+              ),
+              _HeaderAction(
+                icon: CupertinoIcons.bell,
+                label: '通知',
+                route: '/notifications',
+              ),
+              _HeaderAction(
+                icon: CupertinoIcons.gear,
+                label: '设置',
+                route: '/settings',
+              ),
+            ],
+          ),
+          body: IndexedStack(
+            index: _selectedIndex,
+            children: const [Categories(), Mine()],
+          ),
+        ),
+        bottomNavigationBar: _buildAppNavigationBar(),
+      );
+    }
     return Scaffold(
       extendBodyBehindAppBar: _selectedIndex == 1,
-      appBar: UiMode.m1(context)
-          ? AppHeaderBar(selectedIndex: _selectedIndex)
-          : null,
       body: Row(
         children: [
           if (!UiMode.m1(context)) _buildAppNavigationBar(),
@@ -44,4 +78,25 @@ class _HomeState extends State<Home> {
       bottomNavigationBar: UiMode.m1(context) ? _buildAppNavigationBar() : null,
     );
   }
+}
+
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({
+    required this.icon,
+    required this.label,
+    required this.route,
+  });
+  final IconData icon;
+  final String label;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: label,
+    child: CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: () => context.push(route),
+      child: SizedBox.square(dimension: 44, child: Icon(icon, size: 22)),
+    ),
+  );
 }

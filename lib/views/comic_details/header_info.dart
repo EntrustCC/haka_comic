@@ -1,11 +1,11 @@
 import 'package:flutter/gestures.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/comic_details/icon_text.dart';
 import 'package:haka_comic/widgets/toast.dart';
 import 'package:haka_comic/widgets/ui_image.dart';
@@ -17,9 +17,8 @@ class ComicHeaderInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.brightness == Brightness.dark;
-    final secondary =
-        isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel;
+    final label = CupertinoColors.label.resolveFrom(context);
+    final secondary = CupertinoColors.secondaryLabel.resolveFrom(context);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -30,23 +29,23 @@ class ComicHeaderInfo extends StatelessWidget {
           shape: BoxShape.rectangle,
           url: data.thumb.url,
           cacheKey: data.thumb.cacheKey,
-          height: 170,
-          width: 115,
-          cacheWidth: 115,
+          height: 156,
+          width: 106,
+          cacheWidth: 212,
           filterQuality: FilterQuality.medium,
         ),
         Expanded(
           child: Column(
-            spacing: 9,
+            spacing: 8,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SelectionArea(
                 child: Text(
                   data.title,
                   style: AppTheme.title.copyWith(
-                    color: isDark ? AppTheme.darkLabel : AppTheme.label,
-                    fontSize: 19,
-                    height: 1.3,
+                    color: label,
+                    fontSize: 21,
+                    height: 1.25,
                   ),
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
@@ -56,42 +55,45 @@ class ComicHeaderInfo extends StatelessWidget {
                 _InfoRow(
                   onTap: () => context.push('/comics?a=${data.author}'),
                   data: data.author,
-                  icon: Icons.person_outline,
+                  icon: CupertinoIcons.person,
                 ),
               if (data.chineseTeam.isNotEmpty == true)
                 _InfoRow(
                   onTap: () => context.push('/comics?ct=${data.chineseTeam}'),
                   data: data.chineseTeam,
-                  icon: Icons.translate,
+                  icon: CupertinoIcons.person_2,
                 ),
-              Row(
+              Wrap(
                 spacing: 12,
+                runSpacing: 4,
                 children: [
                   IconText(
                     icon: Icon(
-                      Icons.favorite_border,
-                      size: 15,
+                      CupertinoIcons.heart,
+                      size: 14,
                       color: secondary,
                     ),
                     text: formatNumber(data.totalLikes),
                   ),
                   IconText(
-                    icon: Icon(
-                      Icons.visibility_outlined,
-                      size: 15,
-                      color: secondary,
-                    ),
+                    icon: Icon(CupertinoIcons.eye, size: 14, color: secondary),
                     text: formatNumber(data.totalViews),
                   ),
                   IconText(
                     icon: Icon(
-                      Icons.photo_outlined,
-                      size: 15,
+                      CupertinoIcons.photo,
+                      size: 14,
                       color: secondary,
                     ),
                     text: formatNumber(data.pagesCount),
                   ),
                 ],
+              ),
+              Text(
+                data.finished
+                    ? '已完结'
+                    : '连载中 · 更新于 ${_shortDate(data.updated_at)}',
+                style: AppTheme.caption.copyWith(color: secondary),
               ),
             ],
           ),
@@ -99,6 +101,9 @@ class ComicHeaderInfo extends StatelessWidget {
       ],
     );
   }
+
+  String _shortDate(String value) =>
+      value.length >= 10 ? value.substring(0, 10) : value;
 }
 
 class _InfoRow extends StatefulWidget {
@@ -149,8 +154,8 @@ class _InfoRowState extends State<_InfoRow> {
               padding: const EdgeInsets.only(right: 5),
               child: Icon(
                 widget.icon,
-                size: 15,
-                color: context.colorScheme.primary,
+                size: 14,
+                color: CupertinoColors.secondaryLabel.resolveFrom(context),
               ),
             ),
           ),
@@ -162,16 +167,16 @@ class _InfoRowState extends State<_InfoRow> {
               behavior: HitTestBehavior.opaque,
               onTap: _copyData,
               child: Icon(
-                Icons.copy_rounded,
+                CupertinoIcons.doc_on_doc,
                 size: 14,
-                color: context.colorScheme.primary,
+                color: CupertinoColors.tertiaryLabel.resolveFrom(context),
               ),
             ),
           ),
         ],
       ),
       style: AppTheme.caption.copyWith(
-        color: context.colorScheme.primary,
+        color: CupertinoColors.secondaryLabel.resolveFrom(context),
         fontSize: 13,
       ),
       maxLines: 1,

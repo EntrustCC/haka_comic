@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' show SelectionArea;
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/comic_details/title_box.dart';
 
@@ -12,9 +13,13 @@ class DescriptionBox extends StatelessWidget {
     return TitleBox(
       title: '简介',
       builder: (context) {
-        return SelectableText(
-          description ?? '暂无简介',
-          style: context.textTheme.bodyMedium,
+        return SelectionArea(
+          child: Text(
+            description ?? '暂无简介',
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: CupertinoColors.label.resolveFrom(context),
+            ),
+          ),
         );
       },
     );

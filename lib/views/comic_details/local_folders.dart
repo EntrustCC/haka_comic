@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/database/local_favorites_helper.dart';
 import 'package:haka_comic/network/models.dart';
@@ -89,28 +89,34 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
   ];
 
   Future<void> _createFolder() async {
-    final name = await showDialog<String>(
+    final controller = TextEditingController();
+    final name = await showCupertinoDialog<String>(
       context: context,
-      builder: (context) {
-        String name = '';
-        return AlertDialog(
-          title: const Text('新建收藏夹'),
-          content: TextField(
+      builder: (dialogContext) => CupertinoAlertDialog(
+        title: const Text('新建收藏夹'),
+        content: Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: CupertinoTextField(
             autofocus: true,
-            decoration: const InputDecoration(hintText: '输入收藏夹名称'),
-            onChanged: (value) => name = value,
-            onSubmitted: (value) => context.pop(value),
+            placeholder: '输入收藏夹名称',
+            controller: controller,
+            onSubmitted: (value) => dialogContext.pop(value),
           ),
-          actions: [
-            TextButton(onPressed: () => context.pop(), child: const Text('取消')),
-            TextButton(
-              onPressed: () => context.pop(name),
-              child: const Text('新建'),
-            ),
-          ],
-        );
-      },
+        ),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => dialogContext.pop(),
+            child: const Text('取消'),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => dialogContext.pop(controller.text),
+            child: const Text('新建'),
+          ),
+        ],
+      ),
     );
+    controller.dispose();
 
     if (name == null || name.trim().isEmpty) return;
 
@@ -125,21 +131,26 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
     final busy = _createFolderHandler.state.loading;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         children: [
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Text('收藏夹', style: context.textTheme.titleMedium),
           const Spacer(),
-          IconButton(
-            tooltip: '刷新',
+          CupertinoButton(
+            padding: EdgeInsets.zero,
             onPressed: busy ? null : _retry,
-            icon: const Icon(Icons.refresh),
+            child: const Icon(CupertinoIcons.refresh, semanticLabel: '刷新'),
           ),
-          IconButton(
-            tooltip: '新建收藏夹',
+          CupertinoButton(
+            padding: EdgeInsets.zero,
             onPressed: busy ? null : _createFolder,
-            icon: const Icon(Icons.add),
+            child: const Icon(CupertinoIcons.add, semanticLabel: '新建收藏夹'),
+          ),
+          CupertinoButton(
+            padding: EdgeInsets.zero,
+            onPressed: () => Navigator.of(context).maybePop(),
+            child: const Icon(CupertinoIcons.xmark, semanticLabel: '关闭'),
           ),
         ],
       ),
@@ -151,24 +162,51 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
     required VoidCallback onTap,
   }) {
     final enabled = !_toggleFolderHandler.state.loading;
-    return Tooltip(
-      message: folder.name,
-      child: ListTile(
-        enabled: enabled,
-        title: Text(
-          folder.name,
-          style: context.textTheme.titleSmall,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: enabled ? onTap : null,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            spacing: 12,
+            children: [
+              Icon(
+                CupertinoIcons.folder,
+                size: 28,
+                color: CupertinoTheme.of(context).primaryColor,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      folder.name,
+                      style: context.textTheme.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '漫画：${folder.comicCount}',
+                      style: context.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                folder.favorited
+                    ? CupertinoIcons.check_mark_circled_solid
+                    : CupertinoIcons.circle,
+                size: 22,
+                color: folder.favorited
+                    ? CupertinoTheme.of(context).primaryColor
+                    : CupertinoColors.tertiaryLabel.resolveFrom(context),
+              ),
+            ],
+          ),
         ),
-        subtitle: Text('漫画：${folder.comicCount}'),
-        leading: Icon(
-          Icons.folder,
-          size: 36,
-          color: context.colorScheme.primary,
-        ),
-        trailing: Checkbox(value: folder.favorited, onChanged: (_) => onTap()),
-        onTap: onTap,
       ),
     );
   }
@@ -181,7 +219,8 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
           spacing: 10,
           children: [
             const Text('没有收藏夹，新建一个？'),
-            TextButton(
+            CupertinoButton(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               onPressed: _createFolderHandler.state.loading
                   ? null
                   : _createFolder,
@@ -192,8 +231,15 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
       );
     }
 
-    return ListView.builder(
+    return ListView.separated(
       itemCount: folders.length,
+      separatorBuilder: (context, index) => Padding(
+        padding: const EdgeInsets.only(left: 56),
+        child: Container(
+          height: 0.5,
+          color: CupertinoColors.separator.resolveFrom(context),
+        ),
+      ),
       itemBuilder: (context, index) {
         final folder = folders[index];
         return _folderTile(
@@ -218,14 +264,17 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
         Success(:final data) => Column(
           children: [
             _header(),
-            const Divider(height: 1),
+            Container(
+              height: 0.5,
+              color: CupertinoColors.separator.resolveFrom(context),
+            ),
             Expanded(child: _buildFolders(data)),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
               child: Text(
                 '勾选可将《${widget.comic.title}》加入/移除对应收藏夹',
                 style: context.textTheme.bodySmall?.copyWith(
-                  color: context.colorScheme.outline,
+                  color: CupertinoColors.secondaryLabel.resolveFrom(context),
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -237,7 +286,7 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
           errorMessage: error.toString(),
           onRetry: _retry,
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Center(child: CupertinoActivityIndicator()),
       },
     );
   }

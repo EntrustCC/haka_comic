@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:haka_comic/mixin/pagination.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
@@ -8,8 +8,10 @@ import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/views/comics/common_pagination_footer.dart';
 import 'package:haka_comic/views/comics/common_tmi_list.dart';
 import 'package:haka_comic/views/comics/page_selector.dart';
-import 'package:haka_comic/views/comics/sort_type_selector.dart';
 import 'package:haka_comic/widgets/error_page.dart';
+import 'package:haka_comic/widgets/empty.dart';
+import 'package:haka_comic/widgets/ios/ios_menu_button.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 
 class Comics extends StatefulWidget {
   const Comics({super.key, this.t, this.c, this.a, this.ct, this.ca});
@@ -36,6 +38,7 @@ class Comics extends StatefulWidget {
 class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
   ComicSortType sortType = ComicSortType.dd;
   int page = 1;
+  bool _pageRequestLoading = false;
 
   late final handler = fetchComics.useRequest(
     defaultParams: ComicsPayload(
@@ -74,63 +77,83 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
   }
 
   Future<void> _onPageChange(int page) async {
+    final lastPage = handler.state.data?.comics.pages ?? 1;
+    if (page < 1 || page > lastPage || _pageRequestLoading) return;
     setState(() {
       this.page = page;
+      _pageRequestLoading = true;
     });
-    await handler.run(
-      ComicsPayload(
-        c: widget.c,
-        s: sortType,
-        page: page,
-        t: widget.t,
-        ca: widget.ca,
-        a: widget.a,
-        ct: widget.ct,
-      ),
-    );
+    try {
+      await handler.run(
+        ComicsPayload(
+          c: widget.c,
+          s: sortType,
+          page: page,
+          t: widget.t,
+          ca: widget.ca,
+          a: widget.a,
+          ct: widget.ct,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _pageRequestLoading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.c ?? widget.t ?? widget.a ?? widget.ct ?? widget.ca ?? '最近更新',
+    final title =
+        widget.c ?? widget.t ?? widget.a ?? widget.ct ?? widget.ca ?? '最近更新';
+    return IosPageScaffold(
+      title: title,
+      trailing: IosMenuButton(
+        tooltip: '排序',
+        systemImage: 'arrow.up.arrow.down',
+        icon: CupertinoIcons.arrow_up_arrow_down,
+        items: ComicSortType.values
+            .map(
+              (type) => IosMenuItem(
+                id: type.name,
+                title: type.title,
+                selected: type == sortType,
+                enabled: !_pageRequestLoading,
+              ),
+            )
+            .toList(),
+        onSelected: (id) => _onSortTypeChange(
+          ComicSortType.values.firstWhere((type) => type.name == id),
         ),
-        actions: [
-          IconButton(
-            tooltip: '排序',
-            icon: const Icon(Icons.sort),
-            onPressed: _buildSortTypeSelector,
-          ),
-        ],
       ),
       body: switch (handler.state) {
-        RequestState(:final data) when data != null => CommonTMIList(
-          controller: pagination ? null : scrollController,
-          comics: context.filtered(data.comics.docs),
-          pageSelectorBuilder: pagination
-              ? (context) {
-                  return PageSelector(
-                    pages: data.comics.pages,
-                    onPageChange: _onPageChange,
-                    currentPage: page,
-                  );
-                }
-              : null,
-          footerBuilder: pagination
-              ? null
-              : (context) {
-                  final loading = handler.state.loading;
-                  return CommonPaginationFooter(loading: loading);
-                },
-        ),
+        RequestState(:final data) when data != null => _buildComicList(data),
         Error(:final error) => ErrorPage(
           errorMessage: error.toString(),
           onRetry: handler.refresh,
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Center(child: CupertinoActivityIndicator()),
       },
+    );
+  }
+
+  Widget _buildComicList(ComicsResponse data) {
+    final comics = context.filtered(data.comics.docs);
+    if (data.comics.docs.isEmpty && data.comics.pages <= 1) {
+      return const Empty();
+    }
+
+    return CommonTMIList(
+      controller: pagination ? null : scrollController,
+      comics: comics,
+      pageSelectorBuilder: pagination
+          ? (context) => PageSelector(
+              pages: data.comics.pages,
+              onPageChange: _pageRequestLoading ? (_) async {} : _onPageChange,
+              currentPage: page,
+            )
+          : null,
+      footerBuilder: pagination
+          ? null
+          : (context) => CommonPaginationFooter(loading: handler.state.loading),
     );
   }
 
@@ -139,6 +162,7 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
     setState(() {
       sortType = type;
       page = 1;
+      _pageRequestLoading = false;
     });
     handler.mutate(ComicsResponse.empty);
     handler.run(
@@ -150,16 +174,6 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
         ca: widget.ca,
         a: widget.a,
         ct: widget.ct,
-      ),
-    );
-  }
-
-  void _buildSortTypeSelector() {
-    showDialog(
-      context: context,
-      builder: (context) => SortTypeSelector(
-        sortType: sortType,
-        onSortTypeChange: _onSortTypeChange,
       ),
     );
   }

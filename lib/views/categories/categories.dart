@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/network/http.dart';
@@ -53,7 +54,7 @@ class _CategoriesState extends State<Categories> with RequestMixin {
         errorMessage: error.toString(),
         onRetry: handler.refresh,
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const Center(child: CupertinoActivityIndicator()),
     };
   }
 

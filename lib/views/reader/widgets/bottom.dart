@@ -1,3 +1,11 @@
+import 'package:haka_comic/views/reader/widgets/chapters_sheet.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoButton,
+        CupertinoColors,
+        CupertinoIcons,
+        CupertinoSlider,
+        showCupertinoSheet;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/theme/app_theme.dart';
@@ -34,6 +42,17 @@ class _ReaderBottomState extends State<ReaderBottom>
       borderRadius: isM1 ? BorderRadius.zero : BorderRadius.circular(28),
       child: Container(
         width: isM1 ? null : 550,
+        decoration: BoxDecoration(
+          color: CupertinoColors.systemBackground
+              .resolveFrom(context)
+              .withValues(alpha: 0.88),
+          border: Border(
+            top: BorderSide(
+              color: CupertinoColors.separator.resolveFrom(context),
+              width: 0.5,
+            ),
+          ),
+        ),
         padding: isM1
             ? EdgeInsets.fromLTRB(12, 8, 12, inset)
             : const EdgeInsets.symmetric(horizontal: 35, vertical: 8),
@@ -102,12 +121,12 @@ class _ReaderBottomState extends State<ReaderBottom>
         Row(
           children: [
             _ChapterButton(
-              icon: Icons.skip_previous,
+              icon: CupertinoIcons.backward_end_fill,
               onPressed: previousAction,
             ),
             Expanded(child: _slider(const PageSlider())),
             _ChapterButton(
-              icon: Icons.skip_next,
+              icon: CupertinoIcons.forward_end_fill,
               onPressed: nextAction,
             ),
           ],
@@ -116,31 +135,42 @@ class _ReaderBottomState extends State<ReaderBottom>
           child: Row(
             spacing: 5,
             children: [
-              IconButton(
+              _ReaderToolButton(
                 onPressed: () {
-                  Scaffold.of(context).openDrawer();
-                  context.reader.openOrCloseToolbar();
+                  final reader = context.reader;
+                  showCupertinoSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    scrollableBuilder: (context, _) =>
+                        ChangeNotifierProvider.value(
+                          value: reader,
+                          child: const ReaderChaptersSheet(),
+                        ),
+                  );
+                  reader.openOrCloseToolbar();
                 },
                 tooltip: '章节',
-                icon: const Icon(Icons.menu_outlined),
+                icon: const Icon(CupertinoIcons.list_bullet),
               ),
-              IconButton(
+              _ReaderToolButton(
                 onPressed: () {
                   context.reader.startPageTurn();
                   context.reader.openOrCloseToolbar();
                 },
                 tooltip: '定时翻页',
-                icon: const Icon(Icons.timer_outlined),
+                icon: const Icon(CupertinoIcons.timer),
               ),
               if (context.selector((p) => p.readMode.isVertical))
-                IconButton(
+                _ReaderToolButton(
                   onPressed: () {
                     context.reader.startSmoothScroll(this);
                     context.reader.openOrCloseToolbar();
                   },
                   tooltip: '平滑滚动',
-                  icon: const Icon(Icons.keyboard_double_arrow_down),
+                  icon: const Icon(CupertinoIcons.chevron_down),
                 ),
+              const Spacer(),
+              const _PageCounter(),
             ],
           ),
         ),
@@ -166,7 +196,7 @@ class _ReaderBottomState extends State<ReaderBottom>
             const Text('间隔'),
             Expanded(
               child: _slider(
-                Slider(
+                CupertinoSlider(
                   value: interval.toDouble(),
                   min: 2,
                   max: 60,
@@ -182,7 +212,8 @@ class _ReaderBottomState extends State<ReaderBottom>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
+              CupertinoButton(
+                padding: EdgeInsets.zero,
                 onPressed: () {
                   context.reader.stopPageTurn();
                   context.reader.openOrCloseToolbar();
@@ -207,7 +238,7 @@ class _ReaderBottomState extends State<ReaderBottom>
             const Text('速度'),
             Expanded(
               child: _slider(
-                Slider(
+                CupertinoSlider(
                   value: speed,
                   min: 0.5,
                   max: 10.0,
@@ -223,7 +254,8 @@ class _ReaderBottomState extends State<ReaderBottom>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
+              CupertinoButton(
+                padding: EdgeInsets.zero,
                 onPressed: () {
                   context.reader.stopPageTurn();
                   context.reader.openOrCloseToolbar();
@@ -253,9 +285,9 @@ class _ChapterButton extends StatelessWidget {
     final enabled = onPressed != null;
     final tint = context.colorScheme.primary;
     final isDark = context.brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: onPressed,
-      behavior: HitTestBehavior.opaque,
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: onPressed,
       child: SizedBox(
         width: 44,
         height: 44,
@@ -285,13 +317,52 @@ class PageSlider extends StatelessWidget {
     return Focus(
       canRequestFocus: false,
       descendantsAreFocusable: false,
-      child: Slider(
+      child: CupertinoSlider(
         value: clampDouble(value.toDouble(), 0, (total - 1).toDouble()),
         min: 0,
         max: (total - 1).toDouble(),
         divisions: total - 1,
-        label: '${value + 1}',
         onChanged: (value) => context.reader.onSliderChanged(value.round()),
+      ),
+    );
+  }
+}
+
+class _ReaderToolButton extends StatelessWidget {
+  const _ReaderToolButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+  final Widget icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: tooltip,
+    child: CupertinoButton(
+      padding: EdgeInsets.zero,
+      onPressed: onPressed,
+      child: SizedBox.square(dimension: 44, child: icon),
+    ),
+  );
+}
+
+class _PageCounter extends StatelessWidget {
+  const _PageCounter();
+
+  @override
+  Widget build(BuildContext context) {
+    final current = context.selector((p) => p.pageNo);
+    final total = context.selector((p) => p.pageCount);
+    if (total == 0) return const SizedBox.shrink();
+    return Text(
+      '${current + 1} / $total',
+      style: TextStyle(
+        fontSize: 13,
+        color: CupertinoColors.secondaryLabel.resolveFrom(context),
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
     );
   }

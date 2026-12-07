@@ -1,7 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' show Icons;
 import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
 
 /// 哔咔所有分类
 const List<String> categories = [
@@ -108,33 +107,27 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final isDark = context.brightness == Brightness.dark;
-    final textStyle = AppTheme.rowTitle.copyWith(
-      color: selected
-          ? colorScheme.primary
-          : (isDark ? AppTheme.darkLabel : AppTheme.label),
+    final tint = CupertinoTheme.of(context).primaryColor;
+    final textStyle = TextStyle(
+      fontSize: 16,
+      color: selected ? tint : CupertinoColors.label.resolveFrom(context),
       fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
     );
 
-    // 用 InkWell 而非 GestureDetector：保留 Material 的点击语义与无障碍支持，
-    // 但主题里已设 NoSplash.splashFactory + 透明 highlightColor，
-    // 所以视觉上仍是 iOS 的「无波纹、无高亮」反馈。
-    // 外层套 Material：InkWell 需要 Material 祖先来绘制 ink，而该 tile 可能被
-    // 独立挂载（如测试中不包 Scaffold），不能依赖外部提供。
-    return Material(
-      color: isDark ? AppTheme.darkFill : AppTheme.fill,
-      borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-        child: Container(
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
+            color: CupertinoColors.tertiarySystemFill.resolveFrom(context),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: selected ? colorScheme.primary : Colors.transparent,
-              width: AppTheme.hairline * 3,
+              color: selected ? tint : const Color(0x00000000),
+              width: 1.5,
             ),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -154,10 +147,8 @@ class _CategoryTile extends StatelessWidget {
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
                 color: selected
-                    ? colorScheme.primary
-                    : (isDark
-                          ? AppTheme.darkTertiaryLabel
-                          : AppTheme.tertiaryLabel),
+                    ? tint
+                    : CupertinoColors.tertiaryLabel.resolveFrom(context),
                 size: 22,
               ),
             ],

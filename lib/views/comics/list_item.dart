@@ -1,20 +1,13 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/widgets/tag.dart';
 import 'package:haka_comic/widgets/ui_image.dart';
 
-/// 漫画列表卡片。iOS 风格：
-/// - 封面 6pt 圆角，90:130 固定比例
-/// - 标题 16pt medium，最多两行
-/// - 作者名用主色（iOS 里"可点文字"的惯例）
-/// - 统计数字统一为次级灰，不再用红/黄/绿三色抢注意力
-/// - 完结标记改为封面左下角的半透明黑底小字，不再用切角绿块
+/// Apple Books 风格漫画行：小封面、清晰标题与次级作者信息。
 class ListItem extends StatelessWidget {
   const ListItem({
     super.key,
@@ -51,46 +44,34 @@ class ListItem extends StatelessWidget {
     return child;
   }
 
-  Widget _buildCategories(List<String> categories) {
-    return SingleChildScrollView(
-      child: Wrap(
-        spacing: 4,
-        runSpacing: 4,
-        children: categories.map((e) => Tag(tag: e)).toList(),
-      ),
-    );
-  }
-
   Widget _buildContent(BuildContext context, ComicBase item) {
-    final isDark = context.brightness == Brightness.dark;
-    final labelColor = isDark ? AppTheme.darkLabel : AppTheme.label;
-    final secondary =
-        isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel;
-    final tertiary =
-        isDark ? AppTheme.darkTertiaryLabel : AppTheme.tertiaryLabel;
+    final labelColor = CupertinoColors.label.resolveFrom(context);
+    final secondary = CupertinoColors.secondaryLabel.resolveFrom(context);
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppTheme.coverRadius),
-      onTap: isSelecting
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      pressedOpacity: 0.68,
+      onPressed: isSelecting
           ? () => onItemSelected?.call(null, item)
           : () => context.push('/details/${item.uid}'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
         child: Row(
-          spacing: 10,
+          spacing: 12,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AspectRatio(
-              aspectRatio: 90 / 130,
+            SizedBox(
+              width: 66,
+              height: 94,
               child: Stack(
                 children: [
                   Positioned.fill(
                     child: UiImage(
                       url: doc.thumb.url,
                       cacheKey: doc.thumb.cacheKey,
-                      cacheWidth: 180,
+                      cacheWidth: 140,
                       shape: .rectangle,
-                      borderRadius: BorderRadius.circular(AppTheme.coverRadius),
+                      borderRadius: BorderRadius.circular(5),
                       border: isSelected
                           ? Border.all(
                               color: context.colorScheme.primary,
@@ -130,53 +111,45 @@ class ListItem extends StatelessWidget {
             ),
             Expanded(
               child: Column(
-                spacing: 4,
-                mainAxisAlignment: MainAxisAlignment.start,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     item is Doc
                         ? '[${item.pagesCount}P]${item.title}'
                         : item.title,
-                    maxLines: 2,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: AppTheme.rowTitle.copyWith(
                       color: labelColor,
-                      fontWeight: FontWeight.w500,
-                      height: 1.25,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.23,
                     ),
                   ),
-                  Text(
-                    item.author,
-                    style: AppTheme.caption.copyWith(
-                      color: context.colorScheme.primary,
+                  if (item.author.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      item.author,
+                      style: AppTheme.subhead.copyWith(color: secondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                  ],
+                  if (item.categories.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      item.categories.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.caption.copyWith(color: secondary),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    _metricText(item),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                  ),
-                  Expanded(child: _buildCategories(item.categories)),
-                  Row(
-                    children: [
-                      Icon(Icons.favorite_border, size: 12, color: tertiary),
-                      const SizedBox(width: 3),
-                      Text(
-                        formatNumber(item.totalLikes ?? item.likesCount),
-                        style: AppTheme.caption.copyWith(color: secondary),
-                      ),
-                      if (item.totalViews != null) ...[
-                        const SizedBox(width: 12),
-                        Icon(
-                          Icons.visibility_outlined,
-                          size: 12,
-                          color: tertiary,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          formatNumber(item.totalViews!),
-                          style: AppTheme.caption.copyWith(color: secondary),
-                        ),
-                      ],
-                    ],
+                    style: AppTheme.caption.copyWith(color: secondary),
                   ),
                 ],
               ),
@@ -185,5 +158,13 @@ class ListItem extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _metricText(ComicBase item) {
+    final likes = formatNumber(item.totalLikes ?? item.likesCount);
+    final views = item.totalViews == null
+        ? null
+        : formatNumber(item.totalViews!);
+    return views == null ? '$likes 喜欢' : '$likes 喜欢 · $views 浏览';
   }
 }

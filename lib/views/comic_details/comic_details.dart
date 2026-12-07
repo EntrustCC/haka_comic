@@ -1,4 +1,5 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' show Colors, Material;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/database/history_helper.dart';
@@ -23,6 +24,8 @@ import 'package:haka_comic/views/comic_details/tag_group.dart';
 import 'package:haka_comic/views/comic_details/title_box.dart';
 import 'package:haka_comic/views/reader/state/comic_state.dart';
 import 'package:haka_comic/widgets/error_page.dart';
+import 'package:haka_comic/widgets/ios/ios_menu_button.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class ComicDetails extends StatefulWidget {
@@ -35,7 +38,6 @@ class ComicDetails extends StatefulWidget {
 }
 
 class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
-  final scaffoldKey = GlobalKey<ScaffoldState>();
   final _hisHelper = HistoryHelper();
 
   /// 漫画详情
@@ -92,9 +94,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
     postTrackHandler,
   ];
 
-  final _showTitleNotifier = ValueNotifier(false);
   final _scrollController = ScrollController();
-  final _scrollThreshold = 80.0;
   final _helper = ReadRecordHelper();
 
   // 阅读记录
@@ -104,24 +104,18 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
 
   List<Chapter> _chapters = [];
 
-  void _handleScroll() {
-    final currentScroll = _scrollController.offset;
-    final shouldShow = currentScroll > _scrollThreshold;
-
-    if (shouldShow != _showTitleNotifier.value) {
-      _showTitleNotifier.value = shouldShow;
-    }
-  }
-
   Future<void> _updateReadRecord() async {
     _readRecordNotifier.value = await _helper.query(widget.id);
+  }
+
+  Future<void> _copyTitle(Comic? data) async {
+    await Clipboard.setData(ClipboardData(text: data?.title ?? ''));
+    Toast.show(message: '已复制');
   }
 
   @override
   void initState() {
     super.initState();
-
-    _scrollController.addListener(_handleScroll);
 
     _updateReadRecord();
 
@@ -130,12 +124,9 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
 
   @override
   void dispose() {
-    _scrollController
-      ..removeListener(_handleScroll)
-      ..dispose();
+    _scrollController.dispose();
 
     _helper.removeListener(_updateReadRecord);
-    _showTitleNotifier.dispose();
     _readRecordNotifier.dispose();
 
     super.dispose();
@@ -169,178 +160,183 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
 
     return RouteAwarePageWrapper(
       builder: (context, completed) {
-        return Scaffold(
-          key: scaffoldKey,
-          appBar: AppBar(
-            title: ValueListenableBuilder<bool>(
-              valueListenable: _showTitleNotifier,
-              builder: (context, value, child) {
-                return AnimatedOpacity(
-                  opacity: value ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 300),
-                  child: Text(data?.title ?? ''),
-                );
-              },
-            ),
-            actions: [
-              MenuAnchor(
-                builder: (context, controller, widget) => IconButton(
-                  icon: const Icon(Icons.more_horiz),
-                  onPressed: () {
-                    if (controller.isOpen) {
-                      controller.close();
-                    } else {
-                      controller.open();
-                    }
-                  },
-                ),
-                menuChildren: [
-                  MenuItemButton(
-                    style: MenuItemButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                    ),
-                    leadingIcon: const Icon(Icons.copy_outlined, size: 17.0),
-                    child: const Text('复制标题', style: AppTheme.rowTitle),
-                    onPressed: () async {
-                      await Clipboard.setData(
-                        ClipboardData(text: data?.title ?? ''),
-                      );
-                      Toast.show(message: '已复制');
-                    },
-                  ),
-                  if (data != null)
-                    MenuItemButton(
-                      style: MenuItemButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                      ),
-                      leadingIcon: const Icon(
-                        Icons.bookmark_add_outlined,
-                        size: 17.0,
-                      ),
-                      child: const Text('放入收藏夹', style: AppTheme.rowTitle),
-                      onPressed: () {
-                        scaffoldKey.currentState?.openEndDrawer();
-                      },
-                    ),
-                ],
+        return IosPageScaffold(
+          title: data?.title ?? '漫画详情',
+          trailing: IosMenuButton(
+            tooltip: '更多',
+            items: [
+              const IosMenuItem(
+                id: 'copy-title',
+                title: '复制标题',
+                systemImage: 'doc.on.doc',
               ),
+              if (data != null)
+                const IosMenuItem(
+                  id: 'open-folders',
+                  title: '放入收藏夹',
+                  systemImage: 'folder.badge.plus',
+                ),
             ],
+            onSelected: (id) {
+              switch (id) {
+                case 'copy-title':
+                  _copyTitle(data);
+                case 'open-folders':
+                  _openFoldersDrawer(data);
+                default:
+                  break;
+              }
+            },
           ),
-          body: SafeArea(
-            child: Builder(
-              builder: (context) {
-                if (!completed) {
-                  return const Center(child: CircularProgressIndicator());
-                }
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              Builder(
+                builder: (context) {
+                  if (!completed) {
+                    return const Center(child: CupertinoActivityIndicator());
+                  }
 
-                if (handler.state case Error(:final error)) {
-                  return ErrorPage(
-                    errorMessage: error.toString(),
-                    onRetry: () {
-                      handler.refresh();
-                      chaptersHandler.refresh();
-                    },
-                  );
-                }
+                  if (handler.state case Error(:final error)) {
+                    return ErrorPage(
+                      errorMessage: error.toString(),
+                      onRetry: () {
+                        handler.refresh();
+                        chaptersHandler.refresh();
+                      },
+                    );
+                  }
 
-                if (chaptersHandler.state case Error(:final error)) {
-                  return ErrorPage(
-                    errorMessage: error.toString(),
-                    onRetry: () {
-                      handler.refresh();
-                      chaptersHandler.refresh();
-                    },
-                  );
-                }
+                  if (chaptersHandler.state case Error(:final error)) {
+                    return ErrorPage(
+                      errorMessage: error.toString(),
+                      onRetry: () {
+                        handler.refresh();
+                        chaptersHandler.refresh();
+                      },
+                    );
+                  }
 
-                return switch ((handler.state, chaptersHandler.state)) {
-                  (Success(:final data), Success(data: final chapters)) =>
-                    SingleChildScrollView(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.fromLTRB(
-                        AppTheme.pagePadding,
-                        4,
-                        AppTheme.pagePadding,
-                        32,
-                      ),
-                      child: Column(
-                        spacing: 16,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ComicHeaderInfo(data: data.comic),
-                          if (data.comic.categories.isNotEmpty)
-                            ComicTagGroup(data: data.comic, type: '分类'),
-                          if (data.comic.tags.isNotEmpty)
-                            ComicTagGroup(data: data.comic, type: '标签'),
+                  return switch ((handler.state, chaptersHandler.state)) {
+                    (Success(:final data), Success(data: final chapters)) =>
+                      SingleChildScrollView(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.fromLTRB(
+                          AppTheme.pagePadding,
+                          4,
+                          AppTheme.pagePadding,
+                          32,
+                        ),
+                        child: Column(
+                          spacing: 18,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ComicHeaderInfo(data: data.comic),
+                            if (data.comic.categories.isNotEmpty ||
+                                data.comic.tags.isNotEmpty)
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  if (data.comic.categories.isNotEmpty)
+                                    ComicTagGroup(data: data.comic, type: '分类'),
+                                  if (data.comic.tags.isNotEmpty)
+                                    ComicTagGroup(data: data.comic, type: '标签'),
+                                ],
+                              ),
 
-                          ValueListenableBuilder(
-                            valueListenable: _readRecordNotifier,
-                            builder: (context, value, child) {
-                              return ComicActionBar(
-                                comicId: widget.id,
-                                data: data.comic,
-                                readRecord: value,
-                                onStartRead: _startRead,
-                                chapters: chapters,
-                              );
-                            },
-                          ),
+                            ValueListenableBuilder(
+                              valueListenable: _readRecordNotifier,
+                              builder: (context, value, child) =>
+                                  ComicActionBar(
+                                    comicId: widget.id,
+                                    data: data.comic,
+                                    readRecord: value,
+                                    onStartRead: _startRead,
+                                    chapters: chapters,
+                                  ),
+                            ),
 
-                          if (UiMode.m1(context))
+                            if (UiMode.m1(context))
+                              ValueListenableBuilder(
+                                valueListenable: _readRecordNotifier,
+                                builder: (context, value, child) {
+                                  return ComicReadButtons(
+                                    readRecord: value,
+                                    onStartRead: _startRead,
+                                  );
+                                },
+                              ),
+
                             ValueListenableBuilder(
                               valueListenable: _readRecordNotifier,
                               builder: (context, value, child) {
-                                return ComicReadButtons(
-                                  readRecord: value,
-                                  onStartRead: _startRead,
-                                );
+                                return ReadStatusBar(readRecord: value);
                               },
                             ),
 
-                          ValueListenableBuilder(
-                            valueListenable: _readRecordNotifier,
-                            builder: (context, value, child) {
-                              return ReadStatusBar(readRecord: value);
-                            },
-                          ),
-
-                          const Divider(),
-                          ComicCreator(
-                            creator: data.comic.creator,
-                            updatedAt: data.comic.updated_at,
-                          ),
-                          const SizedBox(height: 4),
-                          ChaptersList(
-                            chapters: chapters,
-                            startRead: _startRead,
-                          ),
-                          const SizedBox(height: 4),
-                          DescriptionBox(description: data.comic.description),
-                          const SizedBox(height: 4),
-                          TitleBox(
-                            title: '相关推荐',
-                            builder: (context) {
-                              return Recommendation(id: widget.id);
-                            },
-                          ),
-                        ],
+                            ComicCreator(
+                              creator: data.comic.creator,
+                              updatedAt: data.comic.updated_at,
+                            ),
+                            const SizedBox(height: 4),
+                            ChaptersList(
+                              chapters: chapters,
+                              startRead: _startRead,
+                            ),
+                            const SizedBox(height: 4),
+                            DescriptionBox(description: data.comic.description),
+                            const SizedBox(height: 4),
+                            TitleBox(
+                              title: '相关推荐',
+                              builder: (context) {
+                                return Recommendation(id: widget.id);
+                              },
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  _ => const Center(child: CircularProgressIndicator()),
-                };
-              },
-            ),
+                    _ => const Center(child: CupertinoActivityIndicator()),
+                  };
+                },
+              ),
+            ],
           ),
-          endDrawer: data == null
-              ? null
-              : Drawer(
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.zero,
-                  ),
-                  child: LocalFolders(comic: data),
-                ),
         );
       },
+    );
+  }
+
+  void _openFoldersDrawer(Comic? data) {
+    if (data == null) return;
+    final size = MediaQuery.sizeOf(context);
+    Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
+        opaque: false,
+        barrierDismissible: true,
+        barrierColor: Colors.black54,
+        pageBuilder: (context, animation, secondaryAnimation) => Align(
+          alignment: Alignment.centerRight,
+          child: SizedBox(
+            width: size.width < 420 ? size.width : 420,
+            height: size.height,
+            child: Material(
+              color: CupertinoColors.systemBackground.resolveFrom(context),
+              child: LocalFolders(comic: data),
+            ),
+          ),
+        ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final position = Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: Curves.easeOutCubic));
+          return SlideTransition(
+            position: animation.drive(position),
+            child: child,
+          );
+        },
+      ),
     );
   }
 }

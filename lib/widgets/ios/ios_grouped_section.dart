@@ -1,13 +1,11 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 /// iOS 分组列表容器（insetGrouped 风格）。
 ///
 /// 结构：
 /// ```
-///   分组标题（小字、灰、左缩进 16）
-///   ┌─────────────────────────┐  ← 白底、圆角 10
+///   分组标题（系统次要色）
+///   ┌─────────────────────────┐  ← 系统分组底色、圆角 10
 ///   │ 行 1                     │
 ///   ├─────────────────────────┤  ← 发丝线，左缩进 16（避开图标）
 ///   │ 行 2                     │
@@ -15,7 +13,7 @@ import 'package:haka_comic/utils/extension.dart';
 ///   分组脚注（可选）
 /// ```
 ///
-/// 与 Material 的 `Block` 的区别：不使用任何主色染色，靠留白和白/灰对比分层。
+/// 使用 CupertinoListSection 和系统色，行间距及分隔线遵循系统默认值。
 class IosGroupedSection extends StatelessWidget {
   const IosGroupedSection({
     super.key,
@@ -35,7 +33,7 @@ class IosGroupedSection extends StatelessWidget {
   /// 分组脚注。用于补充说明。
   final String? footer;
 
-  /// 行内是否带 leading 图标。影响分隔线的左缩进量。
+  /// 行内是否带 leading 图标，用于设置分隔线缩进。
   final bool hasLeading;
 
   /// 自定义分隔线左缩进。不传则按 [hasLeading] 推算。
@@ -43,11 +41,9 @@ class IosGroupedSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.brightness == Brightness.dark;
-    final sep = isDark ? AppTheme.darkSeparator : AppTheme.separator;
-    final secondary =
-        isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel;
-    final indent = dividerIndent ?? (hasLeading ? 52 : AppTheme.sectionInset);
+    final secondary = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final footerStyle = CupertinoTheme.of(context).textTheme.textStyle
+        .merge(TextStyle(fontSize: 13, color: secondary));
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -55,51 +51,27 @@ class IosGroupedSection extends StatelessWidget {
       children: [
         if (header != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.sectionInset + 4,
-              0,
-              AppTheme.sectionInset,
-              7,
-            ),
-            child: Text(
-              header!.toUpperCase(),
-              style: AppTheme.sectionHeader.copyWith(color: secondary),
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 0, 16, 7),
+            child: Text(header!, style: footerStyle),
           ),
-        // 用 Material 而不是 Container 承载背景色：
-        // 分组内可能含 Material 的 ListTile / InkWell，它们会把背景与水波纹画到
-        // 最近的 Material 祖先上。若中间隔一层带背景色的 DecoratedBox，
-        // Flutter 会抛 "ListTile background color or ink splashes may be invisible"。
-        Material(
-          color: isDark ? AppTheme.darkCardBackground : AppTheme.cardBackground,
-          borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0)
-                  Padding(
-                    padding: EdgeInsets.only(left: indent),
-                    child: Container(height: AppTheme.hairline, color: sep),
-                  ),
-                children[i],
-              ],
-            ],
+        CupertinoListSection.insetGrouped(
+          margin: EdgeInsets.zero,
+          hasLeading: hasLeading,
+          additionalDividerMargin: dividerIndent == null
+              ? null
+              : (dividerIndent! - 14).clamp(0, double.infinity),
+          decoration: BoxDecoration(
+            color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(
+              context,
+            ),
+            borderRadius: BorderRadius.circular(10),
           ),
+          children: children,
         ),
         if (footer != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppTheme.sectionInset + 4,
-              7,
-              AppTheme.sectionInset,
-              0,
-            ),
-            child: Text(
-              footer!,
-              style: AppTheme.sectionHeader.copyWith(color: secondary),
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 7, 16, 0),
+            child: Text(footer!, style: footerStyle),
           ),
       ],
     );

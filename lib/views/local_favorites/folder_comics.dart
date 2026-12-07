@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
@@ -248,7 +249,7 @@ class _FolderComicsState extends State<FolderComics> with RequestMixin {
         errorMessage: error.toString(),
         onRetry: _getFolderComicsHandler.refresh,
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const Center(child: CupertinoActivityIndicator()),
     };
   }
 }

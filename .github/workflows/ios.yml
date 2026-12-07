@@ -1,0 +1,130 @@
+name: iOS Unsigned IPA
+
+# 说明：
+# 上游 build.yml 的 ios-build job 使用 `runs-on: xcode-27`（作者自托管 Mac）。
+# fork 仓库没有这台机器，因此这里用 GitHub 托管的 macos-latest 跑同样的流程，
+# 产出未签名 IPA（no-codesign），可用 Sideloadly / AltStore 侧载。
+#
+# 前置：仓库 Settings → Secrets → Actions 添加
+#   TOKEN  —— 一个具有 repo 权限的 PAT，用于 pub get 拉取 git 依赖
+#             （scrollable_positioned_list 指向 github.com/raoxwup/...）
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "ios/**"
+      - "rust/**"
+      - "rust_builder/**"
+      - "assets/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "要构建的分支"
+        required: true
+        default: "main"
+        type: string
+      flutter_version:
+        description: "Flutter 版本（留空则读 pubspec.yaml）"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_CHANNEL: stable
+
+jobs:
+  setup:
+    name: Setup
+    runs-on: ubuntu-latest
+    outputs:
+      app-version: ${{ steps.get_version.outputs.app-version }}
+      commit: ${{ steps.get_version.outputs.commit }}
+      flutter-version: ${{ steps.get_version.outputs.flutter-version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch || github.sha }}
+      - id: get_version
+        run: |
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          version=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
+          echo "app-version=$version" >> "$GITHUB_OUTPUT"
+          fv=$(grep -E '^\s+flutter:' pubspec.yaml | head -1 | sed 's/.*flutter:\s*//' | tr -d ' \r')
+          echo "flutter-version=$fv" >> "$GITHUB_OUTPUT"
+          echo "detected version=$version flutter=$fv"
+
+  ios-build:
+    name: iOS Build (unsigned)
+    needs: setup
+    runs-on: macos-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.setup.outputs.commit }}
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ inputs.flutter_version || needs.setup.outputs.flutter-version }}
+          cache: true
+          pub-cache: true
+
+      - name: Configure git auth for private/pub git dependencies
+        env:
+          TOKEN: ${{ secrets.TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
+          else
+            echo "::warning::未配置 TOKEN secret，git 依赖可能拉取失败"
+          fi
+
+      - name: Prepare Flutter project
+        run: |
+          flutter --version
+          flutter pub get
+          dart script/prebuild_inject_version.dart
+
+      - name: Cache iOS Rust build
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/ios/**/rust_lib_haka_comic.build
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-ios-${{ hashFiles('rust/Cargo.lock') }}-${{ hashFiles('rust/Cargo.toml', 'rust/build.rs', 'rust/src/**/*.rs', 'rust_builder/ios/**', 'rust_builder/cargokit/**') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cargo-ios-${{ hashFiles('rust/Cargo.lock') }}-
+            ${{ runner.os }}-${{ runner.arch }}-cargo-ios-
+
+      - name: Build unsigned IPA
+        run: |
+          flutter build ios --release --no-pub --no-codesign
+          mkdir -p build/ios/iphoneos/Payload
+          mv build/ios/iphoneos/Runner.app build/ios/iphoneos/Payload/
+          cd build/ios/iphoneos/
+          zip -qry no-codesign-ios-v${{ needs.setup.outputs.app-version }}.ipa Payload
+          ls -lh *.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v7
+        with:
+          if-no-files-found: error
+          compression-level: 0
+          name: ios-ipa-v${{ needs.setup.outputs.app-version }}
+          path: build/ios/iphoneos/*.ipa

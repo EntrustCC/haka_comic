@@ -22,7 +22,7 @@ class AppNavigationBar extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
 
   Widget _buildMobileNavigationBar(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     return CupertinoTabBar(
       currentIndex: selectedIndex,
       onTap: onDestinationSelected,
@@ -58,7 +58,7 @@ class AppNavigationBar extends StatelessWidget {
 
   Widget _buildDesktopNavigationMenu(BuildContext context) {
     final scheme = context.colorScheme;
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final sep = isDark ? AppTheme.darkSeparator : AppTheme.separator;
     return SizedBox(
       width: _kDesktopNavigationWidth,
@@ -205,7 +205,7 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final title = ['分类', '我的'][selectedIndex];
     final isCategory = title == '分类';
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final labelColor = isDark ? AppTheme.darkLabel : AppTheme.label;
     final systemUiOverlayStyle = isDark
         ? SystemUiOverlayStyle.light

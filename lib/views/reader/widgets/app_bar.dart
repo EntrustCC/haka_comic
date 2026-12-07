@@ -57,7 +57,7 @@ class ReaderAppBar extends StatelessWidget {
 
     final isSmoothScroll = context.selector((p) => p.isSmoothScroll);
 
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final tint = context.colorScheme.primary;
 
     final top = context.top;

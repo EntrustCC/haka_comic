@@ -252,7 +252,7 @@ class _ChapterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final tint = context.colorScheme.primary;
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     return GestureDetector(
       onTap: onPressed,
       behavior: HitTestBehavior.opaque,

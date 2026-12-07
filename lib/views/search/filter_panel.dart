@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/network/models.dart';
@@ -75,7 +76,7 @@ class _FilterPanelState extends State<FilterPanel> {
   @override
   Widget build(BuildContext context) {
     final height = context.height;
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
 
     return AlertDialog(
       insetPadding: const EdgeInsets.all(20),
@@ -182,7 +183,7 @@ class _IosFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final tint = context.colorScheme.primary;
 
     return GestureDetector(
@@ -220,7 +221,7 @@ class _FilterSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final categoryText = selectedCount == 0 ? '不限分类' : '$selectedCount 个分类';
 
     return Container(
@@ -276,7 +277,7 @@ class _SectionHeader extends StatelessWidget {
           child: Text(
             title,
             style: AppTheme.sectionHeader.copyWith(
-              color: Theme.brightnessOf(context) == Brightness.dark
+              color: context.brightness == Brightness.dark
                   ? AppTheme.darkSecondaryLabel
                   : AppTheme.secondaryLabel,
             ),

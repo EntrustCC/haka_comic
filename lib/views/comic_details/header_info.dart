@@ -17,7 +17,7 @@ class ComicHeaderInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final secondary =
         isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel;
 

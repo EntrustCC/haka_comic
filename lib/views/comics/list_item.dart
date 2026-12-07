@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
 import 'package:go_router/go_router.dart';
@@ -61,7 +62,7 @@ class ListItem extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, ComicBase item) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final labelColor = isDark ? AppTheme.darkLabel : AppTheme.label;
     final secondary =
         isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel;

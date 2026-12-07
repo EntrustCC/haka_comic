@@ -145,7 +145,7 @@ class _EdgeCircleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final foreground = accent
         ? (collapsed
               ? colorScheme.primary.withValues(alpha: 0.72)

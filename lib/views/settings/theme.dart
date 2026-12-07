@@ -24,7 +24,8 @@ class Theme extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 400),
           isScrollControlled: true,
           builder: (context) {
-            final isDark = Theme.brightnessOf(context) == Brightness.dark;
+            final isDark =
+                Theme.of(context).brightness == Brightness.dark;
             return Container(
               margin: const .only(bottom: 10.0),
               padding: const .symmetric(vertical: 16, horizontal: 20),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/utils/extension.dart';
 
 class Item extends StatelessWidget {
   const Item({super.key, required this.title, this.onTap, this.color});
@@ -10,7 +11,7 @@ class Item extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,

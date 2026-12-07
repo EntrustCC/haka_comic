@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/utils/extension.dart';
 
 enum TagSize { small, medium, large }
 
@@ -23,7 +24,7 @@ class Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
 
     final textStyle = switch (size) {
       TagSize.small => AppTheme.caption,

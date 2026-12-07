@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart' hide Block;
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
+import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/settings/app_icon.dart';
 import 'package:haka_comic/views/settings/auth.dart';
 import 'package:haka_comic/views/settings/browse_mode.dart';
@@ -22,7 +23,7 @@ class Settings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     return Scaffold(
       backgroundColor: isDark
           ? AppTheme.darkGroupedBackground

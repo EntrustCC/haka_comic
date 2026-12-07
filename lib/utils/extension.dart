@@ -30,6 +30,9 @@ extension BuildContextExt on BuildContext {
   ColorScheme get colorScheme => Theme.of(this).colorScheme;
 
   TextTheme get textTheme => Theme.of(this).textTheme;
+
+  /// `Theme.brightnessOf` 在 Flutter 3.50 中已被移除，这里补回同名语义。
+  Brightness get brightness => Theme.of(this).brightness;
 }
 
 extension StringExt on String {

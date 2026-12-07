@@ -1,5 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/utils/extension.dart';
 
 /// iOS 描边胶囊按钮。
 ///
@@ -27,7 +29,7 @@ class IosPillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final scheme = context.colorScheme;
     final disabled = onPressed == null;
 

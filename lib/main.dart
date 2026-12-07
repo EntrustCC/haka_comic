@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:haka_comic/config/app_config.dart';
@@ -288,7 +289,7 @@ class _SystemUiProvider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var brightness = Theme.brightnessOf(context);
+    var brightness = context.brightness;
     SystemUiOverlayStyle systemUiStyle;
     if (brightness == Brightness.light) {
       systemUiStyle = SystemUiOverlayStyle.dark.copyWith(

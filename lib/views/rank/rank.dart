@@ -48,7 +48,7 @@ class _RankState extends State<Rank> {
                       indicatorWeight: 2,
                       labelColor: context.colorScheme.primary,
                       unselectedLabelColor:
-                          Theme.brightnessOf(context) == Brightness.dark
+                          context.brightness == Brightness.dark
                           ? AppTheme.darkSecondaryLabel
                           : AppTheme.secondaryLabel,
                       labelStyle: AppTheme.rowTitle.copyWith(
@@ -163,7 +163,7 @@ class _KnightRankState extends State<KnightRank> with RequestMixin {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     return switch (_handler.state) {
       Success(:final data) => ListView.separated(
         padding: const EdgeInsets.symmetric(vertical: 8),

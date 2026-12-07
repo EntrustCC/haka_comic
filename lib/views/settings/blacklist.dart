@@ -109,7 +109,7 @@ class _CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final textStyle = AppTheme.rowTitle.copyWith(
       color: selected
           ? colorScheme.primary

@@ -150,7 +150,7 @@ class CommentList extends StatelessWidget {
                   width: AppTheme.hairline,
                 ),
               ),
-              color: Theme.brightnessOf(context) == Brightness.dark
+              color: context.brightness == Brightness.dark
                   ? AppTheme.darkCardBackground
                   : AppTheme.cardBackground,
             ),
@@ -162,7 +162,7 @@ class CommentList extends StatelessWidget {
                 padding: const .symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: .circular(99),
-                  color: Theme.brightnessOf(context) == Brightness.dark
+                  color: context.brightness == Brightness.dark
                       ? AppTheme.darkFill
                       : AppTheme.fill,
                 ),
@@ -171,7 +171,7 @@ class CommentList extends StatelessWidget {
                     Text(
                       '评论',
                       style: AppTheme.subhead.copyWith(
-                        color: Theme.brightnessOf(context) == Brightness.dark
+                        color: context.brightness == Brightness.dark
                             ? AppTheme.darkTertiaryLabel
                             : AppTheme.tertiaryLabel,
                       ),
@@ -180,7 +180,7 @@ class CommentList extends StatelessWidget {
                     Icon(
                       Icons.send,
                       size: 16,
-                      color: Theme.brightnessOf(context) == Brightness.dark
+                      color: context.brightness == Brightness.dark
                           ? AppTheme.darkTertiaryLabel
                           : AppTheme.tertiaryLabel,
                     ),

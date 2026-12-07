@@ -319,7 +319,7 @@ class _LocalFavoritesState extends State<LocalFavorites> with RequestMixin {
       key: key,
       selected: selected,
       selectedTileColor:
-          Theme.brightnessOf(context) == Brightness.dark
+          context.brightness == Brightness.dark
           ? AppTheme.darkFill
           : AppTheme.fill,
       title: Text(

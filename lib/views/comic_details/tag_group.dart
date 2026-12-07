@@ -25,7 +25,7 @@ class ComicTagGroup extends StatelessWidget {
 
     final paramKey = type == '标签' ? 't' : 'c';
 
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final fill = isDark ? AppTheme.darkFill : AppTheme.fill;
     final labelColor = isDark ? AppTheme.darkLabel : AppTheme.label;
     final radius = BorderRadius.circular(6);

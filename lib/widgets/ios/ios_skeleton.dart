@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/utils/extension.dart';
 
 /// iOS 风格的呼吸骨架块。
 ///
@@ -38,7 +39,7 @@ class _IosSkeletonState extends State<IosSkeleton>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final base = isDark ? AppTheme.darkFill : AppTheme.fill;
     return AnimatedBuilder(
       animation: _controller,

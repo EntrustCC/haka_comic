@@ -636,7 +636,7 @@ class _DownloadTaskItem extends StatelessWidget {
           decoration: isSelected
               ? BoxDecoration(
                   color:
-                      Theme.brightnessOf(context) == Brightness.dark
+                      context.brightness == Brightness.dark
                       ? AppTheme.darkFill
                       : AppTheme.fill,
                   borderRadius: BorderRadius.circular(

@@ -34,7 +34,7 @@ class _CommentInputState extends State<CommentInput> with RequestMixin {
   Widget build(BuildContext context) {
     final content = _commentController.text;
     final bottom = context.viewInsets.bottom;
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
 
     return SafeArea(
       child: Padding(

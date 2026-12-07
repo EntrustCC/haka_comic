@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class PageSelector extends StatelessWidget {
@@ -136,7 +137,7 @@ class _PageButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final enabled = onPressed != null;
     return GestureDetector(
       onTap: onPressed,

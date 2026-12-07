@@ -110,7 +110,7 @@ class _CategoriesState extends State<Categories> with RequestMixin {
           Text(
             item['title']!,
             style: AppTheme.caption.copyWith(
-              color: Theme.brightnessOf(context) == Brightness.dark
+              color: context.brightness == Brightness.dark
                   ? AppTheme.darkLabel
                   : AppTheme.label,
             ),
@@ -146,7 +146,7 @@ class _CategoriesState extends State<Categories> with RequestMixin {
           Text(
             item.title,
             style: AppTheme.caption.copyWith(
-              color: Theme.brightnessOf(context) == Brightness.dark
+              color: context.brightness == Brightness.dark
                   ? AppTheme.darkLabel
                   : AppTheme.label,
             ),

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:haka_comic/providers/theme_mode_provider.dart';
@@ -59,6 +60,7 @@ class _ThemeSwitchState extends State<ThemeSwitch>
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         final totalWidth = constraints.maxWidth;
         final itemWidth = (totalWidth - 10) / itemCount;
 

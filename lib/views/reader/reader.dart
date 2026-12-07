@@ -130,7 +130,7 @@ class _ReaderState extends State<Reader> {
 
           if (state is Success &&
               dimPagesInDarkMode &&
-              Theme.brightnessOf(context) == Brightness.dark)
+              context.brightness == Brightness.dark)
             const Positioned.fill(
               child: IgnorePointer(child: ColoredBox(color: Color(0x66000000))),
             ),
@@ -153,7 +153,7 @@ class _ReaderState extends State<Reader> {
               decoration: BoxDecoration(
                 border: Border(
                   bottom: BorderSide(
-                    color: Theme.brightnessOf(context) == Brightness.dark
+                    color: context.brightness == Brightness.dark
                         ? AppTheme.darkSeparator
                         : AppTheme.separator,
                     width: AppTheme.hairline,

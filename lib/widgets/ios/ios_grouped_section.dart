@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/utils/extension.dart';
 
 /// iOS 分组列表容器（insetGrouped 风格）。
 ///
@@ -42,7 +43,7 @@ class IosGroupedSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final isDark = context.brightness == Brightness.dark;
     final sep = isDark ? AppTheme.darkSeparator : AppTheme.separator;
     final secondary =
         isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel;

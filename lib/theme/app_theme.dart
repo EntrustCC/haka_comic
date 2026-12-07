@@ -1,3 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors,
+    CupertinoPageTransitionsBuilder,
+    CupertinoThemeData;
 import 'package:material_ui/material_ui.dart';
 
 /// iOS 原生风格设计令牌。

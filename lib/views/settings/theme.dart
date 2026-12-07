@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/providers/theme_mode_provider.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/settings/theme_icon.dart';
 import 'package:haka_comic/views/settings/theme_switch.dart';
@@ -23,31 +24,42 @@ class Theme extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 400),
           isScrollControlled: true,
           builder: (context) {
+            final isDark = Theme.brightnessOf(context) == Brightness.dark;
             return Container(
               margin: const .only(bottom: 10.0),
               padding: const .symmetric(vertical: 16, horizontal: 20),
               decoration: BoxDecoration(
-                color: context.colorScheme.surfaceContainerLowest,
-                borderRadius: BorderRadius.circular(20),
+                color: isDark
+                    ? AppTheme.darkCardBackground
+                    : AppTheme.cardBackground,
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    height: 4,
+                    height: 5,
                     width: 36,
                     decoration: BoxDecoration(
-                      color: context.colorScheme.onSurface,
-                      borderRadius: BorderRadius.circular(2),
+                      color: isDark
+                          ? AppTheme.darkFill
+                          : const Color(0xFFC7C7CC),
+                      borderRadius: BorderRadius.circular(2.5),
                     ),
                   ),
                   const SizedBox(height: 20),
                   const ThemeIcon(),
                   const SizedBox(height: 20),
-                  Text('选择主题模式', style: context.textTheme.titleMedium),
+                  Text('选择主题模式', style: AppTheme.title),
+                  const SizedBox(height: 4),
                   Text(
                     '选择System，亮暗模式会随着系统模式的变化而变化',
-                    style: context.textTheme.bodySmall,
+                    textAlign: TextAlign.center,
+                    style: AppTheme.caption.copyWith(
+                      color: isDark
+                          ? AppTheme.darkSecondaryLabel
+                          : AppTheme.secondaryLabel,
+                    ),
                   ),
                   const SizedBox(height: 20),
                   const ThemeSwitch(),

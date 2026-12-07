@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 
 /// 哔咔所有分类
@@ -108,48 +109,52 @@ class _CategoryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
-    final textStyle = context.textTheme.titleSmall?.copyWith(
-      color: selected ? colorScheme.onPrimaryContainer : colorScheme.onSurface,
-      fontWeight: FontWeight.w600,
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final textStyle = AppTheme.rowTitle.copyWith(
+      color: selected
+          ? colorScheme.primary
+          : (isDark ? AppTheme.darkLabel : AppTheme.label),
+      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
     );
 
-    return Material(
-      color: selected
-          ? colorScheme.primaryContainer
-          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(
-          color: selected
-              ? colorScheme.primary
-              : colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textStyle,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Icon(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                color: selected ? colorScheme.primary : colorScheme.outline,
-                size: 22,
-              ),
-            ],
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        decoration: BoxDecoration(
+          color: isDark ? AppTheme.darkFill : AppTheme.fill,
+          borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
+          border: Border.all(
+            color: selected
+                ? colorScheme.primary
+                : Colors.transparent,
+            width: AppTheme.hairline * 3,
           ),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textStyle,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Icon(
+              selected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              color: selected
+                  ? colorScheme.primary
+                  : (isDark
+                        ? AppTheme.darkTertiaryLabel
+                        : AppTheme.tertiaryLabel),
+              size: 22,
+            ),
+          ],
         ),
       ),
     );

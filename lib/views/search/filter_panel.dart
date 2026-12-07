@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/network/models.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/settings/blacklist.dart' as blacklist;
 import 'package:go_router/go_router.dart';
@@ -73,12 +74,16 @@ class _FilterPanelState extends State<FilterPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
     final height = context.height;
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
 
     return AlertDialog(
       insetPadding: const EdgeInsets.all(20),
-      title: const Text('筛选'),
+      backgroundColor: isDark ? AppTheme.darkCardBackground : AppTheme.cardBackground,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.sectionRadius + 4),
+      ),
+      title: Text('筛选', style: AppTheme.title),
       contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
       content: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 520, maxHeight: height * 0.66),
@@ -95,8 +100,8 @@ class _FilterPanelState extends State<FilterPanel> {
               const _SectionHeader(icon: Icons.sort_rounded, title: '排序方式'),
               const SizedBox(height: 10),
               Wrap(
-                spacing: 10,
-                runSpacing: 10,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   for (final type in ComicSortType.values)
                     _SortChip(
@@ -114,7 +119,7 @@ class _FilterPanelState extends State<FilterPanel> {
                   onPressed: _selectedCategories.isEmpty
                       ? null
                       : _clearCategories,
-                  icon: const Icon(Icons.clear_all_rounded),
+                  icon: const Icon(Icons.clear_all_rounded, size: 18),
                   label: const Text('清空'),
                 ),
               ),
@@ -123,43 +128,20 @@ class _FilterPanelState extends State<FilterPanel> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  FilterChip(
-                    label: const Text('不限分类'),
+                  _IosFilterChip(
+                    label: '不限分类',
                     selected: _selectedCategories.isEmpty,
-                    onSelected: (_) => _clearCategories(),
-                    showCheckmark: false,
-                    avatar: Icon(
-                      Icons.all_inclusive_rounded,
-                      size: 18,
-                      color: _selectedCategories.isEmpty
-                          ? colorScheme.onPrimaryContainer
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                    selectedColor: colorScheme.primaryContainer,
-                    backgroundColor: colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.42),
-                    labelStyle: context.textTheme.labelLarge?.copyWith(
-                      color: _selectedCategories.isEmpty
-                          ? colorScheme.onPrimaryContainer
-                          : colorScheme.onSurface,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      side: BorderSide(
-                        color: _selectedCategories.isEmpty
-                            ? colorScheme.primary
-                            : colorScheme.outlineVariant,
-                      ),
-                    ),
+                    onTap: _clearCategories,
                   ),
                   for (final category in allCategories)
                     if (!_blockedCategories.contains(category))
-                      _CategoryChip(
+                      _IosFilterChip(
                         label: category,
                         selected: _selectedCategories.contains(category),
-                        onSelected: (selected) =>
-                            _toggleCategory(category, selected),
+                        onTap: () => _toggleCategory(
+                          category,
+                          !_selectedCategories.contains(category),
+                        ),
                       ),
                 ],
               ),
@@ -183,6 +165,53 @@ bool _sameCategories(Set<String> a, Set<String> b) {
   return a.length == b.length && a.containsAll(b);
 }
 
+/// iOS 中性胶囊选择器。
+///
+/// 未选中：`systemFill` 灰底 + 主文本色。
+/// 选中：主色底 + 白字（iOS 里唯一允许的"满色"填充，因为它表示明确的选择态）。
+class _IosFilterChip extends StatelessWidget {
+  const _IosFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final tint = context.colorScheme.primary;
+
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(99),
+          color: selected
+              ? tint
+              : (isDark ? AppTheme.darkFill : AppTheme.fill),
+        ),
+        child: Text(
+          label,
+          style: AppTheme.subhead.copyWith(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            color: selected
+                ? CupertinoColors.white
+                : (isDark ? AppTheme.darkLabel : AppTheme.label),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _FilterSummary extends StatelessWidget {
   const _FilterSummary({required this.sortTitle, required this.selectedCount});
 
@@ -191,34 +220,32 @@ class _FilterSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
     final categoryText = selectedCount == 0 ? '不限分类' : '$selectedCount 个分类';
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: colorScheme.secondaryContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: colorScheme.secondary.withValues(alpha: 0.22),
-        ),
+        color: isDark ? AppTheme.darkFill : AppTheme.fill,
+        borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
       ),
       child: Row(
         children: [
           Icon(
             Icons.filter_alt_rounded,
-            color: colorScheme.onSecondaryContainer,
+            size: 18,
+            color: context.colorScheme.primary,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               '$sortTitle · $categoryText',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.textTheme.titleSmall?.copyWith(
-                color: colorScheme.onSecondaryContainer,
-                fontWeight: FontWeight.w700,
+              style: AppTheme.subhead.copyWith(
+                color: isDark ? AppTheme.darkLabel : AppTheme.label,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -241,17 +268,17 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-
     return Row(
       children: [
-        Icon(icon, size: 20, color: colorScheme.primary),
+        Icon(icon, size: 17, color: context.colorScheme.primary),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             title,
-            style: context.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+            style: AppTheme.sectionHeader.copyWith(
+              color: Theme.brightnessOf(context) == Brightness.dark
+                  ? AppTheme.darkSecondaryLabel
+                  : AppTheme.secondaryLabel,
             ),
           ),
         ),
@@ -274,69 +301,10 @@ class _SortChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-
-    return ChoiceChip(
-      label: Text(type.title),
+    return _IosFilterChip(
+      label: type.title,
       selected: selected,
-      onSelected: (_) => onSelected(),
-      showCheckmark: false,
-      selectedColor: colorScheme.primaryContainer,
-      backgroundColor: colorScheme.surfaceContainerHighest.withValues(
-        alpha: 0.42,
-      ),
-      labelStyle: context.textTheme.labelLarge?.copyWith(
-        color: selected
-            ? colorScheme.onPrimaryContainer
-            : colorScheme.onSurface,
-        fontWeight: FontWeight.w700,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(
-          color: selected ? colorScheme.primary : colorScheme.outlineVariant,
-        ),
-      ),
-    );
-  }
-}
-
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final String label;
-  final bool selected;
-  final ValueChanged<bool> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-
-    return FilterChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: onSelected,
-      checkmarkColor: colorScheme.primary,
-      selectedColor: colorScheme.primaryContainer.withValues(alpha: 0.72),
-      backgroundColor: colorScheme.surfaceContainerHighest.withValues(
-        alpha: 0.42,
-      ),
-      labelStyle: context.textTheme.labelLarge?.copyWith(
-        color: selected
-            ? colorScheme.onPrimaryContainer
-            : colorScheme.onSurface,
-        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(
-          color: selected ? colorScheme.primary : colorScheme.outlineVariant,
-        ),
-      ),
+      onTap: onSelected,
     );
   }
 }

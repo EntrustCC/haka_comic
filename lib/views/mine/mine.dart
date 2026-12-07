@@ -5,12 +5,15 @@ import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/providers/user_provider.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/database/history_helper.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/views/mine/comic_preview_section.dart';
 import 'package:haka_comic/views/mine/profile.dart';
+import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
+import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
 
 class Mine extends StatefulWidget {
   const Mine({super.key});
@@ -30,25 +33,50 @@ class _MineState extends State<Mine> {
   Widget build(BuildContext context) {
     final state = context.userSelector((p) => p.userHandler.state);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(0, 0, 0, 20),
+      padding: const EdgeInsets.fromLTRB(
+        AppTheme.pagePadding,
+        0,
+        AppTheme.pagePadding,
+        32,
+      ),
       children: [
         _ProfileHeader(state: state),
+        const SizedBox(height: 8),
         const HistoryComics(),
         const Favorites(),
-        const _MenuItem(
-          icon: Icons.download,
-          title: '我的下载',
-          route: '/downloads',
+        const SizedBox(height: AppTheme.sectionGap),
+        const IosGroupedSection(
+          hasLeading: true,
+          dividerIndent: AppTheme.sectionInset + 29 + 12,
+          children: [
+            _MenuItem(
+              icon: Icons.download_outlined,
+              title: '我的下载',
+              route: '/downloads',
+            ),
+            _MenuItem(
+              icon: Icons.mode_comment_outlined,
+              title: '我的评论',
+              route: '/personal_comments',
+            ),
+            _MenuItem(
+              icon: Icons.bookmark_border,
+              title: '本地收藏夹',
+              route: '/local_favorites',
+            ),
+          ],
         ),
-        const _MenuItem(
-          icon: Icons.comment,
-          title: '我的评论',
-          route: '/personal_comments',
-        ),
-        const _MenuItem(
-          icon: Icons.bookmark,
-          title: '本地收藏夹',
-          route: '/local_favorites',
+        const SizedBox(height: AppTheme.sectionGap),
+        IosGroupedSection(
+          hasLeading: true,
+          dividerIndent: AppTheme.sectionInset + 29 + 12,
+          children: const [
+            _MenuItem(
+              icon: Icons.settings_outlined,
+              title: '设置',
+              route: '/settings',
+            ),
+          ],
         ),
       ],
     );
@@ -177,11 +205,10 @@ class _MenuItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
+    return IosListTile(
+      title: title,
+      leading: icon,
       onTap: () => context.push(route),
-      leading: Icon(icon),
-      title: Text(title, style: context.textTheme.titleMedium),
-      trailing: const Icon(Icons.chevron_right),
     );
   }
 }

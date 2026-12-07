@@ -6,6 +6,7 @@ import 'package:flutter_context_menu/flutter_context_menu.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/database/read_record_helper.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/comic_exporter.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/extension.dart';
@@ -627,17 +628,20 @@ class _DownloadTaskItem extends StatelessWidget {
       contextMenu: contextMenu,
       enableDefaultGestures: !isSelecting,
       onItemSelected: (value) => onItemSelected(value!, task),
-      child: InkWell(
+      child: GestureDetector(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        behavior: HitTestBehavior.opaque,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
           decoration: isSelected
               ? BoxDecoration(
-                  color: context.colorScheme.secondaryContainer.withValues(
-                    alpha: 0.65,
+                  color:
+                      Theme.brightnessOf(context) == Brightness.dark
+                      ? AppTheme.darkFill
+                      : AppTheme.fill,
+                  borderRadius: BorderRadius.circular(
+                    AppTheme.coverRadius + 2,
                   ),
-                  borderRadius: BorderRadius.circular(12),
                 )
               : null,
           child: Row(
@@ -651,7 +655,9 @@ class _DownloadTaskItem extends StatelessWidget {
                         cacheKey: image?.cacheKey,
                         cacheWidth: 180,
                         shape: .rectangle,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(
+                          AppTheme.coverRadius,
+                        ),
                       ),
               ),
               const SizedBox(width: 12),

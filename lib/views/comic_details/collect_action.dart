@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
+import 'package:haka_comic/widgets/ios/ios_pill_button.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class CollectAction extends StatefulWidget {
@@ -69,14 +70,14 @@ class _CollectActionState extends State<CollectAction>
 
   @override
   Widget build(BuildContext context) {
-    return ActionChip(
-      avatar: ScaleTransition(
-        scale: _animation,
-        child: Icon(_isFavorite ? Icons.star : Icons.star_outline),
-      ),
-      shape: const StadiumBorder(),
-      label: const Text('收藏'),
+    return IosPillButton(
+      label: '收藏',
+      selected: _isFavorite,
       onPressed: _handlePress,
+      icon: ScaleTransition(
+        scale: _animation,
+        child: Icon(_isFavorite ? Icons.star : Icons.star_border),
+      ),
     );
   }
 }

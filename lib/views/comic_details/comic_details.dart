@@ -6,6 +6,7 @@ import 'package:haka_comic/database/read_record_helper.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/router/aware_page_wrapper.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/utils/ui.dart';
@@ -199,7 +200,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
                     leadingIcon: const Icon(Icons.copy_outlined, size: 17.0),
-                    child: const Text('复制标题'),
+                    child: Text('复制标题', style: AppTheme.rowTitle),
                     onPressed: () async {
                       await Clipboard.setData(
                         ClipboardData(text: data?.title ?? ''),
@@ -216,7 +217,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
                         Icons.bookmark_add_outlined,
                         size: 17.0,
                       ),
-                      child: const Text('放入收藏夹'),
+                      child: Text('放入收藏夹', style: AppTheme.rowTitle),
                       onPressed: () {
                         scaffoldKey.currentState?.openEndDrawer();
                       },
@@ -256,9 +257,14 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
                   (Success(:final data), Success(data: final chapters)) =>
                     SingleChildScrollView(
                       controller: _scrollController,
-                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 20),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTheme.pagePadding,
+                        4,
+                        AppTheme.pagePadding,
+                        32,
+                      ),
                       child: Column(
-                        spacing: 15,
+                        spacing: 16,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           ComicHeaderInfo(data: data.comic),
@@ -303,14 +309,14 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
                             creator: data.comic.creator,
                             updatedAt: data.comic.updated_at,
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 4),
                           ChaptersList(
                             chapters: chapters,
                             startRead: _startRead,
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 4),
                           DescriptionBox(description: data.comic.description),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 4),
                           TitleBox(
                             title: '相关推荐',
                             builder: (context) {

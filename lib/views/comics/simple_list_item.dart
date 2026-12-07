@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/models.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/widgets/ui_image.dart';
 
@@ -44,21 +45,19 @@ class SimpleListItem extends StatelessWidget {
 
         if (item.finished)
           Positioned(
-            top: 4,
-            right: 4,
+            left: 4,
+            bottom: 30,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(
-                color: Colors.green.withValues(alpha: 0.8),
-                borderRadius: const BorderRadius.only(
-                  topRight: Radius.circular(12),
-                  bottomLeft: Radius.circular(12),
-                ),
+                color: const Color(0xB3000000),
+                borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 '完结',
-                style: context.textTheme.labelSmall?.copyWith(
-                  color: Colors.white,
+                style: AppTheme.caption.copyWith(
+                  color: CupertinoColors.white,
+                  fontSize: 11,
                 ),
               ),
             ),
@@ -68,24 +67,23 @@ class SimpleListItem extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, ComicBase item) {
-    return InkWell(
-      borderRadius: .circular(12),
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    return GestureDetector(
       onTap: isSelecting
           ? () => onItemSelected?.call(null, item)
           : () => context.push('/details/${item.uid}'),
+      behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.all(2),
+        padding: const EdgeInsets.all(3),
         decoration: isSelected
             ? BoxDecoration(
-                color: context.colorScheme.secondaryContainer.withValues(
-                  alpha: 0.65,
-                ),
-                borderRadius: BorderRadius.circular(12),
+                color: isDark ? AppTheme.darkFill : AppTheme.fill,
+                borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
               )
             : null,
         child: SingleChildScrollView(
           child: Column(
-            spacing: 3,
+            spacing: 5,
             children: [
               AspectRatio(
                 aspectRatio: 1 / 1.4,
@@ -94,12 +92,14 @@ class SimpleListItem extends StatelessWidget {
                   cacheKey: doc.thumb.cacheKey,
                   cacheWidth: 140,
                   shape: .rectangle,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppTheme.coverRadius),
                 ),
               ),
               Text(
                 item.title,
-                style: context.textTheme.titleSmall,
+                style: AppTheme.caption.copyWith(
+                  color: isDark ? AppTheme.darkLabel : AppTheme.label,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,

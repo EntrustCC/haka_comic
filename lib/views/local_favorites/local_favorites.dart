@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/database/local_favorites_helper.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/log.dart';
@@ -317,17 +318,22 @@ class _LocalFavoritesState extends State<LocalFavorites> with RequestMixin {
     return ListTile(
       key: key,
       selected: selected,
-      selectedTileColor: context.colorScheme.primaryContainer.withValues(
-        alpha: 0.4,
-      ),
+      selectedTileColor:
+          Theme.brightnessOf(context) == Brightness.dark
+          ? AppTheme.darkFill
+          : AppTheme.fill,
       title: Text(
         title,
-        style: context.textTheme.titleSmall,
+        style: AppTheme.rowTitle,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: Text('$count'),
-      leading: Icon(Icons.folder, size: 36, color: context.colorScheme.primary),
+      trailing: Text('$count', style: AppTheme.caption),
+      leading: Icon(
+        Icons.folder,
+        size: 28,
+        color: context.colorScheme.primary,
+      ),
       onTap: onTap,
     );
   }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/models.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/comic_details/icon_text.dart';
@@ -16,12 +17,16 @@ class ComicHeaderInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final secondary =
+        isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 10,
+      spacing: 14,
       children: [
         UiImage(
-          borderRadius: BorderRadius.circular(12.0),
+          borderRadius: BorderRadius.circular(AppTheme.coverRadius),
           shape: BoxShape.rectangle,
           url: data.thumb.url,
           cacheKey: data.thumb.cacheKey,
@@ -32,13 +37,17 @@ class ComicHeaderInfo extends StatelessWidget {
         ),
         Expanded(
           child: Column(
-            spacing: 8,
+            spacing: 9,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SelectionArea(
                 child: Text(
                   data.title,
-                  style: context.textTheme.titleMedium,
+                  style: AppTheme.title.copyWith(
+                    color: isDark ? AppTheme.darkLabel : AppTheme.label,
+                    fontSize: 19,
+                    height: 1.3,
+                  ),
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -47,7 +56,7 @@ class ComicHeaderInfo extends StatelessWidget {
                 _InfoRow(
                   onTap: () => context.push('/comics?a=${data.author}'),
                   data: data.author,
-                  icon: Icons.person,
+                  icon: Icons.person_outline,
                 ),
               if (data.chineseTeam.isNotEmpty == true)
                 _InfoRow(
@@ -56,29 +65,29 @@ class ComicHeaderInfo extends StatelessWidget {
                   icon: Icons.translate,
                 ),
               Row(
-                spacing: 10,
+                spacing: 12,
                 children: [
                   IconText(
-                    icon: const Icon(
-                      Icons.favorite,
-                      size: 16,
-                      color: Colors.redAccent,
+                    icon: Icon(
+                      Icons.favorite_border,
+                      size: 15,
+                      color: secondary,
                     ),
                     text: formatNumber(data.totalLikes),
                   ),
                   IconText(
-                    icon: const Icon(
-                      Icons.visibility,
-                      size: 16,
-                      color: Colors.amber,
+                    icon: Icon(
+                      Icons.visibility_outlined,
+                      size: 15,
+                      color: secondary,
                     ),
                     text: formatNumber(data.totalViews),
                   ),
                   IconText(
-                    icon: const Icon(
-                      Icons.image,
-                      size: 16,
-                      color: Colors.green,
+                    icon: Icon(
+                      Icons.photo_outlined,
+                      size: 15,
+                      color: secondary,
                     ),
                     text: formatNumber(data.pagesCount),
                   ),
@@ -161,7 +170,10 @@ class _InfoRowState extends State<_InfoRow> {
           ),
         ],
       ),
-      style: TextStyle(color: context.colorScheme.primary, fontSize: 13),
+      style: AppTheme.caption.copyWith(
+        color: context.colorScheme.primary,
+        fontSize: 13,
+      ),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );

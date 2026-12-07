@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
@@ -75,11 +76,11 @@ class _CategoriesState extends State<Categories> with RequestMixin {
             : UiMode.m2(context)
             ? 135
             : 140,
-        mainAxisSpacing: 5,
-        crossAxisSpacing: 3,
-        childAspectRatio: 1 / 1.35,
+        mainAxisSpacing: 14,
+        crossAxisSpacing: 12,
+        childAspectRatio: 1 / 1.3,
       ),
-      padding: const .symmetric(horizontal: 8.0),
+      padding: const .symmetric(horizontal: AppTheme.pagePadding),
       itemCount: visibleExtraMenus.length + visibleCategories.length,
       itemBuilder: (context, index) {
         if (index < visibleExtraMenus.length) {
@@ -95,19 +96,25 @@ class _CategoriesState extends State<Categories> with RequestMixin {
     return InkWell(
       key: ValueKey(item['title']),
       onTap: () => context.push(item['path']!),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
       child: Column(
-        spacing: 5,
+        spacing: 7,
         children: [
           AspectRatio(
             aspectRatio: 1,
-            child: Card(
-              clipBehavior: .hardEdge,
-              elevation: 0,
-              child: Image.asset(item['icon']!),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
+              child: Image.asset(item['icon']!, fit: BoxFit.cover),
             ),
           ),
-          Text(item['title']!, style: context.textTheme.labelLarge),
+          Text(
+            item['title']!,
+            style: AppTheme.caption.copyWith(
+              color: Theme.brightnessOf(context) == Brightness.dark
+                  ? AppTheme.darkLabel
+                  : AppTheme.label,
+            ),
+          ),
         ],
       ),
     );
@@ -120,15 +127,14 @@ class _CategoriesState extends State<Categories> with RequestMixin {
         if (item.isWeb ?? false) return;
         context.push('/comics?c=${item.title}');
       },
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
       child: Column(
-        spacing: 5,
+        spacing: 7,
         children: [
           AspectRatio(
             aspectRatio: 1,
-            child: Card(
-              clipBehavior: .hardEdge,
-              elevation: 0,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
               child: UiImage(
                 url: item.thumb.url,
                 cacheKey: item.thumb.cacheKey,
@@ -137,7 +143,14 @@ class _CategoriesState extends State<Categories> with RequestMixin {
               ),
             ),
           ),
-          Text(item.title, style: context.textTheme.labelLarge),
+          Text(
+            item.title,
+            style: AppTheme.caption.copyWith(
+              color: Theme.brightnessOf(context) == Brightness.dark
+                  ? AppTheme.darkLabel
+                  : AppTheme.label,
+            ),
+          ),
         ],
       ),
     );

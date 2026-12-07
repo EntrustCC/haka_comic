@@ -1,9 +1,7 @@
 import 'dart:async';
 
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:go_transitions/go_transitions.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/config/setup_config.dart';
 import 'package:haka_comic/database/images_helper.dart';
@@ -15,6 +13,7 @@ import 'package:haka_comic/providers/theme_mode_provider.dart';
 import 'package:haka_comic/providers/user_provider.dart';
 import 'package:haka_comic/router/app_router.dart';
 import 'package:haka_comic/startup_prepare.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart' show isDesktop, isMacOS;
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/request/request.dart';
@@ -196,112 +195,83 @@ class _AppState extends State<App> with RequestMixin {
     }
   }
 
-  ColorScheme _generateColorScheme(
-    Color primaryColor, [
-    Brightness? brightness,
-  ]) {
-    final ColorScheme newScheme = ColorScheme.fromSeed(
-      seedColor: primaryColor,
-      brightness: brightness ?? Brightness.light,
-    );
+  /// iOS 风格主题。
+  ///
+  /// 不再使用 seed 染色：iOS 的界面是中性灰阶，主色只落在可点击的文字与
+  /// 图标上。这里直接交给 [AppTheme] 给出中性色阶，仅保留用户选定的主色
+  /// 作为 accent（用于 Tab 选中、链接文字）。
+  ThemeData getTheme(Brightness brightness, Color accent) {
+    final base = AppTheme.material(brightness);
+    final isDark = brightness == Brightness.dark;
 
-    return newScheme.harmonized();
+    return base.copyWith(
+      colorScheme: base.colorScheme.copyWith(
+        primary: accent,
+        onPrimary: CupertinoColors.white,
+        secondary: isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel,
+      ),
+      cupertinoOverrideTheme: AppTheme.cupertino(brightness).copyWith(
+        primaryColor: accent,
+      ),
+    );
   }
 
-  ThemeData getTheme(ColorScheme colorScheme, [Brightness? brightness]) =>
-      ThemeData(
-        colorScheme: colorScheme,
-        brightness: brightness,
-        fontFamily: '霞鹜文楷',
-        fontFamilyFallback: [
-          'Segoe UI Variable',
-          'Segoe UI',
-          'PingFang SC',
-          'Noto Sans SC',
-          'Noto Sans TC',
-          'Noto Sans',
-          'Microsoft YaHei',
-          'Arial',
-          'sans-serif',
-        ],
-        appBarTheme: AppBarTheme(
-          scrolledUnderElevation: 0,
-          surfaceTintColor: Colors.transparent,
-          backgroundColor: colorScheme.surface,
-        ),
-        pageTransitionsTheme: const PageTransitionsTheme(
-          builders: {
-            TargetPlatform.windows: GoTransitions.fade,
-            TargetPlatform.android: PredictiveBackPageTransitionsBuilder(),
-            TargetPlatform.iOS: GoTransitions.cupertino,
-            TargetPlatform.macOS: GoTransitions.fade,
-            TargetPlatform.linux: GoTransitions.fade,
-          },
-        ),
-      );
+  /// 解析用户选择的主色；选 System 时回落到 iOS 系统蓝。
+  Color _resolveAccent(ThemeColorOption option) {
+    if (option.title == 'System') return AppTheme.tint;
+    return option.color;
+  }
 
   @override
   Widget build(BuildContext context) {
     final themeMode = context.themeModeSelector((p) => p.themeMode);
     final themeColor = context.themeColorSelector((p) => p.themeColor);
-    return DynamicColorBuilder(
-      builder: (light, dark) {
-        final ColorScheme lightScheme, darkScheme;
-        final Color primary;
-        if (themeColor.title != 'System' || light == null || dark == null) {
-          primary = themeColor.color;
-        } else {
-          primary = light.primary;
-        }
-        lightScheme = _generateColorScheme(primary);
-        darkScheme = _generateColorScheme(primary, Brightness.dark);
-        return MaterialApp.router(
-          title: "HaKa Comic",
-          routerConfig: appRouter,
-          theme: getTheme(lightScheme),
-          darkTheme: getTheme(darkScheme, Brightness.dark),
-          themeMode: themeMode.mode,
-          debugShowCheckedModeBanner: false,
-          scaffoldMessengerKey: scaffoldMessengerKey,
-          builder: (context, child) {
-            final canUseGlobalBack = !AppConf().needAuth || isAuthorized;
+    final accent = _resolveAccent(themeColor);
+    return MaterialApp.router(
+      title: "HaKa Comic",
+      routerConfig: appRouter,
+      theme: getTheme(Brightness.light, accent),
+      darkTheme: getTheme(Brightness.dark, accent),
+      themeMode: themeMode.mode,
+      debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: scaffoldMessengerKey,
+      builder: (context, child) {
+        final canUseGlobalBack = !AppConf().needAuth || isAuthorized;
 
-            // ignore: deprecated_member_use
-            return MaterialUiCompatibilityBridge(
-              child: GlobalMouseBackListener(
-                navigatorKey: navigatorKey,
-                enabled: canUseGlobalBack,
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: _SystemUiProvider(child!)),
-                    if (AppConf().needAuth && !isAuthorized)
-                      Positioned.fill(
-                        child: Material(
-                          child: Container(
-                            color: context.colorScheme.surface,
-                            child: Column(
-                              spacing: 20,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Text(
-                                  '需要进行身份验证以访问应用程序',
-                                  style: TextStyle(fontSize: 18),
-                                ),
-                                Button.filled(
-                                  isLoading: isVerifying,
-                                  onPressed: auth,
-                                  child: const Text('验证'),
-                                ),
-                              ],
+        // ignore: deprecated_member_use
+        return MaterialUiCompatibilityBridge(
+          child: GlobalMouseBackListener(
+            navigatorKey: navigatorKey,
+            enabled: canUseGlobalBack,
+            child: Stack(
+              children: [
+                Positioned.fill(child: _SystemUiProvider(child!)),
+                if (AppConf().needAuth && !isAuthorized)
+                  Positioned.fill(
+                    child: Material(
+                      child: Container(
+                        color: context.colorScheme.surface,
+                        child: Column(
+                          spacing: 20,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text(
+                              '需要进行身份验证以访问应用程序',
+                              style: TextStyle(fontSize: 17),
                             ),
-                          ),
+                            Button.filled(
+                              isLoading: isVerifying,
+                              onPressed: auth,
+                              child: const Text('验证'),
+                            ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
-              ),
-            );
-          },
+                    ),
+                  ),
+              ],
+            ),
+          ),
         );
       },
     );

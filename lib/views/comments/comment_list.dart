@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/network/models.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/comments/comment_icon.dart';
@@ -146,25 +147,43 @@ class CommentList extends StatelessWidget {
               border: Border(
                 top: BorderSide(
                   color: Theme.of(context).dividerColor,
-                  width: 0.5,
+                  width: AppTheme.hairline,
                 ),
               ),
-              color: context.colorScheme.surface,
+              color: Theme.brightnessOf(context) == Brightness.dark
+                  ? AppTheme.darkCardBackground
+                  : AppTheme.cardBackground,
             ),
-            child: InkWell(
+            child: GestureDetector(
               onTap: onBottomBoxTap,
+              behavior: HitTestBehavior.opaque,
               child: Container(
                 height: kBottomBoxHeight,
                 padding: const .symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   borderRadius: .circular(99),
-                  color: context.colorScheme.surfaceContainerHighest,
+                  color: Theme.brightnessOf(context) == Brightness.dark
+                      ? AppTheme.darkFill
+                      : AppTheme.fill,
                 ),
                 child: Row(
                   children: [
-                    Text('评论', style: context.textTheme.bodySmall),
+                    Text(
+                      '评论',
+                      style: AppTheme.subhead.copyWith(
+                        color: Theme.brightnessOf(context) == Brightness.dark
+                            ? AppTheme.darkTertiaryLabel
+                            : AppTheme.tertiaryLabel,
+                      ),
+                    ),
                     const Spacer(),
-                    const Icon(Icons.send, size: 16),
+                    Icon(
+                      Icons.send,
+                      size: 16,
+                      color: Theme.brightnessOf(context) == Brightness.dark
+                          ? AppTheme.darkTertiaryLabel
+                          : AppTheme.tertiaryLabel,
+                    ),
                   ],
                 ),
               ),

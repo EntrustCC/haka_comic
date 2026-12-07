@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
 
+/// 设置页分组容器。
+///
+/// 对外接口保持不变（[children] + [title]），内部改为 iOS insetGrouped 样式：
+/// 白底卡片 + 圆角 10 + 行间发丝线，不再使用主色染色。
 class Block extends StatelessWidget {
   const Block({super.key, required this.children, this.title});
 
@@ -9,34 +14,12 @@ class Block extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (title != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12.0, 0, 12.0, 8.0),
-            child: Text(
-              title!,
-              style: context.textTheme.bodySmall?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        Container(
-          clipBehavior: Clip.hardEdge,
-          decoration: BoxDecoration(
-            color: context.colorScheme.secondaryContainer.withValues(
-              alpha: 0.45,
-            ),
-            borderRadius: const BorderRadius.all(Radius.circular(10)),
-          ),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Column(mainAxisSize: MainAxisSize.min, children: children),
-          ),
-        ),
-      ],
+    return IosGroupedSection(
+      header: title,
+      // 设置项普遍带图标，分隔线需要避开图标宽度。
+      hasLeading: true,
+      dividerIndent: AppTheme.sectionInset + 29 + 12,
+      children: children,
     );
   }
 }

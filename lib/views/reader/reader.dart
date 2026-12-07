@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/config/app_config.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
@@ -148,11 +149,21 @@ class _ReaderState extends State<Reader> {
         child: Column(
           children: [
             Container(
-              padding: EdgeInsets.fromLTRB(0, context.top + 10, 0, 10),
+              padding: EdgeInsets.fromLTRB(0, context.top + 14, 0, 12),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: Theme.brightnessOf(context) == Brightness.dark
+                        ? AppTheme.darkSeparator
+                        : AppTheme.separator,
+                    width: AppTheme.hairline,
+                  ),
+                ),
+              ),
               child: Text(
                 '章节列表',
                 textAlign: TextAlign.center,
-                style: context.textTheme.titleLarge,
+                style: AppTheme.title,
               ),
             ),
             Expanded(
@@ -160,13 +171,37 @@ class _ReaderState extends State<Reader> {
                 initialScrollIndex: chapterIndex,
                 itemBuilder: (context, index) {
                   final chapter = chapters[index];
-                  return ListTile(
-                    enabled: index != chapterIndex,
-                    title: Text(chapter.title),
-                    onTap: () {
-                      context.pop();
-                      context.reader.go(chapter);
-                    },
+                  final isCurrent = index == chapterIndex;
+                  return InkWell(
+                    onTap: isCurrent
+                        ? null
+                        : () {
+                            context.pop();
+                            context.reader.go(chapter);
+                          },
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minHeight: AppTheme.rowHeight,
+                      ),
+                      alignment: Alignment.centerLeft,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTheme.sectionInset,
+                        vertical: 10,
+                      ),
+                      child: Text(
+                        chapter.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.rowTitle.copyWith(
+                          color: isCurrent
+                              ? context.colorScheme.primary
+                              : null,
+                          fontWeight: isCurrent
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                    ),
                   );
                 },
                 itemCount: chapters.length,

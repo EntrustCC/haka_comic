@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/views/reader/providers/reader_provider.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/ui.dart';
@@ -30,13 +31,12 @@ class _ReaderBottomState extends State<ReaderBottom>
     final hiddenBottom = -(inset + kBottomBarHeight + shownBottom);
     final bar = DeferredBlur(
       active: showToolbar,
-      borderRadius: isM1 ? BorderRadius.zero : BorderRadius.circular(32),
+      borderRadius: isM1 ? BorderRadius.zero : BorderRadius.circular(28),
       child: Container(
         width: isM1 ? null : 550,
         padding: isM1
             ? EdgeInsets.fromLTRB(12, 8, 12, inset)
             : const EdgeInsets.symmetric(horizontal: 35, vertical: 8),
-        color: context.colorScheme.secondaryContainer.withValues(alpha: 0.6),
         child: _buildContent(context),
       ),
     );
@@ -101,13 +101,13 @@ class _ReaderBottomState extends State<ReaderBottom>
       children: [
         Row(
           children: [
-            IconButton.filledTonal(
-              icon: const Icon(Icons.skip_previous),
+            _ChapterButton(
+              icon: Icons.skip_previous,
               onPressed: previousAction,
             ),
             Expanded(child: _slider(const PageSlider())),
-            IconButton.filledTonal(
-              icon: const Icon(Icons.skip_next),
+            _ChapterButton(
+              icon: Icons.skip_next,
               onPressed: nextAction,
             ),
           ],
@@ -234,6 +234,39 @@ class _ReaderBottomState extends State<ReaderBottom>
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 章节切换按钮。
+///
+/// iOS 不用 filledTonal 那种灰底圆角块，改用纯图标 + 主色，
+/// 与工具栏里的其他图标保持同一种语言。
+class _ChapterButton extends StatelessWidget {
+  const _ChapterButton({required this.icon, required this.onPressed});
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    final tint = context.colorScheme.primary;
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    return GestureDetector(
+      onTap: onPressed,
+      behavior: HitTestBehavior.opaque,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Icon(
+          icon,
+          size: 24,
+          color: enabled
+              ? tint
+              : (isDark ? AppTheme.darkTertiaryLabel : AppTheme.tertiaryLabel),
+        ),
+      ),
     );
   }
 }

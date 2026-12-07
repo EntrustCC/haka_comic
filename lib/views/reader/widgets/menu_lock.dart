@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
@@ -144,21 +145,24 @@ class _EdgeCircleButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
     final foreground = accent
         ? (collapsed
               ? colorScheme.primary.withValues(alpha: 0.72)
               : colorScheme.primary)
-        : colorScheme.onSurfaceVariant;
-    final surfaceAlpha = collapsed ? 0.42 : 0.66;
-    final outlineAlpha = collapsed ? 0.28 : 0.45;
-    final shadowAlpha = collapsed ? 0.08 : 0.14;
+        : (isDark ? AppTheme.darkLabel : AppTheme.label);
+    final surfaceAlpha = collapsed ? 0.72 : 0.92;
+    final outlineAlpha = collapsed ? 0.22 : 0.32;
+    final shadowAlpha = collapsed ? 0.06 : 0.10;
     final borderRadius = collapsed
-        ? const BorderRadius.horizontal(right: Radius.circular(22))
-        : BorderRadius.circular(22);
+        ? const BorderRadius.horizontal(right: Radius.circular(21))
+        : BorderRadius.circular(21);
     final shape = RoundedRectangleBorder(
       borderRadius: borderRadius,
       side: BorderSide(
-        color: colorScheme.outlineVariant.withValues(alpha: outlineAlpha),
+        color: (isDark ? AppTheme.darkSeparator : AppTheme.separator)
+            .withValues(alpha: outlineAlpha),
+        width: AppTheme.hairline,
       ),
     );
 
@@ -169,12 +173,12 @@ class _EdgeCircleButton extends StatelessWidget {
       child: Tooltip(
         message: tooltip,
         child: Material(
-          color: colorScheme.surfaceContainerHighest.withValues(
+          color: (isDark ? AppTheme.darkFill : AppTheme.fill).withValues(
             alpha: surfaceAlpha,
           ),
           shape: shape,
           clipBehavior: Clip.antiAlias,
-          elevation: 1,
+          elevation: 0,
           shadowColor: colorScheme.shadow.withValues(alpha: shadowAlpha),
           child: InkWell(
             onTap: onTap,

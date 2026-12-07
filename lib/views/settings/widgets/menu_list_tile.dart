@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
 
+/// 设置项行。保留原有的两个命名构造（withValue / withAction），
+/// 内部改用 iOS 风格的 [IosListTile] 渲染。
 class MenuListTile<T> extends StatelessWidget {
   const MenuListTile.withValue({
     super.key,
@@ -32,43 +35,27 @@ class MenuListTile<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(title),
-      subtitle: subtitle,
-      leading: icon == null
-          ? null
-          : Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: context.colorScheme.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 22, weight: 700),
-            ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 5.0,
-        children: [
-          if (value != null)
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: MediaQuery.sizeOf(context).width * 0.38,
-              ),
-              child: Tooltip(
-                message: value!,
-                child: Text(
-                  value!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-            ),
-          const Icon(Icons.chevron_right),
-        ],
-      ),
+    return IosListTile(
+      title: title,
+      leading: icon,
+      value: value,
+      subtitle: _subtitleText(context),
       onTap: onTap ?? () => _showMenu(context),
     );
+  }
+
+  /// 原接口的 subtitle 是 Widget，iOS 行只需要纯文本。
+  /// 这里尽力取文本，取不到就退化成 null，避免破坏现有调用。
+  String? _subtitleText(BuildContext context) {
+    final s = subtitle;
+    if (s == null) return null;
+    if (s is Text) {
+      final data = s.data;
+      if (data != null) return data;
+      final span = s.textSpan;
+      if (span is TextSpan) return span.toPlainText();
+    }
+    return null;
   }
 
   void _showMenu(BuildContext context) async {
@@ -89,7 +76,9 @@ class MenuListTile<T> extends StatelessWidget {
     final value = await showMenu(
       context: context,
       position: position,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppTheme.sectionRadius + 2),
+      ),
       items: items!,
     );
 

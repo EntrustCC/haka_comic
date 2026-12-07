@@ -4,6 +4,7 @@ import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/providers/block_provider.dart';
 import 'package:haka_comic/router/aware_page_wrapper.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
@@ -28,15 +29,42 @@ class _RankState extends State<Rank> {
           child: Scaffold(
             appBar: AppBar(
               title: const Text('排行榜'),
-              bottom: const TabBar(
-                tabAlignment: TabAlignment.start,
-                isScrollable: true,
-                tabs: [
-                  Tab(text: '日榜'),
-                  Tab(text: '周榜'),
-                  Tab(text: '月榜'),
-                  Tab(text: '骑士榜'),
-                ],
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(44),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(
+                      left: AppTheme.pagePadding - 4,
+                      right: AppTheme.pagePadding - 4,
+                      bottom: 8,
+                    ),
+                    child: TabBar(
+                      tabAlignment: TabAlignment.start,
+                      isScrollable: true,
+                      dividerColor: Colors.transparent,
+                      indicatorSize: TabBarIndicatorSize.label,
+                      indicatorColor: context.colorScheme.primary,
+                      indicatorWeight: 2,
+                      labelColor: context.colorScheme.primary,
+                      unselectedLabelColor:
+                          Theme.brightnessOf(context) == Brightness.dark
+                          ? AppTheme.darkSecondaryLabel
+                          : AppTheme.secondaryLabel,
+                      labelStyle: AppTheme.rowTitle.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                      unselectedLabelStyle: AppTheme.rowTitle,
+                      labelPadding: const EdgeInsets.symmetric(horizontal: 12),
+                      tabs: const [
+                        Tab(height: 34, text: '日榜'),
+                        Tab(height: 34, text: '周榜'),
+                        Tab(height: 34, text: '月榜'),
+                        Tab(height: 34, text: '骑士榜'),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
             body: TabBarView(
@@ -135,40 +163,67 @@ class _KnightRankState extends State<KnightRank> with RequestMixin {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
     return switch (_handler.state) {
       Success(:final data) => ListView.separated(
+        padding: const EdgeInsets.symmetric(vertical: 8),
         itemBuilder: (context, index) {
           final user = data.users[index];
-          return InkWell(
+          return GestureDetector(
             onTap: () => context.push('/comics?ca=${user.id}'),
+            behavior: HitTestBehavior.opaque,
             child: Container(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.sectionInset,
+                vertical: 10,
+              ),
               child: Row(
-                spacing: 8,
+                spacing: 12,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // 名次。前三名用主色，其余中性灰。
+                  SizedBox(
+                    width: 22,
+                    child: Text(
+                      '${index + 1}',
+                      textAlign: TextAlign.center,
+                      style: AppTheme.rowTitle.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: index < 3
+                            ? context.colorScheme.primary
+                            : (isDark
+                                  ? AppTheme.darkTertiaryLabel
+                                  : AppTheme.tertiaryLabel),
+                      ),
+                    ),
+                  ),
                   UiImage(
                     url: user.avatar?.url ?? '',
                     cacheKey: user.avatar?.cacheKey,
-                    width: 48,
-                    height: 48,
+                    width: 44,
+                    height: 44,
                     shape: .circle,
                   ),
                   Expanded(
                     child: Column(
-                      spacing: 4,
+                      spacing: 3,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Text(
-                              user.name,
-                              style: context.textTheme.titleMedium,
+                            Expanded(
+                              child: Text(
+                                user.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.rowTitle.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
                             ),
-                            const Spacer(),
                             Text(
                               '${user.comicsUploaded}本',
-                              style: context.textTheme.titleMedium?.copyWith(
+                              style: AppTheme.caption.copyWith(
                                 color: context.colorScheme.primary,
                               ),
                             ),
@@ -176,9 +231,23 @@ class _KnightRankState extends State<KnightRank> with RequestMixin {
                         ),
                         Text(
                           'Lv.${user.level} (${user.title})',
-                          style: context.textTheme.labelMedium,
+                          style: AppTheme.caption.copyWith(
+                            color: isDark
+                                ? AppTheme.darkSecondaryLabel
+                                : AppTheme.secondaryLabel,
+                          ),
                         ),
-                        Text(user.slogan, style: context.textTheme.bodySmall),
+                        if (user.slogan.isNotEmpty)
+                          Text(
+                            user.slogan,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTheme.caption.copyWith(
+                              color: isDark
+                                  ? AppTheme.darkTertiaryLabel
+                                  : AppTheme.tertiaryLabel,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -187,7 +256,13 @@ class _KnightRankState extends State<KnightRank> with RequestMixin {
             ),
           );
         },
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        separatorBuilder: (_, _) => Padding(
+          padding: const EdgeInsets.only(left: 94),
+          child: Container(
+            height: AppTheme.hairline,
+            color: isDark ? AppTheme.darkSeparator : AppTheme.separator,
+          ),
+        ),
         itemCount: data.users.length,
       ),
       Error(:final error) => ErrorPage(

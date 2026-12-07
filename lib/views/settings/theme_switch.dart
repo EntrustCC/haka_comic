@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:haka_comic/providers/theme_mode_provider.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 
 class ThemeSwitch extends StatefulWidget {
@@ -73,10 +74,11 @@ class _ThemeSwitchState extends State<ThemeSwitch>
 
         return Container(
           height: 50,
-          padding: const EdgeInsets.all(5.0),
+          padding: const EdgeInsets.all(4.0),
           decoration: BoxDecoration(
-            color: context.colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(99),
+            // iOS 分段控制器：浅灰凹槽 + 白色滑块，无边框、无阴影。
+            color: isDark ? AppTheme.darkFill : AppTheme.fill,
+            borderRadius: BorderRadius.circular(10),
           ),
           child: Stack(
             children: [
@@ -90,8 +92,17 @@ class _ThemeSwitchState extends State<ThemeSwitch>
                     width: itemWidth,
                     child: Container(
                       decoration: BoxDecoration(
-                        color: context.colorScheme.surface,
-                        borderRadius: BorderRadius.circular(99),
+                        color: isDark
+                            ? const Color(0xFF636366)
+                            : CupertinoColors.white,
+                        borderRadius: BorderRadius.circular(7),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x1F000000),
+                            blurRadius: 3,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -99,13 +110,23 @@ class _ThemeSwitchState extends State<ThemeSwitch>
               ),
               Row(
                 children: ThemeModeOption.values.map((x) {
+                  final selected = ThemeModeOption.values.indexOf(x) ==
+                      currentIndex;
                   return Expanded(
-                    child: InkWell(
+                    child: GestureDetector(
                       onTap: () => _handleTap(x),
+                      behavior: HitTestBehavior.opaque,
                       child: Center(
                         child: Text(
                           x.title,
-                          style: context.textTheme.titleMedium,
+                          style: AppTheme.subhead.copyWith(
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: isDark
+                                ? AppTheme.darkLabel
+                                : AppTheme.label,
+                          ),
                         ),
                       ),
                     ),

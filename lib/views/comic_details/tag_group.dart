@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/providers/block_provider.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/widgets/toast.dart';
 import 'package:provider/provider.dart';
@@ -24,44 +25,50 @@ class ComicTagGroup extends StatelessWidget {
 
     final paramKey = type == '标签' ? 't' : 'c';
 
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final fill = isDark ? AppTheme.darkFill : AppTheme.fill;
+    final labelColor = isDark ? AppTheme.darkLabel : AppTheme.label;
+    final radius = BorderRadius.circular(6);
+
     return Wrap(
-      spacing: 5,
-      runSpacing: 5,
+      spacing: 6,
+      runSpacing: 6,
       children: [
+        // 前缀用主色描边，是整组里唯一带颜色的元素，
+        // 一眼能区分"这是分类/标签"，又不会整片染色。
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            color: context.colorScheme.errorContainer,
+            borderRadius: radius,
+            border: Border.all(
+              color: context.colorScheme.primary.withValues(alpha: 0.4),
+              width: AppTheme.hairline,
+            ),
           ),
           child: Text(
-            '$type : ',
-            style: context.textTheme.bodyMedium?.copyWith(
-              color: context.colorScheme.onErrorContainer,
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
+            type,
+            style: AppTheme.caption.copyWith(
+              color: context.colorScheme.primary,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
         ...tags.map(
-          (e) => InkWell(
-            borderRadius: BorderRadius.circular(8),
+          (e) => GestureDetector(
             onTap: () => context.push('/comics?$paramKey=$e'),
-            onLongPress: type == '标签' ? () => _onTagLongPress(context, e) : null,
+            onLongPress: type == '标签'
+                ? () => _onTagLongPress(context, e)
+                : null,
+            behavior: HitTestBehavior.opaque,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                color: context.colorScheme.primaryContainer.withValues(
-                  alpha: 0.45,
-                ),
+                borderRadius: radius,
+                color: fill,
               ),
               child: Text(
                 e,
-                style: context.textTheme.bodyMedium?.copyWith(
-                  color: context.colorScheme.onPrimaryContainer,
-                  fontSize: 13,
-                ),
+                style: AppTheme.caption.copyWith(color: labelColor),
               ),
             ),
           ),
@@ -73,10 +80,7 @@ class ComicTagGroup extends StatelessWidget {
   Future<void> _onTagLongPress(BuildContext context, String tag) async {
     final provider = context.read<BlockProvider>();
     final contains = provider.containsTag(tag);
-    
-    // We shouldn't check mounted here before showing dialog as it's a direct user interaction
-    // But we need to handle the result
-    
+
     showDialog(
       context: context,
       builder: (context) {

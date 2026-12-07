@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/models.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/widgets/button.dart';
@@ -33,6 +34,7 @@ class _CommentInputState extends State<CommentInput> with RequestMixin {
   Widget build(BuildContext context) {
     final content = _commentController.text;
     final bottom = context.viewInsets.bottom;
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
 
     return SafeArea(
       child: Padding(
@@ -46,11 +48,23 @@ class _CommentInputState extends State<CommentInput> with RequestMixin {
               maxLines: 10,
               keyboardType: TextInputType.multiline,
               autofocus: true,
+              style: AppTheme.body.copyWith(
+                color: isDark ? AppTheme.darkLabel : AppTheme.label,
+              ),
               decoration: InputDecoration(
                 hintText: '评论',
-                border: const OutlineInputBorder(borderSide: BorderSide.none),
+                hintStyle: AppTheme.body.copyWith(
+                  color: isDark
+                      ? AppTheme.darkTertiaryLabel
+                      : AppTheme.tertiaryLabel,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
+                  borderSide: BorderSide.none,
+                ),
                 filled: true,
-                fillColor: context.colorScheme.surfaceContainerHighest,
+                fillColor: isDark ? AppTheme.darkFill : AppTheme.fill,
+                contentPadding: const EdgeInsets.all(12),
               ),
               controller: _commentController,
               onChanged: (_) => setState(() {}),
@@ -61,7 +75,7 @@ class _CommentInputState extends State<CommentInput> with RequestMixin {
                 const Spacer(),
                 TextButton(
                   onPressed: () => context.pop(),
-                  child: Text('取消', style: context.textTheme.bodyMedium),
+                  child: const Text('取消'),
                 ),
                 Button.text(
                   isLoading: _handler.state.loading,

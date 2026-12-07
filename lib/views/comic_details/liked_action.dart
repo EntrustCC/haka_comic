@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
+import 'package:haka_comic/widgets/ios/ios_pill_button.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class LikedAction extends StatefulWidget {
@@ -68,14 +69,14 @@ class _LikedActionState extends State<LikedAction>
 
   @override
   Widget build(BuildContext context) {
-    return ActionChip(
-      avatar: ScaleTransition(
+    return IosPillButton(
+      label: '点赞',
+      selected: _isLiked,
+      onPressed: _handlePress,
+      icon: ScaleTransition(
         scale: _animation,
         child: Icon(_isLiked ? Icons.favorite : Icons.favorite_border),
       ),
-      shape: const StadiumBorder(),
-      label: const Text('点赞'),
-      onPressed: _handlePress,
     );
   }
 }

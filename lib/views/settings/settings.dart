@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart' hide Block;
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/views/settings/app_icon.dart';
 import 'package:haka_comic/views/settings/auth.dart';
@@ -21,11 +22,20 @@ class Settings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
     return Scaffold(
+      backgroundColor: isDark
+          ? AppTheme.darkGroupedBackground
+          : AppTheme.groupedBackground,
       appBar: AppBar(title: const Text('设置')),
       body: SafeArea(
         child: ListView(
-          padding: const .fromLTRB(12, 0, 12, 20),
+          padding: const .fromLTRB(
+            AppTheme.pagePadding,
+            8,
+            AppTheme.pagePadding,
+            32,
+          ),
           children: [
             Block(
               title: '外观',
@@ -35,7 +45,7 @@ class Settings extends StatelessWidget {
                 if (isAndroid) const AppIcon(),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTheme.sectionGap),
             Block(
               title: '哔咔相关',
               children: [
@@ -60,7 +70,7 @@ class Settings extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTheme.sectionGap),
             Block(
               title: '代理',
               children: [
@@ -71,12 +81,12 @@ class Settings extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTheme.sectionGap),
             const Block(
               title: '浏览',
               children: [BrowseMode(), Pager(), ComicBlockScale()],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTheme.sectionGap),
             Block(
               title: '备份',
               children: [
@@ -89,7 +99,7 @@ class Settings extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTheme.sectionGap),
             Block(
               title: '通用',
               children: [
@@ -105,7 +115,7 @@ class Settings extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTheme.sectionGap),
             Block(
               title: '调试',
               children: [
@@ -118,7 +128,7 @@ class Settings extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppTheme.sectionGap),
             const Block(children: [Logout()]),
           ],
         ),

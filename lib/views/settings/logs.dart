@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/widgets/error_page.dart';
@@ -114,15 +115,16 @@ class _LogsState extends State<Logs> with RequestMixin {
   Widget _buildLogItem(HaKaLog log) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     final levelStyle = _levelStyle(context, log.level);
     final hasError = log.error?.trim().isNotEmpty ?? false;
     final hasStackTrace = log.stackTrace?.trim().isNotEmpty ?? false;
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
-        border: Border(left: BorderSide(color: levelStyle.textColor, width: 4)),
+        color: isDark ? AppTheme.darkCardBackground : AppTheme.cardBackground,
+        borderRadius: BorderRadius.circular(AppTheme.sectionRadius + 2),
+        border: Border(left: BorderSide(color: levelStyle.textColor, width: 3)),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -130,19 +132,22 @@ class _LogsState extends State<Logs> with RequestMixin {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildLogHeader(log, levelStyle, theme, scheme),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             SelectableText(
               log.message,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+              style: AppTheme.subhead.copyWith(
+                color: isDark ? AppTheme.darkLabel : AppTheme.label,
+                height: 1.45,
+              ),
             ),
             if (hasError) ...[
               const SizedBox(height: 10),
               _LogDetailBlock(
                 title: 'Error',
                 text: log.error!,
-                backgroundColor: scheme.errorContainer.withValues(alpha: 0.28),
+                backgroundColor: isDark ? AppTheme.darkFill : AppTheme.fill,
                 titleColor: scheme.error,
-                textColor: scheme.onErrorContainer,
+                textColor: isDark ? AppTheme.darkLabel : AppTheme.label,
               ),
             ],
             if (hasStackTrace) ...[
@@ -150,9 +155,13 @@ class _LogsState extends State<Logs> with RequestMixin {
               _LogDetailBlock(
                 title: 'Stack Trace',
                 text: log.stackTrace!,
-                backgroundColor: scheme.surfaceContainerHighest,
-                titleColor: scheme.onSurfaceVariant,
-                textColor: scheme.onSurface,
+                backgroundColor: isDark ? AppTheme.darkFill : AppTheme.fill,
+                titleColor: isDark
+                    ? AppTheme.darkSecondaryLabel
+                    : AppTheme.secondaryLabel,
+                textColor: isDark
+                    ? AppTheme.darkTertiaryLabel
+                    : AppTheme.secondaryLabel,
               ),
             ],
           ],

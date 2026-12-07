@@ -7,6 +7,7 @@ import 'package:haka_comic/views/comic_details/collect_action.dart';
 import 'package:haka_comic/views/comic_details/liked_action.dart';
 import 'package:haka_comic/views/comic_details/types.dart';
 import 'package:haka_comic/views/download/background_downloader.dart';
+import 'package:haka_comic/widgets/ios/ios_pill_button.dart';
 
 class ComicActionBar extends StatelessWidget {
   const ComicActionBar({
@@ -29,20 +30,18 @@ class ComicActionBar extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
-        spacing: 10,
+        spacing: 8,
         children: [
           if (UiMode.notM1(context)) ...[
-            ActionChip(
-              avatar: const Icon(Icons.menu_book),
-              shape: const StadiumBorder(),
-              label: const Text('从头开始'),
+            IosPillButton(
+              icon: const Icon(Icons.menu_book_outlined),
+              label: '从头开始',
               onPressed: () => onStartRead(),
             ),
             if (readRecord != null)
-              ActionChip(
-                avatar: const Icon(Icons.bookmark),
-                shape: const StadiumBorder(),
-                label: const Text('继续阅读'),
+              IosPillButton(
+                icon: const Icon(Icons.bookmark_border),
+                label: '继续阅读',
                 onPressed: () => onStartRead(
                   chapterId: readRecord!.chapterId,
                   pageNo: readRecord!.pageNo,
@@ -51,20 +50,18 @@ class ComicActionBar extends StatelessWidget {
           ],
           LikedAction(isLiked: data.isLiked, id: comicId),
           CollectAction(isFavorite: data.isFavourite, id: comicId),
-          ActionChip(
-            avatar: const Icon(Icons.comment),
-            shape: const StadiumBorder(),
-            label: Text('${data.commentsCount}'),
+          IosPillButton(
+            icon: const Icon(Icons.mode_comment_outlined),
+            label: '${data.commentsCount}',
             onPressed: data.allowComment
                 ? () {
                     context.push('/comments/$comicId');
                   }
                 : null,
           ),
-          ActionChip(
-            avatar: const Icon(Icons.download),
-            shape: const StadiumBorder(),
-            label: const Text('下载'),
+          IosPillButton(
+            icon: const Icon(Icons.download_outlined),
+            label: '下载',
             onPressed: () {
               context.push(
                 '/downloader',

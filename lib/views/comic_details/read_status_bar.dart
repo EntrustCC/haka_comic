@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/database/read_record_helper.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 
 class ReadStatusBar extends StatelessWidget {
@@ -14,31 +15,24 @@ class ReadStatusBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (readRecord == null) return const SizedBox.shrink();
 
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final tint = context.colorScheme.primary;
+
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 12,
-        vertical: 3,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.all(Radius.circular(10)),
-        color: context.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
+        color: isDark ? AppTheme.darkFill : AppTheme.fill,
       ),
       child: Row(
-        spacing: 10,
+        spacing: 8,
         mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.bookmark,
-            color: context.colorScheme.primary,
-            size: 18,
-          ),
+          Icon(Icons.bookmark, color: tint, size: 15),
           Expanded(
             child: Text(
               '上次阅读到${readRecord!.chapterTitle} P${readRecord!.pageNo + 1}',
-              style: context.textTheme.bodyMedium?.copyWith(
-                color: context.colorScheme.primary,
-              ),
+              style: AppTheme.caption.copyWith(color: tint, fontSize: 13),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

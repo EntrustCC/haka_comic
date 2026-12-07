@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoTabBar, BottomNavigationBarItem;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/ui.dart';
 
+/// 底部标签栏。iOS 原生风格：无药丸指示器、无背景色块，
+/// 仅靠图标填充/描边与主色区分选中态。
 class AppNavigationBar extends StatelessWidget {
   const AppNavigationBar({
     super.key,
@@ -16,21 +21,36 @@ class AppNavigationBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
 
-  Widget _buildMobileNavigationBar() {
-    return NavigationBar(
-      selectedIndex: selectedIndex,
-      onDestinationSelected: onDestinationSelected,
-      labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
-      destinations: [
-        const NavigationDestination(
-          icon: Icon(Icons.category_outlined),
-          label: '分类',
-          selectedIcon: Icon(Icons.category),
+  Widget _buildMobileNavigationBar(BuildContext context) {
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    return CupertinoTabBar(
+      currentIndex: selectedIndex,
+      onTap: onDestinationSelected,
+      activeColor: context.colorScheme.primary,
+      inactiveColor: isDark
+          ? AppTheme.darkSecondaryLabel
+          : AppTheme.tertiaryLabel,
+      iconSize: 26,
+      height: 50,
+      backgroundColor: isDark
+          ? const Color(0xE61C1C1E)
+          : const Color(0xE6F9F9F9),
+      border: Border(
+        top: BorderSide(
+          color: isDark ? AppTheme.darkSeparator : AppTheme.separator,
+          width: AppTheme.hairline,
         ),
-        const NavigationDestination(
-          icon: Icon(Icons.person_outline),
+      ),
+      items: [
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.grid_view_outlined),
+          activeIcon: const Icon(Icons.grid_view_rounded),
+          label: '分类',
+        ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.person_outline),
+          activeIcon: const Icon(Icons.person),
           label: '我的',
-          selectedIcon: Icon(Icons.person),
         ),
       ],
     );
@@ -38,6 +58,8 @@ class AppNavigationBar extends StatelessWidget {
 
   Widget _buildDesktopNavigationMenu(BuildContext context) {
     final scheme = context.colorScheme;
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final sep = isDark ? AppTheme.darkSeparator : AppTheme.separator;
     return SizedBox(
       width: _kDesktopNavigationWidth,
       child: Material(
@@ -45,9 +67,7 @@ class AppNavigationBar extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border(
-              right: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.6),
-              ),
+              right: BorderSide(color: sep, width: AppTheme.hairline),
             ),
           ),
           child: SafeArea(
@@ -57,24 +77,19 @@ class AppNavigationBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12.0),
+                  padding: const EdgeInsets.symmetric(vertical: 16.0),
                   child: Center(
                     child: Text(
                       'HaKa Comic',
-                      style: TextStyle(
-                        color: scheme.primary,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: AppTheme.title.copyWith(color: scheme.primary),
                     ),
                   ),
                 ),
-                const SizedBox(height: 4),
                 _SideMenuItem(
                   selected: selectedIndex == 0,
                   icon: selectedIndex == 0
-                      ? Icons.category
-                      : Icons.category_outlined,
+                      ? Icons.grid_view_rounded
+                      : Icons.grid_view_outlined,
                   label: '分类',
                   onTap: () => onDestinationSelected(0),
                 ),
@@ -92,12 +107,7 @@ class AppNavigationBar extends StatelessWidget {
                   child: Column(
                     spacing: 4,
                     children: [
-                      Divider(
-                        height: 16,
-                        indent: 16,
-                        endIndent: 16,
-                        color: scheme.outlineVariant.withValues(alpha: 0.6),
-                      ),
+                      Divider(height: 16, indent: 16, endIndent: 16, color: sep),
                       _SideMenuItem(
                         selected: false,
                         icon: Icons.search,
@@ -106,13 +116,13 @@ class AppNavigationBar extends StatelessWidget {
                       ),
                       _SideMenuItem(
                         selected: false,
-                        icon: Icons.notifications,
+                        icon: Icons.notifications_none,
                         label: '通知',
                         onTap: () => context.push('/notifications'),
                       ),
                       _SideMenuItem(
                         selected: false,
-                        icon: Icons.settings,
+                        icon: Icons.settings_outlined,
                         label: '设置',
                         onTap: () => context.push('/settings'),
                       ),
@@ -130,7 +140,7 @@ class AppNavigationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return UiMode.m1(context)
-        ? _buildMobileNavigationBar()
+        ? _buildMobileNavigationBar(context)
         : _buildDesktopNavigationMenu(context);
   }
 }
@@ -151,38 +161,33 @@ class _SideMenuItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final bg = selected ? scheme.secondaryContainer : Colors.transparent;
-    final fg = selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant;
+    final fg = selected ? scheme.primary : scheme.onSurface;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(10),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          hoverColor: scheme.primary.withValues(alpha: 0.08),
-          child: SizedBox(
-            height: 44,
-            child: Row(
-              children: [
-                const SizedBox(width: 20),
-                Icon(icon, size: 20, color: fg),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textTheme.titleSmall?.copyWith(
-                      color: fg,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
+        hoverColor: scheme.primary.withValues(alpha: 0.06),
+        child: SizedBox(
+          height: AppTheme.rowHeight,
+          child: Row(
+            children: [
+              const SizedBox(width: 12),
+              Icon(icon, size: 19, color: fg),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.rowTitle.copyWith(
+                    color: fg,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -190,6 +195,7 @@ class _SideMenuItem extends StatelessWidget {
   }
 }
 
+/// 顶部导航栏。iOS 大标题：左对齐、34pt。
 class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   const AppHeaderBar({super.key, required this.selectedIndex});
 
@@ -199,33 +205,46 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final title = ['分类', '我的'][selectedIndex];
     final isCategory = title == '分类';
-    final systemUiOverlayStyle = Theme.brightnessOf(context) == Brightness.light
-        ? SystemUiOverlayStyle.dark
-        : SystemUiOverlayStyle.light;
+    final isDark = Theme.brightnessOf(context) == Brightness.dark;
+    final labelColor = isDark ? AppTheme.darkLabel : AppTheme.label;
+    final systemUiOverlayStyle = isDark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark;
+
     return AppBar(
-      title: Text(title),
-      backgroundColor: isCategory ? null : Colors.transparent,
-      systemOverlayStyle: isCategory ? null : systemUiOverlayStyle,
+      title: Text(title, style: AppTheme.largeTitle.copyWith(color: labelColor)),
+      centerTitle: false,
+      titleSpacing: AppTheme.pagePadding,
+      toolbarHeight: 52,
+      backgroundColor: isCategory
+          ? (isDark ? AppTheme.darkGroupedBackground : AppTheme.groupedBackground)
+          : Colors.transparent,
+      foregroundColor: labelColor,
+      systemOverlayStyle: systemUiOverlayStyle,
       actions: [
         IconButton(
           onPressed: () => context.push('/search'),
-          icon: const Icon(Icons.search),
+          icon: const Icon(Icons.search, size: 24),
+          color: context.colorScheme.primary,
           tooltip: '搜索',
         ),
         IconButton(
           onPressed: () => context.push('/notifications'),
-          icon: const Icon(Icons.notifications),
+          icon: const Icon(Icons.notifications_none, size: 24),
+          color: context.colorScheme.primary,
           tooltip: '通知',
         ),
         IconButton(
           onPressed: () => context.push('/settings'),
-          icon: const Icon(Icons.settings),
+          icon: const Icon(Icons.settings_outlined, size: 24),
+          color: context.colorScheme.primary,
           tooltip: '设置',
         ),
+        const SizedBox(width: 4),
       ],
     );
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(52);
 }

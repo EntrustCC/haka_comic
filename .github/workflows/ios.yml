@@ -64,7 +64,18 @@ jobs:
           echo "app-version=$appv" >> "$GITHUB_OUTPUT"
           echo "build-number=$buildno" >> "$GITHUB_OUTPUT"
           echo "full-version=$raw" >> "$GITHUB_OUTPUT"
-          fv=$(grep -E '^\s+flutter:' pubspec.yaml | head -1 | sed 's/.*flutter:\s*//' | tr -d ' \r')
+          # pubspec 里的 flutter 约束可能是 3.50.1、">=3.50.1" 或 "^3.50.1"，
+          # 但 flutter-action 只接受精确版本号，这里把修饰符与引号剥掉。
+          # 注意 dependencies: 下还有一行裸的 `flutter:`（无值），必须排除。
+          fv=$(grep -E '^[[:space:]]+flutter:[[:space:]]*[^[:space:]]' pubspec.yaml | head -1 \
+                | sed -E 's/^[[:space:]]*flutter:[[:space:]]*//')
+          # 多段约束（如 ">=3.50.1 <4.0.0"）只取第一段，再去引号与修饰符
+          fv=$(printf '%s' "$fv" | awk '{print $1}' | tr -d '"'"'"' \r')
+          fv="${fv#\^}"; fv="${fv#>=}"; fv="${fv#>}"; fv="${fv#=}"
+          if [ -z "$fv" ]; then
+            echo "::error::无法从 pubspec.yaml 解析 flutter 版本约束"
+            exit 1
+          fi
           echo "flutter-version=$fv" >> "$GITHUB_OUTPUT"
           echo "detected raw=$raw app=$appv build=$buildno flutter=$fv"
 

@@ -135,9 +135,12 @@ class _CategoryTile extends StatelessWidget {
       fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
     );
 
-    return GestureDetector(
+    // 用 InkWell 而非 GestureDetector：保留 Material 的点击语义与无障碍支持，
+    // 但主题里已设 NoSplash.splashFactory + 透明 highlightColor，
+    // 所以视觉上仍是 iOS 的「无波纹、无高亮」反馈。
+    return InkWell(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
+      borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
       child: Container(
         decoration: BoxDecoration(
           color: isDark ? AppTheme.darkFill : AppTheme.fill,

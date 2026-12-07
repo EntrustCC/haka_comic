@@ -84,7 +84,7 @@ class _FilterPanelState extends State<FilterPanel> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppTheme.sectionRadius + 4),
       ),
-      title: Text('筛选', style: AppTheme.title),
+      title: const Text('筛选', style: AppTheme.title),
       contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
       content: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 520, maxHeight: height * 0.66),

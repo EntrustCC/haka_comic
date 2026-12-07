@@ -67,10 +67,10 @@ class _MineState extends State<Mine> {
           ],
         ),
         const SizedBox(height: AppTheme.sectionGap),
-        IosGroupedSection(
+        const IosGroupedSection(
           hasLeading: true,
           dividerIndent: AppTheme.sectionInset + 29 + 12,
-          children: const [
+          children: [
             _MenuItem(
               icon: Icons.settings_outlined,
               title: '设置',

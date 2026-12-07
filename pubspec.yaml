@@ -6,12 +6,15 @@ version: 1.2.8+1029
 
 environment:
   sdk: ">=3.14.0 <4.0.0"
-  flutter: 3.50.1
+  flutter: ">=3.50.1"
 
 dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.12.0
+  # material_ui 不导出 Cupertino 组件，iOS 风格改造直接依赖 cupertino_ui。
+  # 它此前只是 material_ui 的间接依赖，这里显式声明，避免上游变更后编译断裂。
+  cupertino_ui: ^1.1.1
   cupertino_icons: ^2.0.0
   go_router: ^18.1.5
   shared_preferences: ^2.5.5

@@ -52,7 +52,7 @@ class Theme extends StatelessWidget {
                   const SizedBox(height: 20),
                   const ThemeIcon(),
                   const SizedBox(height: 20),
-                  Text('选择主题模式', style: AppTheme.title),
+                  const Text('选择主题模式', style: AppTheme.title),
                   const SizedBox(height: 4),
                   Text(
                     '选择System，亮暗模式会随着系统模式的变化而变化',

@@ -151,7 +151,7 @@ class _EdgeCircleButton extends StatelessWidget {
               ? colorScheme.primary.withValues(alpha: 0.72)
               : colorScheme.primary)
         : (isDark ? AppTheme.darkLabel : AppTheme.label);
-    final surfaceAlpha = collapsed ? 0.72 : 0.92;
+    final surfaceAlpha = collapsed ? 0.42 : 0.66;
     final outlineAlpha = collapsed ? 0.22 : 0.32;
     final shadowAlpha = collapsed ? 0.06 : 0.10;
     final borderRadius = collapsed

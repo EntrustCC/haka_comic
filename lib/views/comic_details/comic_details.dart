@@ -200,7 +200,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
                     leadingIcon: const Icon(Icons.copy_outlined, size: 17.0),
-                    child: Text('复制标题', style: AppTheme.rowTitle),
+                    child: const Text('复制标题', style: AppTheme.rowTitle),
                     onPressed: () async {
                       await Clipboard.setData(
                         ClipboardData(text: data?.title ?? ''),
@@ -217,7 +217,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
                         Icons.bookmark_add_outlined,
                         size: 17.0,
                       ),
-                      child: Text('放入收藏夹', style: AppTheme.rowTitle),
+                      child: const Text('放入收藏夹', style: AppTheme.rowTitle),
                       onPressed: () {
                         scaffoldKey.currentState?.openEndDrawer();
                       },

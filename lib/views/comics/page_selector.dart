@@ -79,7 +79,7 @@ class PageSelector extends StatelessWidget {
       builder: (dialogContext) {
         var controller = TextEditingController();
         return AlertDialog(
-          title: Text('页面跳转', style: AppTheme.title),
+          title: const Text('页面跳转', style: AppTheme.title),
           content: SizedBox(
             width: 300,
             child: TextField(

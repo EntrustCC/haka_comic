@@ -88,8 +88,8 @@ class IosComicRowSkeleton extends StatelessWidget {
                   height: 13,
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: const [
+                const Row(
+                  children: [
                     IosSkeleton(width: 38, height: 17, borderRadius: BorderRadius.all(Radius.circular(4))),
                     SizedBox(width: 5),
                     IosSkeleton(width: 32, height: 17, borderRadius: BorderRadius.all(Radius.circular(4))),

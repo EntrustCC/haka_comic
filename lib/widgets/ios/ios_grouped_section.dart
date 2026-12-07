@@ -66,11 +66,13 @@ class IosGroupedSection extends StatelessWidget {
               style: AppTheme.sectionHeader.copyWith(color: secondary),
             ),
           ),
-        Container(
-          decoration: BoxDecoration(
-            color: isDark ? AppTheme.darkCardBackground : AppTheme.cardBackground,
-            borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
-          ),
+        // 用 Material 而不是 Container 承载背景色：
+        // 分组内可能含 Material 的 ListTile / InkWell，它们会把背景与水波纹画到
+        // 最近的 Material 祖先上。若中间隔一层带背景色的 DecoratedBox，
+        // Flutter 会抛 "ListTile background color or ink splashes may be invisible"。
+        Material(
+          color: isDark ? AppTheme.darkCardBackground : AppTheme.cardBackground,
+          borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
           clipBehavior: Clip.antiAlias,
           child: Column(
             mainAxisSize: MainAxisSize.min,

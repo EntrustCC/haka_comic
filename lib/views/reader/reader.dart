@@ -160,7 +160,7 @@ class _ReaderState extends State<Reader> {
                   ),
                 ),
               ),
-              child: Text(
+              child: const Text(
                 '章节列表',
                 textAlign: TextAlign.center,
                 style: AppTheme.title,

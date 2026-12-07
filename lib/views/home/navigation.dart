@@ -42,14 +42,14 @@ class AppNavigationBar extends StatelessWidget {
         ),
       ),
       items: [
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.grid_view_outlined),
-          activeIcon: const Icon(Icons.grid_view_rounded),
+        const BottomNavigationBarItem(
+          icon: Icon(Icons.grid_view_outlined),
+          activeIcon: Icon(Icons.grid_view_rounded),
           label: '分类',
         ),
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.person_outline),
-          activeIcon: const Icon(Icons.person),
+        const BottomNavigationBarItem(
+          icon: Icon(Icons.person_outline),
+          activeIcon: Icon(Icons.person),
           label: '我的',
         ),
       ],

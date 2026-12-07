@@ -46,6 +46,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       app-version: ${{ steps.get_version.outputs.app-version }}
+      build-number: ${{ steps.get_version.outputs.build-number }}
+      full-version: ${{ steps.get_version.outputs.full-version }}
       commit: ${{ steps.get_version.outputs.commit }}
       flutter-version: ${{ steps.get_version.outputs.flutter-version }}
     steps:
@@ -55,11 +57,16 @@ jobs:
       - id: get_version
         run: |
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          version=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d'+' -f1)
-          echo "app-version=$version" >> "$GITHUB_OUTPUT"
+          raw=$(grep '^version:' pubspec.yaml | awk '{print $2}')
+          # 1.2.8+1029 -> app-version=1.2.8, build-number=1029
+          appv="${raw%%+*}"
+          if [ "$raw" = "$appv" ]; then buildno=""; else buildno="${raw##*+}"; fi
+          echo "app-version=$appv" >> "$GITHUB_OUTPUT"
+          echo "build-number=$buildno" >> "$GITHUB_OUTPUT"
+          echo "full-version=$raw" >> "$GITHUB_OUTPUT"
           fv=$(grep -E '^\s+flutter:' pubspec.yaml | head -1 | sed 's/.*flutter:\s*//' | tr -d ' \r')
           echo "flutter-version=$fv" >> "$GITHUB_OUTPUT"
-          echo "detected version=$version flutter=$fv"
+          echo "detected raw=$raw app=$appv build=$buildno flutter=$fv"
 
   ios-build:
     name: iOS Build (unsigned)
@@ -118,13 +125,35 @@ jobs:
           mkdir -p build/ios/iphoneos/Payload
           mv build/ios/iphoneos/Runner.app build/ios/iphoneos/Payload/
           cd build/ios/iphoneos/
-          zip -qry no-codesign-ios-v${{ needs.setup.outputs.app-version }}.ipa Payload
+          # 文件名带上 build number 与短 commit，避免与旧包混淆
+          APP_VER="${{ needs.setup.outputs.app-version }}"
+          BUILD_NO="${{ needs.setup.outputs.build-number }}"
+          SHORT_SHA="$(echo '${{ needs.setup.outputs.commit }}' | cut -c1-7)"
+          if [ -n "$BUILD_NO" ]; then
+            NAME="no-codesign-ios-v${APP_VER}-b${BUILD_NO}-${SHORT_SHA}.ipa"
+          else
+            NAME="no-codesign-ios-v${APP_VER}-${SHORT_SHA}.ipa"
+          fi
+          zip -qry "$NAME" Payload
           ls -lh *.ipa
+          echo "IPA_NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Verify IPA metadata
+        run: |
+          IPA="build/ios/iphoneos/${{ env.IPA_NAME }}"
+          echo "== Info.plist =="
+          unzip -p "$IPA" "Payload/Runner.app/Info.plist" | plutil -convert xml1 -o - - \
+            | grep -A1 "CFBundleShortVersionString\|CFBundleVersion" | sed 's/^/  /'
+          echo "== 签名状态（未签名应为空）=="
+          unzip -l "$IPA" | grep -c "_CodeSignature" || true
+          echo "== 架构 =="
+          unzip -o -q "$IPA" -d /tmp/verify Payload/Runner.app/Runner
+          lipo -info /tmp/verify/Payload/Runner.app/Runner
 
       - name: Upload IPA
         uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
           compression-level: 0
-          name: ios-ipa-v${{ needs.setup.outputs.app-version }}
+          name: ios-ipa-v${{ needs.setup.outputs.full-version }}
           path: build/ios/iphoneos/*.ipa

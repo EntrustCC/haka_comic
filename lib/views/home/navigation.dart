@@ -80,7 +80,7 @@ class AppNavigationBar extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                   child: Center(
                     child: Text(
-                      'HaKa Comic',
+                      'cc Comic',
                       style: AppTheme.title.copyWith(color: scheme.primary),
                     ),
                   ),

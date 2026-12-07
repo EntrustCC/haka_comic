@@ -229,7 +229,7 @@ class _AppState extends State<App> with RequestMixin {
     final themeColor = context.themeColorSelector((p) => p.themeColor);
     final accent = _resolveAccent(themeColor);
     return MaterialApp.router(
-      title: "HaKa Comic",
+      title: "cc Comic",
       routerConfig: appRouter,
       theme: getTheme(Brightness.light, accent),
       darkTheme: getTheme(Brightness.dark, accent),

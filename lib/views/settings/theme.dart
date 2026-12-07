@@ -24,8 +24,9 @@ class Theme extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 400),
           isScrollControlled: true,
           builder: (context) {
-            final isDark =
-                Theme.of(context).brightness == Brightness.dark;
+            // 注意：本文件定义了 `Theme` 类，会遮蔽 Material 的 `Theme`，
+            // 所以这里不能写 `Theme.of(context)`，改用 context 扩展。
+            final isDark = context.brightness == Brightness.dark;
             return Container(
               margin: const .only(bottom: 10.0),
               padding: const .symmetric(vertical: 16, horizontal: 20),

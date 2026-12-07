@@ -60,7 +60,7 @@ class _ThemeSwitchState extends State<ThemeSwitch>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final isDark = context.brightness == Brightness.dark;
         final totalWidth = constraints.maxWidth;
         final itemWidth = (totalWidth - 10) / itemCount;
 

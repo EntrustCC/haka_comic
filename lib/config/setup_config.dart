@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:haka_comic/config/project.dart';
+import 'package:version/version.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -8,10 +10,13 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 class SetupConf {
   static late String dataPath;
-  static String appVersion = kReleaseMode ? "#version" : "1.0.0";
+  static late Version appVersion;
 
   static Future<void> initialize() async {
-    await Future.wait([initPath()]);
+    await initPath();
+    appVersion = Project.versionFromManifest(
+      await rootBundle.loadString('pubspec.yaml'),
+    );
   }
 
   static Future<void> initPath() async {

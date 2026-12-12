@@ -1,6 +1,5 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors,
-    CupertinoPageTransitionsBuilder,
-    CupertinoThemeData;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoColors, CupertinoPageTransitionsBuilder, CupertinoThemeData;
 import 'package:material_ui/material_ui.dart';
 
 /// iOS 原生风格设计令牌。
@@ -30,7 +29,7 @@ class AppTheme {
   static const Color label = Color(0xFF000000);
 
   /// 次文本：副标题、说明、作者名。
-  static const Color secondaryLabel = Color(0x993C3C43);
+  static const Color secondaryLabel = Color(0xFF62626B);
 
   /// 三级文本：占位、时间戳、计数。
   static const Color tertiaryLabel = Color(0x4D3C3C43);
@@ -46,7 +45,7 @@ class AppTheme {
   static const Color darkGroupedBackground = Color(0xFF000000);
   static const Color darkCardBackground = Color(0xFF1C1C1E);
   static const Color darkLabel = Color(0xFFFFFFFF);
-  static const Color darkSecondaryLabel = Color(0x99EBEBF5);
+  static const Color darkSecondaryLabel = Color(0xFFAEAEB8);
   static const Color darkTertiaryLabel = Color(0x4CEBEBF5);
   static const Color darkSeparator = Color(0x99545458);
   static const Color darkFill = Color(0x3D767680);
@@ -149,32 +148,54 @@ class AppTheme {
   // ---------------------------------------------------------- 主题构造
 
   /// Cupertino 主题。iOS 端的主主题来源。
-  static CupertinoThemeData cupertino(Brightness brightness) {
+  static CupertinoThemeData cupertino(Brightness brightness, {Color? accent}) {
     final isDark = brightness == Brightness.dark;
     return CupertinoThemeData(
       brightness: brightness,
-      primaryColor: tint,
-      primaryContrastingColor: CupertinoColors.white,
+      primaryColor: accent ?? tint,
+      primaryContrastingColor: brightness == Brightness.dark
+          ? darkGroupedBackground
+          : cardBackground,
       barBackgroundColor: isDark
           ? const Color(0xE61C1C1E)
           : const Color(0xE6F9F9F9),
-      scaffoldBackgroundColor: isDark ? darkGroupedBackground : groupedBackground,
+      scaffoldBackgroundColor: isDark
+          ? darkGroupedBackground
+          : groupedBackground,
       applyThemeToAll: true,
     );
   }
 
-  /// Material 主题。给尚未迁移的页面兜底。
-  ///
-  /// 刻意不使用 `ColorScheme.fromSeed`：seed 会把主色扩散到所有表面色上，
-  /// 造成整站染色，这与 iOS 的中性底色冲突。这里直接给中性色阶。
-  static ThemeData material(Brightness brightness) {
+  /// 同一主色要能在分组底色上做文字，也能做实心按钮的背景。
+  static Color readableAccent(Color accent, Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    final surface = dark ? darkCardBackground : groupedBackground;
+    final surfaceLuminance = surface.computeLuminance();
+    for (var step = 0; step <= 20; step++) {
+      final color = Color.lerp(accent, dark ? darkLabel : label, step / 20)!;
+      final luminance = color.computeLuminance();
+      final ratio = (luminance + 0.05) / (surfaceLuminance + 0.05);
+      if ((dark ? ratio : 1 / ratio) >= 4.5) return color;
+    }
+    return dark ? darkLabel : label;
+  }
+
+  static ThemeData material(Brightness brightness, {Color accent = tint}) {
+    final primary = readableAccent(accent, brightness);
+    final onPrimary = brightness == Brightness.dark
+        ? darkGroupedBackground
+        : cardBackground;
     final isDark = brightness == Brightness.dark;
     final scheme = ColorScheme(
       brightness: brightness,
-      primary: tint,
-      onPrimary: CupertinoColors.white,
-      primaryContainer: isDark ? const Color(0xFF0A3D66) : const Color(0xFFD6EAFF),
-      onPrimaryContainer: isDark ? CupertinoColors.white : const Color(0xFF00294D),
+      primary: primary,
+      onPrimary: onPrimary,
+      primaryContainer: isDark
+          ? const Color(0xFF0A3D66)
+          : const Color(0xFFD6EAFF),
+      onPrimaryContainer: isDark
+          ? CupertinoColors.white
+          : const Color(0xFF00294D),
       secondary: isDark ? const Color(0xFF8E8E93) : const Color(0xFF6E6E73),
       onSecondary: CupertinoColors.white,
       secondaryContainer: isDark
@@ -187,15 +208,17 @@ class AppTheme {
           ? const Color(0xFF2C2C2E)
           : const Color(0xFFF2F2F7),
       onTertiaryContainer: isDark ? darkLabel : label,
-      error: const Color(0xFFFF3B30),
-      onError: CupertinoColors.white,
-      errorContainer: isDark ? const Color(0xFF4A1411) : const Color(0xFFFFE5E3),
-      onErrorContainer: isDark ? CupertinoColors.white : const Color(0xFF8A1C17),
+      error: isDark ? const Color(0xFFFF726B) : const Color(0xFFBC2420),
+      onError: onPrimary,
+      errorContainer: isDark
+          ? const Color(0xFF4A1411)
+          : const Color(0xFFFFE5E3),
+      onErrorContainer: isDark
+          ? CupertinoColors.white
+          : const Color(0xFF8A1C17),
       surface: isDark ? darkCardBackground : cardBackground,
       onSurface: isDark ? darkLabel : label,
-      surfaceContainerLowest: isDark
-          ? darkGroupedBackground
-          : cardBackground,
+      surfaceContainerLowest: isDark ? darkGroupedBackground : cardBackground,
       surfaceContainerLow: isDark
           ? const Color(0xFF161618)
           : const Color(0xFFFAFAFC),
@@ -210,12 +233,18 @@ class AppTheme {
           : const Color(0xFFE5E5EA),
       onSurfaceVariant: isDark ? darkSecondaryLabel : secondaryLabel,
       outline: isDark ? darkSeparator : separator,
-      outlineVariant: isDark ? const Color(0x33545458) : const Color(0x1F3C3C43),
+      outlineVariant: isDark
+          ? const Color(0x33545458)
+          : const Color(0x1F3C3C43),
       shadow: const Color(0xFF000000),
       scrim: const Color(0xFF000000),
-      inverseSurface: isDark ? const Color(0xFFF2F2F7) : const Color(0xFF1C1C1E),
+      inverseSurface: isDark
+          ? const Color(0xFFF2F2F7)
+          : const Color(0xFF1C1C1E),
       onInverseSurface: isDark ? label : darkLabel,
-      inversePrimary: isDark ? const Color(0xFF0062CC) : const Color(0xFF66B3FF),
+      inversePrimary: isDark
+          ? const Color(0xFF0062CC)
+          : const Color(0xFF66B3FF),
       surfaceTint: Colors.transparent,
     );
 
@@ -224,9 +253,12 @@ class AppTheme {
       colorScheme: scheme,
       useMaterial3: true,
       fontFamilyFallback: fontFallback,
-      scaffoldBackgroundColor: isDark ? darkGroupedBackground : groupedBackground,
+      scaffoldBackgroundColor: isDark
+          ? darkGroupedBackground
+          : groupedBackground,
       splashFactory: NoSplash.splashFactory,
-      highlightColor: Colors.transparent,
+      highlightColor: (isDark ? darkLabel : label).withValues(alpha: 0.07),
+      cupertinoOverrideTheme: cupertino(brightness, accent: primary),
     );
 
     return base.copyWith(
@@ -297,21 +329,21 @@ class AppTheme {
       // iOS 的输入框、按钮都不带 Material 的水波纹与胶囊。
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: tint,
-          foregroundColor: CupertinoColors.white,
+          backgroundColor: primary,
+          foregroundColor: onPrimary,
           elevation: 0,
           minimumSize: const Size(0, 44),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(sectionRadius),
           ),
-          textStyle: title.copyWith(color: CupertinoColors.white),
+          textStyle: title.copyWith(color: onPrimary),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: tint,
+          foregroundColor: primary,
           minimumSize: const Size(0, 44),
-          textStyle: body.copyWith(color: tint),
+          textStyle: body.copyWith(color: primary),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(

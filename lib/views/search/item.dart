@@ -11,21 +11,29 @@ class Item extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: color ?? (isDark ? AppTheme.darkFill : AppTheme.fill),
-          borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-        ),
-        child: Text(
-          title,
-          style: AppTheme.subhead.copyWith(
-            fontSize: 13,
-            color: isDark ? AppTheme.darkLabel : AppTheme.label,
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Ink(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              decoration: BoxDecoration(
+                color: color ?? context.colorScheme.surface,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                style: AppTheme.subhead.copyWith(
+                  color: context.colorScheme.onSurface,
+                ),
+              ),
+            ),
           ),
         ),
       ),

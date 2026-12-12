@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/widgets/ios/transparency.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
@@ -8,8 +9,6 @@ import 'package:haka_comic/views/reader/providers/reader_provider.dart';
 
 class MenuLock extends StatelessWidget {
   const MenuLock({super.key});
-
-  static const _duration = Duration(milliseconds: 220);
 
   void _toggleLockMenu(BuildContext context) {
     final lockMenu = context.stateReader.lockMenu;
@@ -32,6 +31,9 @@ class MenuLock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 220);
     final showMenuLock = context.selector((p) => p.showMenuLock);
     final menuLockExpanded = context.selector((p) => p.menuLockExpanded);
     final lockMenu = context.stateSelector((p) => p.lockMenu);
@@ -42,14 +44,14 @@ class MenuLock extends StatelessWidget {
     final left = collapsed ? context.left - 18 : context.left + 8;
 
     return AnimatedPositioned(
-      duration: _duration,
+      duration: duration,
       curve: Curves.easeOutCubic,
       left: left,
       top: 0,
       bottom: 0,
       child: Center(
         child: AnimatedSwitcher(
-          duration: _duration,
+          duration: duration,
           switchInCurve: Curves.easeOutCubic,
           switchOutCurve: Curves.easeInCubic,
           transitionBuilder: (child, animation) {
@@ -69,7 +71,7 @@ class MenuLock extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     AnimatedSwitcher(
-                      duration: _duration,
+                      duration: duration,
                       switchInCurve: Curves.easeOutCubic,
                       switchOutCurve: Curves.easeInCubic,
                       transitionBuilder: (child, animation) {
@@ -151,12 +153,16 @@ class _EdgeCircleButton extends StatelessWidget {
               ? colorScheme.primary.withValues(alpha: 0.72)
               : colorScheme.primary)
         : (isDark ? AppTheme.darkLabel : AppTheme.label);
-    final surfaceAlpha = collapsed ? 0.42 : 0.66;
+    final opaque = ReduceTransparency.of(context);
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+    final surfaceAlpha = opaque ? 1.0 : (collapsed ? 0.42 : 0.66);
     final outlineAlpha = collapsed ? 0.22 : 0.32;
     final shadowAlpha = collapsed ? 0.06 : 0.10;
     final borderRadius = collapsed
-        ? const BorderRadius.horizontal(right: Radius.circular(21))
-        : BorderRadius.circular(21);
+        ? const BorderRadius.horizontal(right: Radius.circular(22))
+        : BorderRadius.circular(22);
     final shape = RoundedRectangleBorder(
       borderRadius: borderRadius,
       side: BorderSide(
@@ -173,9 +179,7 @@ class _EdgeCircleButton extends StatelessWidget {
       child: Tooltip(
         message: tooltip,
         child: Material(
-          color: (isDark ? AppTheme.darkFill : AppTheme.fill).withValues(
-            alpha: surfaceAlpha,
-          ),
+          color: colorScheme.surface.withValues(alpha: surfaceAlpha),
           shape: shape,
           clipBehavior: Clip.antiAlias,
           elevation: 0,
@@ -187,14 +191,14 @@ class _EdgeCircleButton extends StatelessWidget {
               key: ValueKey(
                 collapsed ? 'edge_button_collapsed' : 'edge_button_expanded',
               ),
-              duration: const Duration(milliseconds: 180),
+              duration: duration,
               curve: Curves.easeOutCubic,
-              width: 42,
-              height: 42,
+              width: 44,
+              height: 44,
               padding: collapsed ? const EdgeInsets.only(left: 18) : null,
               alignment: Alignment.center,
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
+                duration: duration,
                 child: Icon(
                   icon,
                   key: iconKey ?? ValueKey(icon),

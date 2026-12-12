@@ -1,43 +1,56 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 
 class CommentIcon extends StatelessWidget {
   const CommentIcon({
     super.key,
-    this.onTap,
-    this.loading = false,
+    required this.onTap,
     required this.icon,
-    required this.count,
+    required this.label,
+    this.loading = false,
+    this.selected = false,
+    this.semanticsLabel,
   });
 
   final VoidCallback? onTap;
-
   final bool loading;
-
-  final Icon icon;
-
-  final int count;
+  final bool selected;
+  final IconData icon;
+  final String label;
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: .circular(99),
-      child: Padding(
-        padding: const .symmetric(horizontal: 6, vertical: 3),
-        child: Row(
-          spacing: 5,
-          mainAxisSize: .min,
-          children: [
-            loading
-                ? CircularProgressIndicator(
-                    constraints: .tight(const Size(12, 12)),
-                    strokeWidth: 1,
-                    color: context.textTheme.bodySmall?.color,
-                  )
-                : icon,
-            Text('$count', style: context.textTheme.bodySmall),
-          ],
+    final colors = Theme.of(context).colorScheme;
+    final color = selected ? colors.primary : colors.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      enabled: !loading && onTap != null,
+      label: semanticsLabel ?? label,
+      child: ExcludeSemantics(
+        child: InkWell(
+          onTap: loading ? null : onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (loading)
+                  const CupertinoActivityIndicator(radius: 8)
+                else
+                  Icon(icon, size: 17, color: color),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: AppTheme.subhead.copyWith(color: color),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -28,8 +29,9 @@ extension BuildContextReader on BuildContext {
 typedef FetchImageHandler =
     RequestHandlerWithParams<List<ImageBase>, FetchChapterImagesPayload>;
 
-typedef FetchImages =
-    Future<List<ImageBase>> Function(FetchChapterImagesPayload payload);
+typedef FetchImages = Future<List<ImageBase>> Function(
+  FetchChapterImagesPayload payload,
+);
 
 class ReaderProvider extends RequestProvider {
   ReaderProvider({
@@ -61,16 +63,21 @@ class ReaderProvider extends RequestProvider {
       ),
       onSuccess: (data, _) {
         Log.i('Fetch chapter images success', data.toString());
+        if (_disposed) return;
         preloadController.replaceItems(data);
-        // 用当前实际起始页作为预加载锚点，
-        // 否则从历史进度页打开 / 切章后，预加载会一直围绕第 0 页，
-        // 与用户实际在看的位置错开。
-        final anchor = readMode.isDoublePage
-            ? toCorrectMultiPageNo(_pageNo, 2)
-            : _pageNo;
-        preloadController.onAnchorChanged([anchor]);
+        if (data.isEmpty) {
+          stopPageTurn();
+          return;
+        }
+        _pageNo = _pageNo.clamp(0, data.length - 1);
+        preloadController.onAnchorChanged([_pageNo]);
+        if (_chapterChanged) {
+          _chapterChanged = false;
+          _queueReadRecord(_pageNo);
+        }
       },
       onError: (e, _) {
+        if (!_disposed && isPageTurning) stopPageTurn();
         Log.e('Fetch chapter images error', error: e);
       },
     );
@@ -95,6 +102,9 @@ class ReaderProvider extends RequestProvider {
 
   /// 是否显示顶部/底部工具栏
   bool showToolbar = false;
+  bool _disposed = false;
+  bool _chapterChanged = false;
+  bool _toolbarChangePending = false;
 
   /// 是否显示菜单锁定按钮
   bool showMenuLock = false;
@@ -135,7 +145,11 @@ class ReaderProvider extends RequestProvider {
 
   /// 切换工具栏显示状态
   void openOrCloseToolbar() {
+    if (_disposed || _toolbarChangePending) return;
+    _toolbarChangePending = true;
     Future.microtask(() {
+      _toolbarChangePending = false;
+      if (_disposed) return;
       final willShowToolbar = !showToolbar;
 
       if (willShowToolbar) {
@@ -203,6 +217,16 @@ class ReaderProvider extends RequestProvider {
   int get pageCount =>
       readMode.isDoublePage ? multiPageImages.length : images.length;
 
+  /// 工具栏、沉浸模式和旁白都使用图片页码，双页模式显示当前跨页范围。
+  String pageRange(int index) {
+    final start = readMode.isDoublePage
+        ? toCorrectSinglePageNo(index, 2) + 1
+        : index + 1;
+    return readMode.isDoublePage && start < images.length
+        ? '$start–${start + 1}'
+        : '$start';
+  }
+
   /// 漫画当前阅读章节
   late Chapter _chapter;
   Chapter get chapter => _chapter;
@@ -223,14 +247,11 @@ class ReaderProvider extends RequestProvider {
 
   /// 跳转到指定章节
   void go(Chapter chapter) {
-    this.chapter = chapter;
-    pageNo = 0;
-    // 切章后必须把 PageController 重置到 0，否则 PageView 在新章节
-    // 长度不足时会 clamp，但不一定回调 onPageChanged，
-    // 导致预加载锚点停留在旧章节的页码上。
-    if (pageController.hasClients) {
-      pageController.jumpToPage(0);
-    }
+    if (handler.state.loading || this.chapter.uid == chapter.uid) return;
+    _flushReadRecord();
+    _chapterChanged = true;
+    _chapter = chapter;
+    _pageNo = 0;
     handler.run(FetchChapterImagesPayload(id: id, order: chapter.order));
   }
 
@@ -261,47 +282,67 @@ class ReaderProvider extends RequestProvider {
   final _helper = ReadRecordHelper();
 
   Timer? _pageNoTimer;
-  int? _pendingReadRecordPageNo;
+  ComicReadRecord? _pendingReadRecord;
   late final Future<void> Function(ComicReadRecord record) _saveReadRecord;
   late final Duration _readRecordDebounceDuration;
 
-  /// 更新当前页码并保存阅读记录，[index]始终保持为单页页码方便计算
+  // 永远按原始图片序号存档，双页模式仅在界面上使用分组序号。
   void onPageNoChanged(int index) {
-    if (_pendingReadRecordPageNo == index) return;
-    if (index == pageNo && _pendingReadRecordPageNo == null) return;
-    _pageNoTimer?.cancel();
-    if (index != pageNo) {
-      pageNo = index;
-    }
-    _pendingReadRecordPageNo = index;
-    _pageNoTimer = Timer(_readRecordDebounceDuration, () async {
-      _pendingReadRecordPageNo = null;
-      _saveReadRecord(
-        ComicReadRecord(
-          cid: id,
-          chapterId: chapter.id,
-          pageNo: index,
-          chapterTitle: chapter.title,
-        ),
-      );
-    });
+    if (_disposed || index == _pageNo) return;
+    pageNo = index;
+    _queueReadRecord(index);
   }
 
-  /// 底部工具栏Slider OnChanged
+  void _queueReadRecord(int index) {
+    _pageNoTimer?.cancel();
+    _pendingReadRecord = ComicReadRecord(
+      cid: id,
+      chapterId: chapter.id,
+      pageNo: index,
+      chapterTitle: chapter.title,
+    );
+    _pageNoTimer = Timer(_readRecordDebounceDuration, _flushReadRecord);
+  }
+
+  void _flushReadRecord() {
+    _pageNoTimer?.cancel();
+    final record = _pendingReadRecord;
+    _pendingReadRecord = null;
+    if (record != null) {
+      unawaited(
+        _saveReadRecord(record).catchError((Object error) {
+          Log.e('Save read record failed', error: error);
+        }),
+      );
+    }
+  }
+
   void onSliderChanged(int index) {
-    pageNo = index;
+    if (index < 0 || index >= pageCount || index == pageNo) return;
     if (readMode.isVertical) {
+      if (!itemScrollController.isAttached) return;
       itemScrollController.jumpTo(index: index);
     } else {
+      if (!pageController.hasClients) return;
       pageController.jumpToPage(index);
     }
+    onPageNoChanged(
+      readMode.isDoublePage ? toCorrectSinglePageNo(index, 2) : index,
+    );
   }
 
   /// VerticalList 跳转 offset
   void pageTurnForVertical(double offset) {
-    if (!itemScrollController.isAttached) return;
+    if (!itemScrollController.isAttached ||
+        handler.state.loading ||
+        images.isEmpty) {
+      return;
+    }
 
-    if (pageNo == 0 && offset < 0) {
+    // 一张长图可能跨越多屏。只有实际滚到边缘后再次翻页，才切换章节。
+    final position = scrollOffsetController.position;
+    if (!position.hasContentDimensions) return;
+    if (position.extentBefore <= .5 && offset < 0) {
       if (!isFirstChapter) {
         goPrevious();
       } else {
@@ -310,7 +351,7 @@ class ReaderProvider extends RequestProvider {
       return;
     }
 
-    if (pageNo == images.length - 1 && offset > 0) {
+    if (position.extentAfter <= .5 && offset > 0) {
       if (!isLastChapter) {
         goNext();
       } else {
@@ -320,18 +361,22 @@ class ReaderProvider extends RequestProvider {
       return;
     }
 
+    final delta = offset.clamp(-position.extentBefore, position.extentAfter);
     if (AppConf().enablePageAnimation) {
       scrollOffsetController.animateScroll(
-        offset: offset,
+        offset: delta,
         duration: const Duration(milliseconds: 200),
       );
     } else {
-      scrollOffsetController.scrollTo(offset);
+      scrollOffsetController.scrollTo(delta);
     }
   }
 
   /// HorizontalList 翻页
   void pageTurnForHorizontal([bool isTurnNext = true]) {
+    if (!pageController.hasClients || handler.state.loading || pageCount == 0) {
+      return;
+    }
     void previousPage() {
       if (pageNo == 0) {
         if (!isFirstChapter) {
@@ -452,26 +497,45 @@ class ReaderProvider extends RequestProvider {
     _isSmoothScroll = true;
     _isPageTurnPausedByToolbar = false;
     _smoothTicker?.dispose();
-    _smoothTicker = vsync.createTicker((_) {
-      if (handler.state case Loading()) return;
-      if (!itemScrollController.isAttached) return;
-      if (pageNo == images.length - 1) {
-        if (!isLastChapter) {
-          goNext();
-        } else {
-          stopPageTurn();
-          Toast.show(message: '没有下一章了');
+    var previous = Duration.zero;
+    Duration? reachedEnd;
+    _smoothTicker = vsync.createTicker((elapsed) {
+      // 按经过时间换算，避免高刷新率屏幕滚动过快，暂停恢复后也不补滚。
+      final micros = (elapsed - previous).inMicroseconds.clamp(0, 50000);
+      previous = elapsed;
+      if (micros == 0 ||
+          handler.state.loading ||
+          !itemScrollController.isAttached) {
+        reachedEnd = null;
+        return;
+      }
+      final position = scrollOffsetController.position;
+      if (!position.hasContentDimensions) return;
+      if (position.extentAfter <= .5) {
+        // 单屏短章也要留出阅读时间，避免连续跳章。
+        reachedEnd ??= elapsed;
+        final wait = position.maxScrollExtent <= position.minScrollExtent
+            ? Duration(seconds: interval)
+            : const Duration(seconds: 1);
+        if (elapsed - reachedEnd! >= wait) {
+          reachedEnd = null;
+          pageTurnForVertical(1);
         }
         return;
       }
-      scrollOffsetController.scrollTo(_scrollSpeed);
+      reachedEnd = null;
+      final distance =
+          _scrollSpeed * 60 * micros / Duration.microsecondsPerSecond;
+      scrollOffsetController.scrollTo(
+        distance.clamp(0.0, position.extentAfter),
+      );
     });
     _smoothTicker!.start();
     isPageTurning = true;
   }
 
   /// 关闭自动翻页（定时 & 平滑 通用）
-  void stopPageTurn() {
+  void stopPageTurn({bool notify = true}) {
     turnPageTimer?.cancel();
     turnPageTimer = null;
     _smoothTicker?.stop();
@@ -479,7 +543,8 @@ class ReaderProvider extends RequestProvider {
     _smoothTicker = null;
     _isSmoothScroll = false;
     _isPageTurnPausedByToolbar = false;
-    isPageTurning = false;
+    _isPageTurning = false;
+    if (notify) notifyListeners();
   }
 
   /// 更新定时翻页间隔
@@ -526,11 +591,11 @@ class ReaderProvider extends RequestProvider {
 
   @override
   void dispose() {
+    _disposed = true;
+    _flushReadRecord();
     pageController.dispose();
-    turnPageTimer?.cancel();
-    _smoothTicker?.dispose();
+    stopPageTurn(notify: false);
     preloadController.dispose();
-    _pageNoTimer?.cancel();
     volumeController.stopListening();
     super.dispose();
   }

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
@@ -16,6 +17,7 @@ class IosListTile extends StatelessWidget {
     this.value,
     this.onTap,
     this.showChevron = true,
+    this.isChoice = false,
     this.destructive = false,
     this.minHeight = AppTheme.rowHeight,
   });
@@ -36,6 +38,7 @@ class IosListTile extends StatelessWidget {
 
   /// 是否显示右箭头。纯展示行可关掉。
   final bool showChevron;
+  final bool isChoice;
 
   /// 破坏性操作，标题显示为红色（如退出登录）。
   final bool destructive;
@@ -46,97 +49,110 @@ class IosListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = context.brightness == Brightness.dark;
     final labelColor = destructive
-        ? const Color(0xFFFF3B30)
+        ? context.colorScheme.error
         : (isDark ? AppTheme.darkLabel : AppTheme.label);
-    final secondary =
-        isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel;
-    final tertiary =
-        isDark ? AppTheme.darkTertiaryLabel : AppTheme.tertiaryLabel;
+    final secondary = isDark
+        ? AppTheme.darkSecondaryLabel
+        : AppTheme.secondaryLabel;
+    final tertiary = isDark
+        ? AppTheme.darkTertiaryLabel
+        : AppTheme.tertiaryLabel;
 
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: minHeight),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppTheme.sectionInset,
-            vertical: 8,
-          ),
-          child: Row(
-            children: [
-              if (leading != null) ...[
-                Container(
-                  width: 29,
-                  height: 29,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF2C2C2E)
-                        : const Color(0xFFF2F2F7),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Icon(
-                    leading,
-                    size: 17,
-                    color: destructive
-                        ? const Color(0xFFFF3B30)
-                        : context.colorScheme.primary,
-                  ),
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.rowTitle.copyWith(color: labelColor),
+    final stacked =
+        value != null &&
+        trailing == null &&
+        (MediaQuery.textScalerOf(context).scale(16) > 20 ||
+            MediaQuery.sizeOf(context).width < 360);
+    return Semantics(
+      button: onTap != null,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: minHeight),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppTheme.sectionInset,
+              vertical: 8,
+            ),
+            child: Row(
+              children: [
+                if (leading != null) ...[
+                  Container(
+                    width: 29,
+                    height: 29,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF2C2C2E)
+                          : const Color(0xFFF2F2F7),
+                      borderRadius: BorderRadius.circular(7),
                     ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.caption.copyWith(color: secondary),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              if (trailing != null)
-                trailing!
-              else ...[
-                if (value != null)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.sizeOf(context).width * 0.36,
-                      ),
-                      child: Text(
-                        value!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.right,
-                        style: AppTheme.rowTitle.copyWith(color: secondary),
-                      ),
-                    ),
-                  ),
-                if (showChevron)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
                     child: Icon(
-                      Icons.chevron_right,
-                      size: 20,
-                      color: tertiary,
+                      leading,
+                      size: 17,
+                      color: destructive
+                          ? context.colorScheme.error
+                          : context.colorScheme.primary,
                     ),
                   ),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title,
+                        style: AppTheme.rowTitle.copyWith(color: labelColor),
+                      ),
+                      if (stacked)
+                        Text(
+                          value!,
+                          style: AppTheme.subhead.copyWith(color: secondary),
+                        ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          style: AppTheme.sectionHeader.copyWith(
+                            color: secondary,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (trailing != null)
+                  trailing!
+                else ...[
+                  if (value != null && !stacked)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width * 0.36,
+                        ),
+                        child: Text(
+                          value!,
+                          textAlign: TextAlign.right,
+                          style: AppTheme.rowTitle.copyWith(color: secondary),
+                        ),
+                      ),
+                    ),
+                  if (showChevron)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 6),
+                      child: Icon(
+                        isChoice
+                            ? CupertinoIcons.chevron_up_chevron_down
+                            : CupertinoIcons.chevron_right,
+                        size: 15,
+                        color: isChoice ? secondary : tertiary,
+                      ),
+                    ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

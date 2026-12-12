@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
@@ -38,7 +37,7 @@ class IosPillButton extends StatelessWidget {
     final Color border;
     if (selected) {
       bg = scheme.primary;
-      fg = CupertinoColors.white;
+      fg = scheme.onPrimary;
       border = Colors.transparent;
     } else {
       bg = Colors.transparent;
@@ -48,32 +47,36 @@ class IosPillButton extends StatelessWidget {
       border = isDark ? AppTheme.darkSeparator : AppTheme.separator;
     }
 
-    return InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(99),
-      child: Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 13),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: border, width: AppTheme.hairline),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              IconTheme(
-                data: IconThemeData(
-                  size: 15,
-                  color: iconColor ?? fg,
+    return Semantics(
+      button: true,
+      enabled: !disabled,
+      selected: selected,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(99),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: border, width: AppTheme.hairline),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                IconTheme(
+                  data: IconThemeData(size: 15, color: iconColor ?? fg),
+                  child: icon!,
                 ),
-                child: icon!,
+                const SizedBox(width: 5),
+              ],
+              Flexible(
+                child: Text(label, style: AppTheme.subhead.copyWith(color: fg)),
               ),
-              const SizedBox(width: 5),
             ],
-            Text(label, style: AppTheme.subhead.copyWith(color: fg)),
-          ],
+          ),
         ),
       ),
     );

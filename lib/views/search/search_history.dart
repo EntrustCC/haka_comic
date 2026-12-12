@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
+import 'package:haka_comic/widgets/ios/confirm_action.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/providers/search_provider.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/search/item.dart';
@@ -16,24 +17,10 @@ class SearchHistory extends StatefulWidget {
 
 class _SearchHistoryState extends State<SearchHistory> {
   void clear() async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('清除'),
-          content: const Text('确定要清除所有搜索历史吗？'),
-          actions: [
-            TextButton(
-              onPressed: () => context.pop(false),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => context.pop(true),
-              child: const Text('确定'),
-            ),
-          ],
-        );
-      },
+    final result = await confirmAction(
+      context,
+      title: '清除所有搜索历史？',
+      action: '清除',
     );
     if (result == true) {
       if (mounted) {
@@ -47,43 +34,37 @@ class _SearchHistoryState extends State<SearchHistory> {
     final List<String> history = context.watch<SearchProvider>().history;
     return history.isEmpty
         ? const SizedBox.shrink()
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 2,
-            children: [
-              Row(
-                spacing: 5,
-                children: [
-                  Text(
-                    '搜索历史',
-                    style: context.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: clear,
-                    icon: const Icon(Icons.clear_all),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 5,
-                runSpacing: 5,
-                children: history
-                    .map(
-                      (e) => Item(
-                        title: e,
-                        onTap: () {
-                          context.read<SearchProvider>().add(e);
-                          widget.onSearch(e);
-                        },
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          '搜索历史',
+                          style: AppTheme.title.copyWith(
+                            color: context.colorScheme.onSurface,
+                          ),
+                        ),
                       ),
-                    )
-                    .toList(),
-              ),
-            ],
+                    ),
+                    TextButton(onPressed: clear, child: const Text('清除')),
+                  ],
+                ),
+                Wrap(
+                  spacing: 8,
+                  children: history
+                      .map(
+                        (e) => Item(title: e, onTap: () => widget.onSearch(e)),
+                      )
+                      .toList(),
+                ),
+              ],
+            ),
           );
   }
 }

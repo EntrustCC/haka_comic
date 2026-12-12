@@ -1,4 +1,5 @@
 import 'dart:io' show File, Directory;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
@@ -9,7 +10,11 @@ import 'package:haka_comic/database/read_record_helper.dart';
 import 'package:haka_comic/rust/api/compress.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/widgets/button.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoActivityIndicator, CupertinoIcons;
+import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
+import 'package:haka_comic/widgets/ios/confirm_action.dart';
 import 'package:haka_comic/widgets/toast.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:webdav_client/webdav_client.dart' hide File;
@@ -45,6 +50,7 @@ class _WebDAVState extends State<WebDAV> {
   }
 
   void connectWebDAV() async {
+    if (_loading) return;
     const baseDir = '/HaKa Comic';
     final url = _urlController.text.trim();
     final username = _usernameController.text.trim();
@@ -55,6 +61,14 @@ class _WebDAVState extends State<WebDAV> {
       return;
     }
 
+    if (_actionType == ActionType.download) {
+      final confirmed = await confirmAction(
+        context,
+        title: '用云端备份覆盖本地阅读记录和收藏夹？',
+        action: '恢复备份',
+      );
+      if (!mounted || confirmed != true) return;
+    }
     final client = newClient(
       url,
       user: username,
@@ -128,17 +142,15 @@ class _WebDAVState extends State<WebDAV> {
           LocalFavoritesHelper().restore(localFavoritesDB),
         ]);
 
-        Toast.show(message: '下载成功');
+        Toast.show(message: '备份已恢复');
       }
 
-      save();
+      if (mounted) save();
     } catch (e) {
       Log.e('WebDAV error', error: e);
       showSnackBar('发生错误: ${e.toString()}');
     } finally {
-      setState(() {
-        _loading = false;
-      });
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -148,81 +160,98 @@ class _WebDAVState extends State<WebDAV> {
     appConf.webdavPassword = _passwordController.text.trim();
   }
 
+  Widget _field(
+    String label,
+    TextEditingController controller, {
+    bool password = false,
+    bool url = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
+      child: TextFormField(
+        controller: controller,
+        enabled: !_loading,
+        autocorrect: false,
+        enableSuggestions: false,
+        keyboardType: url ? TextInputType.url : TextInputType.text,
+        textInputAction: password ? TextInputAction.done : TextInputAction.next,
+        obscureText: password && _obscurePassword,
+        onChanged: (_) => save(),
+        decoration: InputDecoration(
+          border: InputBorder.none,
+          labelText: label,
+          hintText: url ? 'https://example.com/webdav' : null,
+          suffixIcon: !password
+              ? null
+              : IconButton(
+                  tooltip: _obscurePassword ? '显示密码' : '隐藏密码',
+                  icon: Icon(
+                    _obscurePassword
+                        ? CupertinoIcons.eye
+                        : CupertinoIcons.eye_slash,
+                    size: 21,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
+                ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final upload = _actionType == ActionType.upload;
     return Scaffold(
-      appBar: AppBar(title: const Text('WebDAV')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: ListView(
-            padding: const EdgeInsets.all(12),
-            children: [
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: 'URL',
-                  hintText: '例如：https://example.com/webdav',
-                  border: OutlineInputBorder(),
-                ),
-                controller: _urlController,
-                onChanged: (_) => save(),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: '用户名',
-                  border: OutlineInputBorder(),
-                ),
-                controller: _usernameController,
-                onChanged: (_) => save(),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                decoration: InputDecoration(
-                  labelText: '密码',
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword
-                          ? Icons.visibility_off
-                          : Icons.visibility,
-                    ),
-                    onPressed: () {
-                      setState(() => _obscurePassword = !_obscurePassword);
-                    },
-                  ),
-                ),
-                controller: _passwordController,
-                obscureText: _obscurePassword,
-                onChanged: (_) => save(),
-              ),
-              const SizedBox(height: 12),
-              RadioGroup(
-                groupValue: _actionType,
-                onChanged: (value) {
-                  setState(() {
-                    _actionType = value!;
-                  });
-                },
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
+      appBar: AppBar(title: const Text('WebDAV 备份')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                IosGroupedSection(
+                  header: '服务器',
+                  hasLeading: false,
                   children: [
-                    Text('操作'),
-                    Radio(value: ActionType.upload),
-                    Text('上传'),
-                    SizedBox(width: 12),
-                    Radio(value: ActionType.download),
-                    Text('下载'),
+                    _field('服务器地址', _urlController, url: true),
+                    _field('用户名', _usernameController),
+                    _field('密码', _passwordController, password: true),
                   ],
                 ),
-              ),
-              const SizedBox(height: 12),
-              Button.filled(
-                onPressed: connectWebDAV,
-                isLoading: _loading,
-                child: const Text('继续'),
-              ),
-            ],
+                const SizedBox(height: 26),
+                IosGroupedSection(
+                  footer: upload
+                      ? '将浏览历史、阅读进度、本地收藏夹和图片尺寸信息备份到服务器。'
+                      : '恢复备份会替换本地浏览历史、阅读进度、本地收藏夹和图片尺寸信息。',
+                  children: [
+                    AbsorbPointer(
+                      absorbing: _loading,
+                      child: MenuListTile<ActionType>.withValue(
+                        title: '操作',
+                        icon: CupertinoIcons.cloud,
+                        current: _actionType,
+                        options: const {
+                          ActionType.upload: '上传备份',
+                          ActionType.download: '恢复备份',
+                        },
+                        onSelected: (value) =>
+                            setState(() => _actionType = value),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: _loading ? null : connectWebDAV,
+                  child: _loading
+                      ? const CupertinoActivityIndicator()
+                      : Text(upload ? '上传备份' : '恢复备份'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

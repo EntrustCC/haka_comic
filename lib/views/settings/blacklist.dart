@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:haka_comic/views/settings/widgets/category_selection_grid.dart';
 
 /// 哔咔所有分类
 const List<String> categories = [
@@ -55,31 +54,10 @@ class _BlacklistState extends State<Blacklist> {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final crossAxisCount = (constraints.maxWidth / 180).floor().clamp(2, 6);
-
-        return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          itemCount: categories.length,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            mainAxisExtent: 72,
-          ),
-          itemBuilder: (context, index) {
-            final item = categories[index];
-            final selected = selectedCategories.contains(item);
-
-            return _CategoryTile(
-              title: item,
-              selected: selected,
-              onTap: () => _toggleCategory(item, !selected),
-            );
-          },
-        );
-      },
+    return CategorySelectionGrid(
+      categories: categories,
+      selected: selectedCategories,
+      onChanged: _toggleCategory,
     );
   }
 
@@ -92,78 +70,5 @@ class _BlacklistState extends State<Blacklist> {
       }
       AppConf().blacklist = List.from(selectedCategories);
     });
-  }
-}
-
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({
-    required this.title,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String title;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final isDark = context.brightness == Brightness.dark;
-    final textStyle = AppTheme.rowTitle.copyWith(
-      color: selected
-          ? colorScheme.primary
-          : (isDark ? AppTheme.darkLabel : AppTheme.label),
-      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-    );
-
-    // 用 InkWell 而非 GestureDetector：保留 Material 的点击语义与无障碍支持，
-    // 但主题里已设 NoSplash.splashFactory + 透明 highlightColor，
-    // 所以视觉上仍是 iOS 的「无波纹、无高亮」反馈。
-    // 外层套 Material：InkWell 需要 Material 祖先来绘制 ink，而该 tile 可能被
-    // 独立挂载（如测试中不包 Scaffold），不能依赖外部提供。
-    return Material(
-      color: isDark ? AppTheme.darkFill : AppTheme.fill,
-      borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-            border: Border.all(
-              color: selected ? colorScheme.primary : Colors.transparent,
-              width: AppTheme.hairline * 3,
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: textStyle,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Icon(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                color: selected
-                    ? colorScheme.primary
-                    : (isDark
-                          ? AppTheme.darkTertiaryLabel
-                          : AppTheme.tertiaryLabel),
-                size: 22,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }

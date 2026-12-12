@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:haka_comic/network/proxy_config.dart';
@@ -55,10 +56,10 @@ class _ProxySettingsState extends State<ProxySettings> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('代理设置')),
+      appBar: AppBar(title: const Text('SOCKS5 代理')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             Block(
               title: '网络代理',
@@ -103,10 +104,13 @@ class _ProxySettingsState extends State<ProxySettings> {
             const SizedBox(height: 12),
             Block(
               children: [
-                SwitchListTile(
+                SwitchListTile.adaptive(
                   value: _enabled,
                   onChanged: _canEnable ? _setEnabled : null,
-                  secondary: const Icon(Icons.hub_outlined),
+                  secondary: Icon(
+                    CupertinoIcons.wifi,
+                    color: context.colorScheme.primary,
+                  ),
                   title: const Text('启用 SOCKS5 代理'),
                   subtitle: Text(_canEnable ? '关闭后所有请求直连' : '填写主机和端口后可启用'),
                 ),
@@ -203,7 +207,7 @@ class _ProxyTextField extends StatelessWidget {
         decoration: InputDecoration(
           labelText: labelText,
           hintText: hintText,
-          border: const OutlineInputBorder(),
+          border: InputBorder.none,
           isDense: true,
         ),
       ),

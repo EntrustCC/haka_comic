@@ -1,92 +1,219 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoActivityIndicator, CupertinoIcons, CupertinoTextField;
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/widgets/button.dart';
 
 class CommentInput extends StatefulWidget {
-  const CommentInput({super.key, required this.id, required this.handler});
+  const CommentInput({
+    super.key,
+    required this.placeholder,
+    required this.availableHeight,
+    required this.send,
+    required this.reply,
+    required this.onSent,
+    this.autofocus = false,
+  });
 
-  final String id;
-
-  final RequestHandlerWithParams<void, SendCommentPayload> handler;
+  final String placeholder;
+  final double availableHeight;
+  final Future<void> Function(String content) send;
+  final Future<void> Function(SendCommentPayload payload) reply;
+  final ValueChanged<Comment?> onSent;
+  final bool autofocus;
 
   @override
-  State<CommentInput> createState() => _CommentInputState();
+  State<CommentInput> createState() => CommentInputState();
 }
 
-class _CommentInputState extends State<CommentInput> with RequestMixin {
-  late final _handler = widget.handler;
-  final _commentController = TextEditingController();
+class CommentInputState extends State<CommentInput> {
+  final _controller = TextEditingController();
+  final _focus = FocusNode();
+  // Each thread keeps its own draft until this page closes.
+  final _drafts = <String?, TextEditingValue>{};
+  Comment? _target;
+  bool _sending = false;
+  bool _failed = false;
 
-  @override
-  List<RequestHandler> registerHandler() => [_handler];
+  void replyTo(Comment? target) {
+    if (_sending) return;
+    if (_target?.uid != target?.uid) {
+      final key = _target?.uid;
+      if (_controller.text.isNotEmpty) {
+        _drafts[key] = _controller.value;
+      } else {
+        _drafts.remove(key);
+      }
+      _controller.value = _drafts.remove(target?.uid) ?? TextEditingValue.empty;
+      setState(() {
+        _target = target;
+        _failed = false;
+      });
+    }
+    _focus.requestFocus();
+  }
+
+  Future<void> _submit() async {
+    final text = _controller.text.trim();
+    if (_sending || text.isEmpty) return;
+    final target = _target;
+    setState(() {
+      _sending = true;
+      _failed = false;
+    });
+    try {
+      if (target != null) {
+        await widget.reply(SendCommentPayload(id: target.id, content: text));
+      } else {
+        await widget.send(text);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _failed = true;
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    _focus.unfocus();
+    _controller.value = _drafts.remove(null) ?? TextEditingValue.empty;
+    setState(() {
+      _sending = false;
+      _target = null;
+    });
+    widget.onSent(target);
+  }
 
   @override
   void dispose() {
-    _commentController.dispose();
+    _controller.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final content = _commentController.text;
-    final bottom = context.viewInsets.bottom;
-    final isDark = context.brightness == Brightness.dark;
-
-    return SafeArea(
+    final colors = Theme.of(context).colorScheme;
+    final compact = widget.availableHeight < 190;
+    final short = widget.availableHeight < 320;
+    final target = _target;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(
+          top: BorderSide(
+            color: colors.outlineVariant,
+            width: AppTheme.hairline,
+          ),
+        ),
+      ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(15, 15, 15, 5 + bottom),
+        padding: EdgeInsets.fromLTRB(14, compact ? 0 : 6, 8, compact ? 0 : 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          spacing: 5,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TextField(
-              minLines: 3,
-              maxLines: 10,
-              keyboardType: TextInputType.multiline,
-              autofocus: true,
-              style: AppTheme.body.copyWith(
-                color: isDark ? AppTheme.darkLabel : AppTheme.label,
+            if (target != null && !compact)
+              Row(
+                children: [
+                  const Icon(CupertinoIcons.reply, size: 17),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '回复 ${target.user.name} · ${target.content}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.subhead.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: '取消回复',
+                    onPressed: _sending ? null : () => replyTo(null),
+                    icon: const Icon(
+                      CupertinoIcons.xmark_circle_fill,
+                      size: 19,
+                    ),
+                  ),
+                ],
               ),
-              decoration: InputDecoration(
-                hintText: '评论',
-                hintStyle: AppTheme.body.copyWith(
-                  color: isDark
-                      ? AppTheme.darkTertiaryLabel
-                      : AppTheme.tertiaryLabel,
+            if (_failed && !compact)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  '发送失败，请重试',
+                  style: AppTheme.subhead.copyWith(color: colors.error),
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
-                  borderSide: BorderSide.none,
-                ),
-                filled: true,
-                fillColor: isDark ? AppTheme.darkFill : AppTheme.fill,
-                contentPadding: const EdgeInsets.all(12),
               ),
-              controller: _commentController,
-              onChanged: (_) => setState(() {}),
-            ),
             Row(
-              spacing: 5,
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Spacer(),
-                TextButton(
-                  onPressed: () => context.pop(),
-                  child: const Text('取消'),
+                if (compact && target != null)
+                  IconButton(
+                    tooltip: '取消回复',
+                    onPressed: _sending ? null : () => replyTo(null),
+                    icon: const Icon(
+                      CupertinoIcons.xmark_circle_fill,
+                      size: 20,
+                    ),
+                  ),
+                Expanded(
+                  child: CupertinoTextField(
+                    controller: _controller,
+                    focusNode: _focus,
+                    autofocus: widget.autofocus,
+                    readOnly: _sending,
+                    minLines: 1,
+                    maxLines: compact
+                        ? 1
+                        : short
+                        ? 2
+                        : 4,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    padding: EdgeInsets.symmetric(
+                      vertical: compact ? 4 : 11,
+                      horizontal: 15,
+                    ),
+                    placeholder: target == null
+                        ? widget.placeholder
+                        : compact
+                        ? '回复 ${target.user.name}…'
+                        : '写回复…',
+                    placeholderStyle: AppTheme.rowTitle.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                    style: AppTheme.rowTitle.copyWith(color: colors.onSurface),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(21),
+                    ),
+                  ),
                 ),
-                Button.text(
-                  isLoading: _handler.state.loading,
-                  onPressed: content.isEmpty
-                      ? null
-                      : () {
-                          _handler.run(
-                            SendCommentPayload(id: widget.id, content: content),
-                          );
-                        },
-                  child: const Text('发送'),
+                const SizedBox(width: 4),
+                ValueListenableBuilder(
+                  valueListenable: _controller,
+                  builder: (_, value, child) => IconButton(
+                    tooltip: _failed ? '重试发送' : '发送',
+                    onPressed: _sending || value.text.trim().isEmpty
+                        ? null
+                        : _submit,
+                    color: _failed ? colors.error : colors.primary,
+                    icon: _sending
+                        ? const CupertinoActivityIndicator()
+                        : _failed
+                        ? const Icon(
+                            CupertinoIcons.arrow_clockwise_circle_fill,
+                            size: 32,
+                          )
+                        : const Icon(
+                            CupertinoIcons.arrow_up_circle_fill,
+                            size: 32,
+                          ),
+                  ),
                 ),
               ],
             ),

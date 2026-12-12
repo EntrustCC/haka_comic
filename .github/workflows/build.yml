@@ -1,16 +1,13 @@
-name: Cross-Platform Build
+name: Legacy Cross-Platform Build (manual)
 
+# 日常推送仅运行 ios.yml。其他平台仅保留手动构建入口。
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - alt_store.json
   workflow_dispatch:
     inputs:
       branch:
         description: "要构建的分支"
         required: true
-        default: "dev"
+        default: "main"
         type: choice
         options:
           - dev
@@ -114,7 +111,6 @@ jobs:
           } > android/key.properties
           printf '%s' "$ANDROID_KEYSTORE" | base64 -d > android/app/upload-keystore.jks
 
-      # The Dart prebuild script runs cnativeapi's build hook on the Ubuntu host.
       - name: Install Linux host dependencies for cnativeapi
         run: |
           sudo apt-get update
@@ -149,9 +145,7 @@ jobs:
           done
 
       - name: Prepare Flutter project
-        run: |
-          flutter pub get --enforce-lockfile
-          dart script/prebuild_inject_version.dart
+        run: flutter pub get --enforce-lockfile
 
       - name: Build APKs
         env:
@@ -196,9 +190,7 @@ jobs:
       - run: xcodebuild -version
 
       - name: Prepare Flutter project
-        run: |
-          flutter pub get --enforce-lockfile
-          dart script/prebuild_inject_version.dart
+        run: flutter pub get --enforce-lockfile
 
       - name: Cache CocoaPods
         uses: actions/cache@v6
@@ -258,10 +250,7 @@ jobs:
 
       - name: Prepare Flutter project
         shell: pwsh
-        run: |
-          flutter pub get --enforce-lockfile
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          dart script/prebuild_inject_version.dart
+        run: flutter pub get --enforce-lockfile
 
       - name: Cache Windows Rust build
         uses: actions/cache@v6
@@ -385,9 +374,7 @@ jobs:
           pub-cache: true
 
       - name: Prepare Flutter project
-        run: |
-          flutter pub get --enforce-lockfile
-          dart script/prebuild_inject_version.dart
+        run: flutter pub get --enforce-lockfile
 
       - name: Cache CocoaPods
         uses: actions/cache@v6
@@ -510,7 +497,6 @@ jobs:
       - name: Prepare Flutter project
         run: |
           flutter pub get --enforce-lockfile
-          dart script/prebuild_inject_version.dart
           dart script/prebuild_inject_font.dart
 
       - name: Build Linux Release

@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,7 +43,9 @@ class _HorizontalListState extends State<HorizontalList> with ComicListMixin {
   void _handleTap() {
     final appConf = AppConf();
 
-    if (!appConf.enableGesture) {
+    if (context.reader.showToolbar ||
+        context.reader.isPageTurning ||
+        !appConf.enableGesture) {
       context.reader.openOrCloseToolbar();
       return;
     }

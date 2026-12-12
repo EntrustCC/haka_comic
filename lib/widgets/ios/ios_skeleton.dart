@@ -29,7 +29,17 @@ class _IosSkeletonState extends State<IosSkeleton>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -90,9 +100,17 @@ class IosComicRowSkeleton extends StatelessWidget {
                 const SizedBox(height: 10),
                 const Row(
                   children: [
-                    IosSkeleton(width: 38, height: 17, borderRadius: BorderRadius.all(Radius.circular(4))),
+                    IosSkeleton(
+                      width: 38,
+                      height: 17,
+                      borderRadius: BorderRadius.all(Radius.circular(4)),
+                    ),
                     SizedBox(width: 5),
-                    IosSkeleton(width: 32, height: 17, borderRadius: BorderRadius.all(Radius.circular(4))),
+                    IosSkeleton(
+                      width: 32,
+                      height: 17,
+                      borderRadius: BorderRadius.all(Radius.circular(4)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),

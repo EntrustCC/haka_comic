@@ -1,12 +1,9 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:haka_comic/config/setup_config.dart';
 import 'package:haka_comic/network/cache.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/network/utils.dart';
 import 'package:haka_comic/network/client.dart';
-import 'package:version/version.dart';
-import 'package:yaml/yaml.dart';
 
 /// 登录
 Future<LoginResponse> login(LoginPayload payload) async {
@@ -63,6 +60,7 @@ Future<List<Chapter>> fetchChapters(String id) async {
   );
   final eps = data.data.eps;
   chapters.addAll(eps.docs);
+  if (eps.pages <= 1) return chapters;
   // 并发请求快一些
   final results = await Future.wait(
     List.generate(
@@ -505,21 +503,4 @@ Future<List<ChapterImage>> fetchChapterImagesIsolate(
   }
 
   return images;
-}
-
-///用于检查是否有新的release发布
-Future<bool> checkIsUpdated() async {
-  final response = await Dio().get(
-    'https://cdn.jsdelivr.net/gh/raoxwup/haka_comic@main/pubspec.yaml',
-  );
-  if (response.statusCode != 200) {
-    return false;
-  }
-  final data = loadYaml(response.data);
-  if (data['version'] != null) {
-    final version = Version.parse(data['version']);
-    final currentVersion = Version.parse(SetupConf.appVersion);
-    return currentVersion.compareTo(version) < 0;
-  }
-  return false;
 }

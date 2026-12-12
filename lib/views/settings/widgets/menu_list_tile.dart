@@ -1,19 +1,25 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoActionSheet,
+        CupertinoActionSheetAction,
+        CupertinoIcons,
+        showCupertinoModalPopup;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
 
-/// 设置项行。保留原有的两个命名构造（withValue / withAction），
-/// 内部改用 iOS 风格的 [IosListTile] 渲染。
+/// The stored value and the localized title are independent.
 class MenuListTile<T> extends StatelessWidget {
   const MenuListTile.withValue({
     super.key,
-    this.icon,
+    required this.icon,
     required this.title,
-    required this.value,
-    required this.items,
-    this.onSelected,
-    this.subtitle,
-  }) : onTap = null;
+    required T this.current,
+    required Map<T, String> this.options,
+    required ValueChanged<T> this.onSelected,
+    this.optionIcon,
+  }) : onTap = null,
+       value = null,
+       subtitle = null;
 
   const MenuListTile.withAction({
     super.key,
@@ -22,68 +28,72 @@ class MenuListTile<T> extends StatelessWidget {
     required this.onTap,
     this.value,
     this.subtitle,
-  }) : items = null,
-       onSelected = null;
+  }) : current = null,
+       options = null,
+       onSelected = null,
+       optionIcon = null;
 
   final String title;
   final String? value;
   final IconData? icon;
-  final List<PopupMenuEntry<T>>? items;
+  final T? current;
+  final Map<T, String>? options;
   final ValueChanged<T>? onSelected;
+  final Widget Function(T)? optionIcon;
   final VoidCallback? onTap;
-  final Widget? subtitle;
+  final Text? subtitle;
 
   @override
   Widget build(BuildContext context) {
+    final options = this.options;
     return IosListTile(
       title: title,
       leading: icon,
-      value: value,
-      subtitle: _subtitleText(context),
-      onTap: onTap ?? () => _showMenu(context),
+      value: options == null ? value : options[current],
+      subtitle: subtitle?.data ?? subtitle?.textSpan?.toPlainText(),
+      showChevron: onTap != null || options != null,
+      isChoice: options != null,
+      onTap: options == null ? onTap : () => _choose(context, options),
     );
   }
 
-  /// 原接口的 subtitle 是 Widget，iOS 行只需要纯文本。
-  /// 这里尽力取文本，取不到就退化成 null，避免破坏现有调用。
-  String? _subtitleText(BuildContext context) {
-    final s = subtitle;
-    if (s == null) return null;
-    if (s is Text) {
-      final data = s.data;
-      if (data != null) return data;
-      final span = s.textSpan;
-      if (span is TextSpan) return span.toPlainText();
-    }
-    return null;
-  }
-
-  void _showMenu(BuildContext context) async {
-    final RenderBox button = context.findRenderObject() as RenderBox;
-    final RenderBox overlay =
-        Overlay.of(context).context.findRenderObject() as RenderBox;
-    final RelativeRect position = RelativeRect.fromRect(
-      Rect.fromPoints(
-        button.localToGlobal(Offset.zero, ancestor: overlay),
-        button.localToGlobal(
-          button.size.bottomRight(Offset.zero),
-          ancestor: overlay,
+  Future<void> _choose(BuildContext context, Map<T, String> options) async {
+    final selected = await showCupertinoModalPopup<T>(
+      context: context,
+      builder: (sheet) => CupertinoActionSheet(
+        title: Text(title),
+        actions: [
+          for (final entry in options.entries)
+            CupertinoActionSheetAction(
+              isDefaultAction: entry.key == current,
+              onPressed: () => Navigator.pop(sheet, entry.key),
+              child: Semantics(
+                selected: entry.key == current,
+                child: Row(
+                  children: [
+                    if (optionIcon != null) ...[
+                      optionIcon!(entry.key),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Text(entry.value, textAlign: TextAlign.start),
+                    ),
+                    const SizedBox(width: 8),
+                    if (entry.key == current)
+                      const Icon(CupertinoIcons.check_mark, size: 20),
+                  ],
+                ),
+              ),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(sheet),
+          child: const Text('取消'),
         ),
       ),
-      Offset.zero & overlay.size,
     );
-
-    final value = await showMenu(
-      context: context,
-      position: position,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.sectionRadius + 2),
-      ),
-      items: items!,
-    );
-
-    if (value != null) {
-      onSelected?.call(value);
+    if (context.mounted && selected != null && selected != current) {
+      onSelected!(selected);
     }
   }
 }

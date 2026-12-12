@@ -18,10 +18,10 @@ class _ApiSettingsState extends State<ApiSettings> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('API切换')),
+      appBar: AppBar(title: const Text('API 服务器')),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             Block(
               title: '服务器',

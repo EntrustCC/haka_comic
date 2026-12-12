@@ -1,9 +1,22 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPage;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/utils/ui.dart';
 
 const _sideSheetTransitionDuration = Duration(milliseconds: 300);
 const _sideSheetDismissGuardDuration = Duration(milliseconds: 350);
+
+Page<dynamic> buildDiscussionRoutePage(
+  BuildContext context,
+  GoRouterState state,
+  Widget child,
+) {
+  // A phone keeps its interactive back gesture and the same navigator on rotation.
+  if (MediaQuery.sizeOf(context).shortestSide <= 600) {
+    return CupertinoPage<void>(key: state.pageKey, child: child);
+  }
+  return buildSideSheetRoutePage(context, state, child);
+}
 
 Page<dynamic> buildSideSheetRoutePage(
   BuildContext context,
@@ -74,9 +87,8 @@ class _SideSheetTransitionState extends State<_SideSheetTransition> {
               end: Colors.black54,
             ).animate(curvedAnimation),
             dismissible: !_closing,
-            semanticsLabel: MaterialLocalizations.of(
-              context,
-            ).modalBarrierDismissLabel,
+            semanticsLabel: MaterialLocalizations.of(context)
+                .modalBarrierDismissLabel,
             onDismiss: _close,
           ),
         ),

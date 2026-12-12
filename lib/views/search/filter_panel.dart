@@ -1,19 +1,52 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/settings/blacklist.dart' as blacklist;
-import 'package:go_router/go_router.dart';
 
 final allCategories = blacklist.categories;
 
-typedef FilterCallback =
-    void Function({
-      required ComicSortType type,
-      required Set<String> categories,
-    });
+typedef ComicFilterCallback = void Function({
+  required ComicSortType type,
+  required Set<String> categories,
+});
+
+Future<void> showComicFilter(
+  BuildContext context, {
+  required ComicSortType sort,
+  required Set<String> categories,
+  required ComicFilterCallback onFilter,
+}) {
+  final panel = FilterPanel(
+    sortType: sort,
+    categories: categories,
+    onFilter: onFilter,
+  );
+  if (MediaQuery.sizeOf(context).width > 600) {
+    return showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540, maxHeight: 640),
+          child: panel,
+        ),
+      ),
+    );
+  }
+  return showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (_) => FractionallySizedBox(heightFactor: 0.9, child: panel),
+  );
+}
 
 class FilterPanel extends StatefulWidget {
   const FilterPanel({
@@ -25,7 +58,7 @@ class FilterPanel extends StatefulWidget {
 
   final ComicSortType sortType;
   final Set<String> categories;
-  final FilterCallback onFilter;
+  final ComicFilterCallback onFilter;
 
   @override
   State<FilterPanel> createState() => _FilterPanelState();
@@ -70,108 +103,132 @@ class _FilterPanelState extends State<FilterPanel> {
 
   void _apply() {
     widget.onFilter(type: _sortType, categories: Set.of(_selectedCategories));
-    context.pop();
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final height = context.height;
-    final isDark = context.brightness == Brightness.dark;
-
-    return AlertDialog(
-      insetPadding: const EdgeInsets.all(20),
-      backgroundColor: isDark ? AppTheme.darkCardBackground : AppTheme.cardBackground,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppTheme.sectionRadius + 4),
-      ),
-      title: const Text('筛选', style: AppTheme.title),
-      contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-      content: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 520, maxHeight: height * 0.66),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _FilterSummary(
-                sortTitle: _sortType.title,
-                selectedCount: _selectedCategories.length,
-              ),
-              const SizedBox(height: 22),
-              const _SectionHeader(icon: Icons.sort_rounded, title: '排序方式'),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+    final colors = context.colorScheme;
+    final count = _selectedCategories.length;
+    return Material(
+      color: colors.surface,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  for (final type in ComicSortType.values)
-                    _SortChip(
-                      type: type,
-                      selected: _sortType == type,
-                      onSelected: () => _setSortType(type),
+                  TextButton(
+                    onPressed: () => Navigator.maybePop(context),
+                    child: const Text('取消'),
+                  ),
+                  Flexible(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        '筛选',
+                        style: AppTheme.title.copyWith(color: colors.onSurface),
+                      ),
                     ),
+                  ),
+                  TextButton(
+                    onPressed: _hasChanges ? _apply : null,
+                    child: const Text(
+                      '应用',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 24),
-              _SectionHeader(
-                icon: Icons.category_outlined,
-                title: '限定分类',
-                trailing: TextButton.icon(
-                  onPressed: _selectedCategories.isEmpty
-                      ? null
-                      : _clearCategories,
-                  icon: const Icon(Icons.clear_all_rounded, size: 18),
-                  label: const Text('清空'),
+            ),
+            const Divider(),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        '排序方式',
+                        style: AppTheme.title.copyWith(color: colors.onSurface),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final type in ComicSortType.values)
+                          _Choice(
+                            label: type.title,
+                            selected: _sortType == type,
+                            onTap: () => _setSortType(type),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            liveRegion: true,
+                            child: Text(
+                              count == 0 ? '分类' : '已选 $count 个分类',
+                              style: AppTheme.title.copyWith(
+                                color: colors.onSurface,
+                              ),
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: count == 0 ? null : _clearCategories,
+                          child: const Text('清空'),
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        _Choice(
+                          label: '不限分类',
+                          selected: count == 0,
+                          onTap: _clearCategories,
+                        ),
+                        for (final name in allCategories)
+                          if (!_blockedCategories.contains(name))
+                            _Choice(
+                              label: name,
+                              selected: _selectedCategories.contains(name),
+                              onTap: () => _toggleCategory(
+                                name,
+                                !_selectedCategories.contains(name),
+                              ),
+                            ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _IosFilterChip(
-                    label: '不限分类',
-                    selected: _selectedCategories.isEmpty,
-                    onTap: _clearCategories,
-                  ),
-                  for (final category in allCategories)
-                    if (!_blockedCategories.contains(category))
-                      _IosFilterChip(
-                        label: category,
-                        selected: _selectedCategories.contains(category),
-                        onTap: () => _toggleCategory(
-                          category,
-                          !_selectedCategories.contains(category),
-                        ),
-                      ),
-                ],
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-      actionsPadding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      actions: [
-        TextButton(onPressed: () => context.pop(), child: const Text('取消')),
-        FilledButton(
-          onPressed: _hasChanges ? _apply : null,
-          child: const Text('应用'),
-        ),
-      ],
     );
   }
 }
 
-bool _sameCategories(Set<String> a, Set<String> b) {
-  return a.length == b.length && a.containsAll(b);
-}
+bool _sameCategories(Set<String> a, Set<String> b) =>
+    a.length == b.length && a.containsAll(b);
 
-/// iOS 中性胶囊选择器。
-///
-/// 未选中：`systemFill` 灰底 + 主文本色。
-/// 选中：主色底 + 白字（iOS 里唯一允许的"满色"填充，因为它表示明确的选择态）。
-class _IosFilterChip extends StatelessWidget {
-  const _IosFilterChip({
+class _Choice extends StatelessWidget {
+  const _Choice({
     required this.label,
     required this.selected,
     required this.onTap,
@@ -183,129 +240,48 @@ class _IosFilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.brightness == Brightness.dark;
-    final tint = context.colorScheme.primary;
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(99),
-          color: selected
-              ? tint
-              : (isDark ? AppTheme.darkFill : AppTheme.fill),
-        ),
-        child: Text(
-          label,
-          style: AppTheme.subhead.copyWith(
-            fontSize: 13,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-            color: selected
-                ? CupertinoColors.white
-                : (isDark ? AppTheme.darkLabel : AppTheme.label),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterSummary extends StatelessWidget {
-  const _FilterSummary({required this.sortTitle, required this.selectedCount});
-
-  final String sortTitle;
-  final int selectedCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = context.brightness == Brightness.dark;
-    final categoryText = selectedCount == 0 ? '不限分类' : '$selectedCount 个分类';
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkFill : AppTheme.fill,
-        borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.filter_alt_rounded,
-            size: 18,
-            color: context.colorScheme.primary,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              '$sortTitle · $categoryText',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTheme.subhead.copyWith(
-                color: isDark ? AppTheme.darkLabel : AppTheme.label,
-                fontWeight: FontWeight.w500,
+    final colors = context.colorScheme;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? colors.primary : colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (selected) ...[
+                    Icon(
+                      CupertinoIcons.check_mark,
+                      size: 15,
+                      color: colors.onPrimary,
+                    ),
+                    const SizedBox(width: 5),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: AppTheme.subhead.copyWith(
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: selected ? colors.onPrimary : colors.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.icon,
-    required this.title,
-    this.trailing,
-  });
-
-  final IconData icon;
-  final String title;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 17, color: context.colorScheme.primary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            title,
-            style: AppTheme.sectionHeader.copyWith(
-              color: context.brightness == Brightness.dark
-                  ? AppTheme.darkSecondaryLabel
-                  : AppTheme.secondaryLabel,
-            ),
-          ),
         ),
-        ?trailing,
-      ],
-    );
-  }
-}
-
-class _SortChip extends StatelessWidget {
-  const _SortChip({
-    required this.type,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final ComicSortType type;
-  final bool selected;
-  final VoidCallback onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return _IosFilterChip(
-      label: type.title,
-      selected: selected,
-      onTap: onSelected,
+      ),
     );
   }
 }

@@ -12,7 +12,7 @@ class BlockSettings extends StatelessWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('屏蔽'),
+          title: const Text('内容屏蔽'),
           bottom: const TabBar(
             tabAlignment: TabAlignment.start,
             isScrollable: true,

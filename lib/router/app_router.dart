@@ -1,8 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/config/setup_config.dart';
-import 'package:haka_comic/network/models.dart'
-    show Comment, Chapter, ComicSortType;
+import 'package:haka_comic/network/models.dart' show Chapter, ComicSortType;
 import 'package:haka_comic/router/build_side_sheet_route.dart';
 import 'package:haka_comic/router/route_observer.dart';
 import 'package:haka_comic/views/about/about.dart';
@@ -89,16 +88,25 @@ final GoRouter appRouter = GoRouter(
       builder: (_, state) => ComicDetails(id: state.pathParameters['id']!),
     ),
     ShellRoute(
-      pageBuilder: (c, s, child) => buildSideSheetRoutePage(c, s, child),
+      pageBuilder: (c, s, child) => buildDiscussionRoutePage(c, s, child),
       routes: [
         GoRoute(
+          path: '/comment_thread',
+          builder: (_, state) => SubCommentsPage.fromExtra(state.extra),
+        ),
+        GoRoute(
           path: '/comments/:id',
-          builder: (_, state) => CommentsPage(id: state.pathParameters['id']!),
+          builder: (_, state) => CommentsPage(
+            id: state.pathParameters['id']!,
+            autofocus: state.uri.queryParameters['write'] == '1',
+            onFirstPage: state.extra is PreviewChanged
+                ? state.extra as PreviewChanged
+                : null,
+          ),
           routes: [
             GoRoute(
               path: 'sub_comments',
-              builder: (_, state) =>
-                  SubCommentsPage(comment: state.extra as Comment),
+              builder: (_, state) => SubCommentsPage.fromExtra(state.extra),
             ),
           ],
         ),
@@ -139,7 +147,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/history', builder: (_, _) => const History()),
     GoRoute(path: '/downloads', builder: (_, _) => const Downloads()),
     ShellRoute(
-      pageBuilder: (c, s, child) => buildSideSheetRoutePage(c, s, child),
+      pageBuilder: (c, s, child) => buildDiscussionRoutePage(c, s, child),
       routes: [
         GoRoute(
           path: '/personal_comments',
@@ -147,8 +155,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: 'sub_comments',
-              builder: (_, state) =>
-                  SubCommentsPage(comment: state.extra as Comment),
+              builder: (_, state) => SubCommentsPage.fromExtra(state.extra),
             ),
           ],
         ),

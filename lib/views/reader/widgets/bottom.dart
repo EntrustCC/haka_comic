@@ -1,18 +1,15 @@
-import 'package:flutter/foundation.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
 import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/ui.dart';
+import 'package:haka_comic/views/reader/providers/reader_provider.dart';
+import 'package:haka_comic/views/reader/widgets/reader_sheets.dart';
 import 'package:haka_comic/widgets/deferred_blur.dart';
 import 'package:provider/provider.dart';
 
-const kBottomBarHeight = 105.0;
-const kBottomBarBottom = 15.0;
-
 enum _SliderVisibility { hidden, visible }
 
-/// 底部工具栏
+/// 仅在工具栏展开后挂载滑块，避免离屏提示和无障碍焦点。
 class ReaderBottom extends StatefulWidget {
   const ReaderBottom({super.key});
 
@@ -22,40 +19,82 @@ class ReaderBottom extends StatefulWidget {
 
 class _ReaderBottomState extends State<ReaderBottom>
     with TickerProviderStateMixin {
+  final _preview = ValueNotifier<int?>(null);
+
+  late final ReaderProvider _reader;
+  @override
+  void initState() {
+    super.initState();
+    _reader = context.reader;
+  }
+
+  @override
+  void dispose() {
+    _reader.stopPageTurn(notify: false);
+    _preview.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final inset = context.bottom;
-    final isM1 = UiMode.m1(context);
-    final showToolbar = context.selector((p) => p.showToolbar);
-    final shownBottom = isM1 ? 0.0 : kBottomBarBottom;
-    final hiddenBottom = -(inset + kBottomBarHeight + shownBottom);
+    final visible = context.selector((p) => p.showToolbar && p.pageCount > 0);
+    final auto = context.selector((p) => p.isPageTurning);
+    if ((!visible || auto) && _preview.value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _preview.value = null;
+      });
+    }
+    final wide = context.width > 600;
+    final compact = context.height < 460;
+    final bottomInset = context.bottom;
+    final font = MediaQuery.textScalerOf(context).scale(13);
+    final height = (compact ? 108.0 : 148.0) + (font - 13).clamp(0.0, 18.0) * 2;
+    final shown = wide ? bottomInset + 8 : 0.0;
+    final total = height + (wide ? 0 : bottomInset);
+    final colors = context.colorScheme;
     final bar = DeferredBlur(
-      active: showToolbar,
-      borderRadius: isM1 ? BorderRadius.zero : BorderRadius.circular(28),
+      active: visible,
+      borderRadius: wide ? BorderRadius.circular(26) : BorderRadius.zero,
       child: Container(
-        width: isM1 ? null : 550,
-        padding: isM1
-            ? EdgeInsets.fromLTRB(12, 8, 12, inset)
-            : const EdgeInsets.symmetric(horizontal: 35, vertical: 8),
-        child: _buildContent(context),
+        padding: EdgeInsets.fromLTRB(12, 4, 12, wide ? 4 : bottomInset + 4),
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: colors.outlineVariant,
+              width: AppTheme.hairline,
+            ),
+          ),
+        ),
+        child: auto ? _autoControls(context) : _controls(context, compact),
       ),
     );
     return TweenAnimationBuilder<double>(
-      tween: Tween(end: showToolbar ? shownBottom : hiddenBottom),
-      duration: const Duration(milliseconds: 250),
-      child: isM1 ? bar : RepaintBoundary(child: Center(child: bar)),
+      tween: Tween(end: visible ? shown : -total),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 230),
+      curve: Curves.easeOutCubic,
+      child: wide
+          ? Center(
+              child: SizedBox(width: 540, height: total, child: bar),
+            )
+          : bar,
       builder: (context, bottom, child) => Positioned(
         bottom: bottom,
-        left: 0,
-        right: 0,
-        height: kBottomBarHeight + (isM1 ? inset : 0),
-        // Slider 的数值提示位于页面 Overlay。只在工具栏完全展开时挂载滑块，
-        // 避免它被视口裁剪后，Windows 无障碍树仍收到提示节点的更新。
-        child: Provider<_SliderVisibility>.value(
-          value: showToolbar && bottom == shownBottom
-              ? _SliderVisibility.visible
-              : _SliderVisibility.hidden,
-          child: child!,
+        left: context.left,
+        right: context.right,
+        height: total,
+        child: IgnorePointer(
+          ignoring: !visible,
+          child: ExcludeSemantics(
+            excluding: !visible,
+            child: Provider<_SliderVisibility>.value(
+              value: visible && bottom == shown
+                  ? _SliderVisibility.visible
+                  : _SliderVisibility.hidden,
+              child: child!,
+            ),
+          ),
         ),
       ),
     );
@@ -64,83 +103,98 @@ class _ReaderBottomState extends State<ReaderBottom>
   Widget _slider(Widget child) => Consumer<_SliderVisibility>(
     builder: (_, visibility, slider) => visibility == _SliderVisibility.visible
         ? slider!
-        : const SizedBox(height: kMinInteractiveDimension),
+        : const SizedBox(height: 40),
     child: child,
   );
 
-  Widget _buildContent(BuildContext context) {
-    final isPageTurning = context.selector((p) => p.isPageTurning);
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
-      child: isPageTurning
-          ? _buildPageTurnContent(context)
-          : _buildCommonContent(context),
-    );
-  }
+  Widget _controls(BuildContext context, bool compact) {
+    final first = context.selector((p) => p.isFirstChapter);
+    final last = context.selector((p) => p.isLastChapter);
+    final colors = context.colorScheme;
+    final progress = _slider(PageSlider(preview: _preview));
+    final pages = _PageLabel(preview: _preview);
+    Widget chapter(bool next) {
+      final enabled = next ? !last : !first;
+      final title = next ? '下一章' : '上一章';
+      final icon = next
+          ? CupertinoIcons.forward_end
+          : CupertinoIcons.backward_end;
+      void changeChapter() {
+        final reader = context.reader;
+        reader.hideToolbar();
+        next ? reader.goNext() : reader.goPrevious();
+      }
 
-  Widget _buildCommonContent(BuildContext context) {
-    final isFirstChapter = context.selector((p) => p.isFirstChapter);
-    final isLastChapter = context.selector((p) => p.isLastChapter);
-
-    final previousAction = isFirstChapter
-        ? null
-        : () {
-            context.reader.goPrevious();
-            context.reader.openOrCloseToolbar();
-          };
-
-    final nextAction = isLastChapter
-        ? null
-        : () {
-            context.reader.goNext();
-            context.reader.openOrCloseToolbar();
-          };
-
-    return Column(
-      key: const ValueKey('common_toolbar'),
-      children: [
-        Row(
+      if (compact ||
+          context.width < 355 ||
+          MediaQuery.textScalerOf(context).scale(14) > 18) {
+        return IconButton(
+          tooltip: title,
+          icon: Icon(icon, size: 21),
+          color: colors.primary,
+          onPressed: enabled ? changeChapter : null,
+        );
+      }
+      return TextButton(
+        onPressed: enabled ? changeChapter : null,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _ChapterButton(
-              icon: Icons.skip_previous,
-              onPressed: previousAction,
+            if (!next) Icon(icon, size: 18),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Text(title, style: const TextStyle(fontSize: 15)),
             ),
-            Expanded(child: _slider(const PageSlider())),
-            _ChapterButton(
-              icon: Icons.skip_next,
-              onPressed: nextAction,
-            ),
+            if (next) Icon(icon, size: 18),
           ],
         ),
+      );
+    }
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 48,
+          child: Row(
+            children: [
+              chapter(false),
+              if (compact) ...[
+                Expanded(flex: 3, child: progress),
+                Flexible(flex: 2, child: pages),
+              ] else
+                Expanded(child: Center(child: pages)),
+              chapter(true),
+            ],
+          ),
+        ),
+        if (!compact) SizedBox(height: 36, child: progress),
         Expanded(
           child: Row(
-            spacing: 5,
             children: [
-              IconButton(
-                onPressed: () {
-                  Scaffold.of(context).openDrawer();
-                  context.reader.openOrCloseToolbar();
-                },
-                tooltip: '章节',
-                icon: const Icon(Icons.menu_outlined),
+              _Tool(
+                icon: CupertinoIcons.list_bullet,
+                label: '目录',
+                onTap: () => showChapters(context),
               ),
-              IconButton(
-                onPressed: () {
-                  context.reader.startPageTurn();
-                  context.reader.openOrCloseToolbar();
-                },
-                tooltip: '定时翻页',
-                icon: const Icon(Icons.timer_outlined),
+              _Tool(
+                icon: CupertinoIcons.book,
+                label: '模式',
+                hint:
+                    '阅读模式，当前${context.selector((p) => p.readMode.displayName)}',
+                onTap: () => chooseReadingMode(context),
               ),
-              if (context.selector((p) => p.readMode.isVertical))
-                IconButton(
-                  onPressed: () {
-                    context.reader.startSmoothScroll(this);
-                    context.reader.openOrCloseToolbar();
-                  },
-                  tooltip: '平滑滚动',
-                  icon: const Icon(Icons.keyboard_double_arrow_down),
-                ),
+              _Tool(
+                icon: CupertinoIcons.play_circle,
+                label: '自动',
+                hint: '自动阅读',
+                onTap: () => chooseAutoRead(context, this),
+              ),
+              _Tool(
+                icon: CupertinoIcons.slider_horizontal_3,
+                label: '设置',
+                hint: '阅读设置',
+                onTap: () => showReaderSettings(context),
+              ),
             ],
           ),
         ),
@@ -148,87 +202,50 @@ class _ReaderBottomState extends State<ReaderBottom>
     );
   }
 
-  Widget _buildPageTurnContent(BuildContext context) {
-    final isSmoothScroll = context.selector((p) => p.isSmoothScroll);
-    return isSmoothScroll
-        ? _buildSmoothScrollContent(context)
-        : _buildTimerContent(context);
-  }
-
-  Widget _buildTimerContent(BuildContext context) {
+  Widget _autoControls(BuildContext context) {
+    final smooth = context.selector((p) => p.isSmoothScroll);
     final interval = context.selector((p) => p.interval);
-    return Column(
-      key: const ValueKey('page_turn_toolbar'),
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text('间隔'),
-            Expanded(
-              child: _slider(
-                Slider(
-                  value: interval.toDouble(),
-                  min: 2,
-                  max: 60,
-                  divisions: 58,
-                  onChanged: (v) => context.reader.updateInterval(v.round()),
-                ),
-              ),
-            ),
-            Text('$interval s'),
-          ],
-        ),
-        Expanded(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: () {
-                  context.reader.stopPageTurn();
-                  context.reader.openOrCloseToolbar();
-                },
-                child: const Text('关闭自动翻页'),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSmoothScrollContent(BuildContext context) {
     final speed = context.selector((p) => p.scrollSpeed);
     return Column(
-      key: const ValueKey('smooth_scroll_toolbar'),
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('速度'),
+            Text(smooth ? '速度' : '间隔'),
             Expanded(
               child: _slider(
                 Slider(
-                  value: speed,
-                  min: 0.5,
-                  max: 10.0,
-                  divisions: 19,
-                  onChanged: (v) => context.reader.updateScrollSpeed(v),
+                  min: smooth ? .5 : 2.0,
+                  max: smooth ? 10.0 : 60.0,
+                  divisions: smooth ? 19 : 58,
+                  value: smooth ? speed : interval.toDouble(),
+                  semanticFormatterCallback: (v) =>
+                      smooth ? v.toStringAsFixed(1) : '${v.round()} 秒',
+                  onChanged: (v) => smooth
+                      ? context.reader.updateScrollSpeed(v)
+                      : context.reader.updateInterval(v.round()),
                 ),
               ),
             ),
-            Text('${speed.toStringAsFixed(1)}px'),
+            Text(smooth ? speed.toStringAsFixed(1) : '$interval 秒'),
           ],
         ),
         Expanded(
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
-                onPressed: () {
-                  context.reader.stopPageTurn();
-                  context.reader.openOrCloseToolbar();
-                },
-                child: const Text('关闭平滑滚动'),
+              _Tool(
+                icon: CupertinoIcons.stop_fill,
+                label: '结束',
+                hint: '结束自动阅读',
+                horizontal: true,
+                onTap: context.reader.stopPageTurn,
+              ),
+              _Tool(
+                icon: CupertinoIcons.play_fill,
+                label: '继续',
+                hint: '继续自动阅读',
+                horizontal: true,
+                onTap: context.reader.hideToolbar,
               ),
             ],
           ),
@@ -238,60 +255,139 @@ class _ReaderBottomState extends State<ReaderBottom>
   }
 }
 
-/// 章节切换按钮。
-///
-/// iOS 不用 filledTonal 那种灰底圆角块，改用纯图标 + 主色，
-/// 与工具栏里的其他图标保持同一种语言。
-class _ChapterButton extends StatelessWidget {
-  const _ChapterButton({required this.icon, required this.onPressed});
-
+class _Tool extends StatelessWidget {
+  const _Tool({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.hint,
+    this.horizontal = false,
+  });
   final IconData icon;
-  final VoidCallback? onPressed;
+  final String label;
+  final String? hint;
+  final VoidCallback onTap;
+  final bool horizontal;
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null;
-    final tint = context.colorScheme.primary;
-    final isDark = context.brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: onPressed,
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 44,
-        height: 44,
-        child: Icon(
-          icon,
-          size: 24,
-          color: enabled
-              ? tint
-              : (isDark ? AppTheme.darkTertiaryLabel : AppTheme.tertiaryLabel),
+    final colors = context.colorScheme;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        label: hint ?? label,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: ExcludeSemantics(
+            child: SizedBox.expand(
+              child: Flex(
+                direction: horizontal ? Axis.horizontal : Axis.vertical,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 22, color: colors.primary),
+                  SizedBox(width: horizontal ? 8 : 0, height: 3),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.subhead.copyWith(
+                        fontSize: horizontal ? 16 : 13,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Slider
-class PageSlider extends StatelessWidget {
-  const PageSlider({super.key});
+class _PageLabel extends StatelessWidget {
+  const _PageLabel({required this.preview});
+  final ValueNotifier<int?> preview;
 
   @override
   Widget build(BuildContext context) {
-    final value = context.selector((p) => p.pageNo);
+    final index = context.selector((p) => p.pageNo);
+    final total = context.selector((p) => p.images.length);
+    context.selector((p) => p.readMode.isDoublePage);
+    return ValueListenableBuilder<int?>(
+      valueListenable: preview,
+      builder: (context, pending, _) {
+        final range = context.reader.pageRange(pending ?? index);
+        return TextButton(
+          onPressed: total > 1 ? () => jumpToReaderPage(context) : null,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '$range / $total',
+              semanticsLabel:
+                  '第 $range 页，共 $total 页${total > 1 ? "，跳转到指定页" : ""}',
+              style: AppTheme.rowTitle.copyWith(
+                fontWeight: FontWeight.w600,
+                color: pending != null
+                    ? context.colorScheme.primary
+                    : context.colorScheme.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 
+class PageSlider extends StatefulWidget {
+  const PageSlider({super.key, required this.preview});
+  final ValueNotifier<int?> preview;
+
+  @override
+  State<PageSlider> createState() => _PageSliderState();
+}
+
+class _PageSliderState extends State<PageSlider> {
+  bool _dragging = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final index = context.selector((p) => p.pageNo);
     final total = context.selector((p) => p.pageCount);
-
     if (total <= 1) return const SizedBox.shrink();
-    return Focus(
-      canRequestFocus: false,
-      descendantsAreFocusable: false,
-      child: Slider(
-        value: clampDouble(value.toDouble(), 0, (total - 1).toDouble()),
-        min: 0,
-        max: (total - 1).toDouble(),
-        divisions: total - 1,
-        label: '${value + 1}',
-        onChanged: (value) => context.reader.onSliderChanged(value.round()),
+    return ValueListenableBuilder<int?>(
+      valueListenable: widget.preview,
+      builder: (context, pending, _) => SliderTheme(
+        data: SliderTheme.of(context).copyWith(
+          trackHeight: 4,
+          tickMarkShape: SliderTickMarkShape.noTickMark,
+          thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
+        ),
+        child: Slider(
+          value: (pending ?? index).clamp(0, total - 1).toDouble(),
+          max: (total - 1).toDouble(),
+          divisions: total - 1,
+          semanticFormatterCallback: (value) =>
+              '第 ${context.reader.pageRange(value.round())} 页，共 ${context.reader.images.length} 页',
+          onChangeStart: (_) => _dragging = true,
+          onChanged: (value) {
+            if (_dragging) {
+              widget.preview.value = value.round();
+            } else {
+              context.reader.onSliderChanged(value.round());
+            }
+          },
+          onChangeEnd: (value) {
+            _dragging = false;
+            widget.preview.value = null;
+            context.reader.onSliderChanged(value.round());
+          },
+        ),
       ),
     );
   }

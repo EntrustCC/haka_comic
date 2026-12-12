@@ -12,7 +12,7 @@ List<int> visibleVerticalImageIndices(
         (pos) =>
             pos.itemLeadingEdge < 1.0 &&
             pos.itemTrailingEdge > 0.0 &&
-            pos.itemTrailingEdge <= 1.0,
+            (pos.itemTrailingEdge <= 1.0 || pos.itemLeadingEdge <= 0.0),
       )
       .map((position) => position.index)
       .toList();

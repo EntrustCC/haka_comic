@@ -141,7 +141,7 @@ class _RecommendationState extends State<Recommendation> with RequestMixin {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 190,
+      height: 148 + MediaQuery.textScalerOf(context).scale(12) * 3.2,
       width: double.infinity,
       child: Builder(
         builder: (context) {
@@ -190,11 +190,14 @@ class _RecommendationState extends State<Recommendation> with RequestMixin {
                         width: 100,
                         height: 135,
                       ),
-                      Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12),
+                      const SizedBox(height: 6),
+                      Flexible(
+                        child: Text(
+                          item.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ),
                     ],
                   ),

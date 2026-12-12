@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:haka_comic/config/app_config.dart';
@@ -8,7 +7,7 @@ import 'package:haka_comic/config/setup_config.dart';
 import 'package:haka_comic/database/images_helper.dart';
 import 'package:haka_comic/providers/block_provider.dart';
 import 'package:haka_comic/providers/search_provider.dart';
-import 'package:haka_comic/network/http.dart';
+import 'package:haka_comic/network/app_update.dart';
 import 'package:haka_comic/providers/theme_color_provider.dart';
 import 'package:haka_comic/providers/theme_mode_provider.dart';
 import 'package:haka_comic/providers/user_provider.dart';
@@ -20,6 +19,7 @@ import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/views/about/about.dart';
 import 'package:haka_comic/widgets/button.dart';
+import 'package:haka_comic/widgets/ios/transparency.dart';
 import 'package:haka_comic/widgets/global_mouse_back_listener.dart';
 import 'package:nativeapi/nativeapi.dart' as native;
 import 'package:provider/provider.dart';
@@ -72,44 +72,40 @@ class _AppState extends State<App> with RequestMixin {
   ListenerId? _windowListenerId;
   native.Brightness? _titleBarBrightness;
 
-  late final _handler = checkIsUpdated.useRequest(
+  late final _handler = checkForUpdate.useRequest(
     manual: !AppConf().checkUpdate,
-    onSuccess: (v) async {
-      if (v && mounted) {
-        await Future.delayed(const Duration(milliseconds: 1500));
-        showUpdateDialog();
+    onSuccess: (version) async {
+      if (version == null || !mounted) return;
+      await Future.delayed(const Duration(milliseconds: 1500));
+      final navigator = navigatorKey.currentState;
+      if (mounted &&
+          navigator != null &&
+          navigator.mounted &&
+          AppConf().checkUpdate) {
+        await showUpdateDialog(navigator.context, version);
       }
     },
-    onError: (error) {
-      Log.e('checkIsUpdated', error: error);
-    },
+    onError: (error) => Log.e('checkForUpdate', error: error),
   );
 
   bool isAuthorized = false;
   bool isVerifying = false;
 
-  void auth() async {
+  Future<void> auth() async {
+    if (!mounted || isVerifying) return;
     setState(() => isVerifying = true);
     final auth = LocalAuthentication();
-    final canCheckBiometrics = await auth.canCheckBiometrics;
-    if (!canCheckBiometrics && !await auth.isDeviceSupported()) {
-      setState(() => isAuthorized = true);
-      return;
-    }
     try {
-      final didAuthenticate = await auth.authenticate(
-        localizedReason: 'Please authenticate to access the app',
-      );
-      setState(() {
-        isAuthorized = didAuthenticate;
-        isVerifying = false;
-      });
+      final supported =
+          await auth.canCheckBiometrics || await auth.isDeviceSupported();
+      isAuthorized =
+          !supported ||
+          await auth.authenticate(localizedReason: '验证身份以打开 cc Comic');
     } catch (e, st) {
       Log.w('LocalAuthentication', error: e, stackTrace: st);
-      setState(() {
-        isAuthorized = false;
-        isVerifying = false;
-      });
+      isAuthorized = false;
+    } finally {
+      if (mounted) setState(() => isVerifying = false);
     }
   }
 
@@ -196,28 +192,7 @@ class _AppState extends State<App> with RequestMixin {
     }
   }
 
-  /// iOS 风格主题。
-  ///
-  /// 不再使用 seed 染色：iOS 的界面是中性灰阶，主色只落在可点击的文字与
-  /// 图标上。这里直接交给 [AppTheme] 给出中性色阶，仅保留用户选定的主色
-  /// 作为 accent（用于 Tab 选中、链接文字）。
-  ThemeData getTheme(Brightness brightness, Color accent) {
-    final base = AppTheme.material(brightness);
-    final isDark = brightness == Brightness.dark;
-
-    return base.copyWith(
-      colorScheme: base.colorScheme.copyWith(
-        primary: accent,
-        onPrimary: CupertinoColors.white,
-        secondary: isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel,
-      ),
-      cupertinoOverrideTheme: AppTheme.cupertino(brightness).copyWith(
-        primaryColor: accent,
-      ),
-    );
-  }
-
-  /// 解析用户选择的主色；选 System 时回落到 iOS 系统蓝。
+  /// 跟随系统时使用默认蓝色，实际明暗由 AppTheme 调整。
   Color _resolveAccent(ThemeColorOption option) {
     if (option.title == 'System') return AppTheme.tint;
     return option.color;
@@ -231,8 +206,8 @@ class _AppState extends State<App> with RequestMixin {
     return MaterialApp.router(
       title: "cc Comic",
       routerConfig: appRouter,
-      theme: getTheme(Brightness.light, accent),
-      darkTheme: getTheme(Brightness.dark, accent),
+      theme: AppTheme.material(Brightness.light, accent: accent),
+      darkTheme: AppTheme.material(Brightness.dark, accent: accent),
       themeMode: themeMode.mode,
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: scaffoldMessengerKey,
@@ -246,7 +221,25 @@ class _AppState extends State<App> with RequestMixin {
             enabled: canUseGlobalBack,
             child: Stack(
               children: [
-                Positioned.fill(child: _SystemUiProvider(child!)),
+                Positioned.fill(
+                  child: ExcludeFocus(
+                    excluding: !canUseGlobalBack,
+                    child: ExcludeSemantics(
+                      excluding: !canUseGlobalBack,
+                      child: StreamBuilder<bool>(
+                        stream: ReduceTransparency.changes,
+                        builder: (_, snapshot) => ReduceTransparency(
+                          enabled:
+                              snapshot.data ??
+                              (snapshot.hasError ||
+                                  snapshot.connectionState ==
+                                      ConnectionState.waiting),
+                          child: _SystemUiProvider(child!),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
                 if (AppConf().needAuth && !isAuthorized)
                   Positioned.fill(
                     child: Material(
@@ -257,7 +250,7 @@ class _AppState extends State<App> with RequestMixin {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Text(
-                              '需要进行身份验证以访问应用程序',
+                              '请验证身份以打开 cc Comic',
                               style: TextStyle(fontSize: 17),
                             ),
                             Button.filled(

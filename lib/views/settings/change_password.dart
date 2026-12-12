@@ -1,11 +1,16 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoActivityIndicator,
+        CupertinoAlertDialog,
+        CupertinoDialogAction,
+        CupertinoIcons,
+        CupertinoTextField,
+        showCupertinoDialog;
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
-import 'package:haka_comic/widgets/button.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class ChangePassword extends StatelessWidget {
@@ -14,14 +19,12 @@ class ChangePassword extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MenuListTile.withAction(
-      icon: Icons.edit_outlined,
+      icon: CupertinoIcons.lock,
       title: '修改密码',
-      onTap: () {
-        showDialog(
-          context: context,
-          builder: (context) => const ChangePassWordDialog(),
-        );
-      },
+      onTap: () => showCupertinoDialog<void>(
+        context: context,
+        builder: (_) => const ChangePassWordDialog(),
+      ),
     );
   }
 }
@@ -33,62 +36,87 @@ class ChangePassWordDialog extends StatefulWidget {
   State<ChangePassWordDialog> createState() => _ChangePassWordDialogState();
 }
 
-class _ChangePassWordDialogState extends State<ChangePassWordDialog>
-    with RequestMixin {
-  final controller = TextEditingController();
-
-  late final _handler = updatePassword.useRequest(
-    manual: true,
-    onSuccess: (data, _) {
-      Toast.show(message: '修改成功');
-      context.pop();
-    },
-    onError: (e, _) {
-      Toast.show(message: '修改失败');
-    },
-  );
-
-  @override
-  List<RequestHandler> registerHandler() => [_handler];
+class _ChangePassWordDialogState extends State<ChangePassWordDialog> {
+  final _controller = TextEditingController();
+  bool _saving = false;
+  bool _failed = false;
 
   @override
   void dispose() {
-    controller.dispose();
+    _controller.dispose();
     super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final password = _controller.text;
+    if (_saving || password.isEmpty) return;
+    setState(() {
+      _saving = true;
+      _failed = false;
+    });
+    try {
+      await updatePassword(
+        UpdatePasswordPayload(
+          newPassword: password,
+          oldPassword: AppConf.instance.password,
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _failed = true;
+        });
+      }
+      return;
+    }
+    if (!mounted) return;
+    Navigator.pop(context);
+    Toast.show(message: '修改成功');
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return CupertinoAlertDialog(
       title: const Text('修改密码'),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        decoration: const InputDecoration(hintText: '新密码'),
+      content: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CupertinoTextField(
+              controller: _controller,
+              autofocus: true,
+              placeholder: '新密码',
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              readOnly: _saving,
+              autofillHints: const [AutofillHints.newPassword],
+              onSubmitted: (_) => _submit(),
+            ),
+            if (_failed)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('修改失败，请重试'),
+              ),
+          ],
+        ),
       ),
       actions: [
-        TextButton(
-          onPressed: () {
-            context.pop();
-          },
+        CupertinoDialogAction(
+          onPressed: _saving ? null : () => Navigator.pop(context),
           child: const Text('取消'),
         ),
-        Button.text(
-          onPressed: () {
-            final password = controller.text;
-            if (password.isEmpty) {
-              Toast.show(message: '请输入新密码');
-              return;
-            }
-            _handler.run(
-              UpdatePasswordPayload(
-                newPassword: password,
-                oldPassword: AppConf.instance.password,
-              ),
-            );
-          },
-          isLoading: _handler.state.loading,
-          child: const Text('确定'),
+        ValueListenableBuilder(
+          valueListenable: _controller,
+          builder: (_, value, _) => CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: _saving || value.text.isEmpty ? null : _submit,
+            child: _saving
+                ? const CupertinoActivityIndicator()
+                : const Text('确定'),
+          ),
         ),
       ],
     );

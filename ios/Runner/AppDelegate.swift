@@ -18,6 +18,12 @@ import UIKit
   }
 
   private func registerCustomPlugins(with registry: FlutterPluginRegistry) {
+    if !registry.hasPlugin(ReduceTransparencyPlugin.pluginKey),
+      let registrar = registry.registrar(forPlugin: ReduceTransparencyPlugin.pluginKey)
+    {
+      ReduceTransparencyPlugin.register(with: registrar)
+    }
+
     if !registry.hasPlugin(HakaIosFileSaverPlugin.pluginKey),
       let registrar = registry.registrar(forPlugin: HakaIosFileSaverPlugin.pluginKey)
     {
@@ -30,6 +36,47 @@ import UIKit
       HakaFolderPickerPlugin.register(with: registrar)
     }
   }
+}
+
+// Keep the reading controls legible when the user changes Reduce Transparency.
+private final class ReduceTransparencyPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
+  static let pluginKey = "ReduceTransparencyPlugin"
+  private var observer: NSObjectProtocol?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterEventChannel(
+      name: "haka_comic/reduce_transparency", binaryMessenger: registrar.messenger()
+    )
+    channel.setStreamHandler(ReduceTransparencyPlugin())
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink)
+    -> FlutterError?
+  {
+    stopObserving()
+    observer = NotificationCenter.default.addObserver(
+      forName: UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+      object: nil, queue: .main
+    ) { _ in
+      events(UIAccessibility.isReduceTransparencyEnabled)
+    }
+    events(UIAccessibility.isReduceTransparencyEnabled)
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    stopObserving()
+    return nil
+  }
+
+  private func stopObserving() {
+    if let observer = observer {
+      NotificationCenter.default.removeObserver(observer)
+      self.observer = nil
+    }
+  }
+
+  deinit { stopObserving() }
 }
 
 private final class HakaIosFileSaverPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {

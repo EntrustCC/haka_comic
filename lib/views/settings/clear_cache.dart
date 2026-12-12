@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:haka_comic/widgets/ios/confirm_action.dart';
 import 'package:haka_comic/utils/comic_exporter.dart';
 import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
 import 'package:haka_comic/widgets/retry_for_image.dart';
@@ -21,7 +23,8 @@ class ClearCache extends StatefulWidget {
 }
 
 class _ClearCacheState extends State<ClearCache> {
-  int _cacheSize = 0;
+  int? _cacheSize;
+  int _sizeRequest = 0;
   bool _isClearing = false;
   bool _isCalculating = false;
 
@@ -88,16 +91,21 @@ class _ClearCacheState extends State<ClearCache> {
 
   // 清理缓存
   Future<void> _handleClearCache() async {
-    setState(() => _isClearing = true);
+    ++_sizeRequest;
+    setState(() {
+      _isClearing = true;
+      _isCalculating = false;
+    });
     try {
       final paths = await _getCacheDirs();
       await compute(_clearCache, paths);
-      _loadCacheSize(); // 重新加载大小
-      Toast.show(message: '缓存已清理');
+      if (!mounted) return;
+      await _loadCacheSize();
+      if (mounted) Toast.show(message: '缓存已清理');
     } catch (e) {
-      Toast.show(message: '清理缓存失败');
+      if (mounted) Toast.show(message: '清理缓存失败');
     } finally {
-      setState(() => _isClearing = false);
+      if (mounted) setState(() => _isClearing = false);
     }
   }
 
@@ -107,51 +115,45 @@ class _ClearCacheState extends State<ClearCache> {
     _loadCacheSize();
   }
 
-  void _loadCacheSize() async {
+  Future<void> _loadCacheSize() async {
+    final request = ++_sizeRequest;
     setState(() => _isCalculating = true);
-    final paths = await _getCacheDirs();
-    final size = await compute(_calculateCacheSizeIsolate, paths);
-    if (!mounted) return;
+    int? size;
+    try {
+      final paths = await _getCacheDirs();
+      size = await compute(_calculateCacheSizeIsolate, paths);
+    } catch (_) {
+      // A temporary file can disappear while the directory is being counted.
+    }
+    if (!mounted || request != _sizeRequest) return;
     setState(() {
       _cacheSize = size;
       _isCalculating = false;
     });
   }
 
+  Future<void> _confirm() async {
+    final confirmed = await confirmAction(
+      context,
+      title: '清理图片和临时文件缓存？',
+      action: '清理缓存',
+    );
+    if (mounted && confirmed == true && !_isClearing) await _handleClearCache();
+  }
+
   @override
   Widget build(BuildContext context) {
     return MenuListTile.withAction(
-      icon: Icons.delete_sweep_outlined,
+      icon: CupertinoIcons.trash,
       title: '清理缓存',
       value: _isClearing
-          ? "清理中..."
+          ? '清理中…'
           : _isCalculating
-          ? '计算中...'
-          : formatSize(_cacheSize),
-      onTap: () async {
-        final bool? result = await showDialog(
-          context: context,
-          builder: (BuildContext context) {
-            return AlertDialog(
-              title: const Text('清理缓存'),
-              content: const Text('确定要清理缓存吗？'),
-              actions: <Widget>[
-                TextButton(
-                  child: const Text('取消'),
-                  onPressed: () => context.pop(false),
-                ),
-                TextButton(
-                  child: const Text('确定'),
-                  onPressed: () => context.pop(true),
-                ),
-              ],
-            );
-          },
-        );
-        if (result == true) {
-          _handleClearCache();
-        }
-      },
+          ? '计算中…'
+          : _cacheSize == null
+          ? '大小未知'
+          : formatSize(_cacheSize!),
+      onTap: _isClearing ? null : _confirm,
     );
   }
 }

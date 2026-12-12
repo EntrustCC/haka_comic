@@ -1,11 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoTabBar, BottomNavigationBarItem;
-import 'package:flutter/services.dart';
+    show
+        CupertinoTabBar,
+        BottomNavigationBarItem,
+        CupertinoIcons,
+        CupertinoSliverNavigationBar;
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/ui.dart';
+import 'package:haka_comic/widgets/ios/transparency.dart';
+
+/// 旋转手机时保持原来的标签栏，避免切换布局挤压内容。
+bool usesHomeTabs(BuildContext context) =>
+    MediaQuery.sizeOf(context).shortestSide <= 600;
 
 /// 底部标签栏。iOS 原生风格：无药丸指示器、无背景色块，
 /// 仅靠图标填充/描边与主色区分选中态。
@@ -29,12 +36,14 @@ class AppNavigationBar extends StatelessWidget {
       activeColor: context.colorScheme.primary,
       inactiveColor: isDark
           ? AppTheme.darkSecondaryLabel
-          : AppTheme.tertiaryLabel,
+          : AppTheme.secondaryLabel,
       iconSize: 26,
-      height: 50,
-      backgroundColor: isDark
-          ? const Color(0xE61C1C1E)
-          : const Color(0xE6F9F9F9),
+      height:
+          50 +
+          (MediaQuery.textScalerOf(context).scale(11) - 11).clamp(0.0, 20.0),
+      backgroundColor: ReduceTransparency.of(context)
+          ? context.colorScheme.surface
+          : null,
       border: Border(
         top: BorderSide(
           color: isDark ? AppTheme.darkSeparator : AppTheme.separator,
@@ -43,13 +52,13 @@ class AppNavigationBar extends StatelessWidget {
       ),
       items: [
         const BottomNavigationBarItem(
-          icon: Icon(Icons.grid_view_outlined),
-          activeIcon: Icon(Icons.grid_view_rounded),
+          icon: Icon(CupertinoIcons.square_grid_2x2),
+          activeIcon: Icon(CupertinoIcons.square_grid_2x2_fill),
           label: '分类',
         ),
         const BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
-          activeIcon: Icon(Icons.person),
+          icon: Icon(CupertinoIcons.person),
+          activeIcon: Icon(CupertinoIcons.person_fill),
           label: '我的',
         ),
       ],
@@ -72,9 +81,8 @@ class AppNavigationBar extends StatelessWidget {
           ),
           child: SafeArea(
             right: false,
-            left: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 16),
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
@@ -88,41 +96,46 @@ class AppNavigationBar extends StatelessWidget {
                 _SideMenuItem(
                   selected: selectedIndex == 0,
                   icon: selectedIndex == 0
-                      ? Icons.grid_view_rounded
-                      : Icons.grid_view_outlined,
+                      ? CupertinoIcons.square_grid_2x2_fill
+                      : CupertinoIcons.square_grid_2x2,
                   label: '分类',
                   onTap: () => onDestinationSelected(0),
                 ),
                 _SideMenuItem(
                   selected: selectedIndex == 1,
                   icon: selectedIndex == 1
-                      ? Icons.person
-                      : Icons.person_outline,
+                      ? CupertinoIcons.person_fill
+                      : CupertinoIcons.person,
                   label: '我的',
                   onTap: () => onDestinationSelected(1),
                 ),
-                const Spacer(),
+                const SizedBox(height: 20),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Column(
                     spacing: 4,
                     children: [
-                      Divider(height: 16, indent: 16, endIndent: 16, color: sep),
+                      Divider(
+                        height: 16,
+                        indent: 16,
+                        endIndent: 16,
+                        color: sep,
+                      ),
                       _SideMenuItem(
                         selected: false,
-                        icon: Icons.search,
+                        icon: CupertinoIcons.search,
                         label: '搜索',
                         onTap: () => context.push('/search'),
                       ),
                       _SideMenuItem(
                         selected: false,
-                        icon: Icons.notifications_none,
+                        icon: CupertinoIcons.bell,
                         label: '通知',
                         onTap: () => context.push('/notifications'),
                       ),
                       _SideMenuItem(
                         selected: false,
-                        icon: Icons.settings_outlined,
+                        icon: CupertinoIcons.gear,
                         label: '设置',
                         onTap: () => context.push('/settings'),
                       ),
@@ -139,7 +152,7 @@ class AppNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return UiMode.m1(context)
+    return usesHomeTabs(context)
         ? _buildMobileNavigationBar(context)
         : _buildDesktopNavigationMenu(context);
   }
@@ -169,8 +182,8 @@ class _SideMenuItem extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
         hoverColor: scheme.primary.withValues(alpha: 0.06),
-        child: SizedBox(
-          height: AppTheme.rowHeight,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: AppTheme.rowHeight),
           child: Row(
             children: [
               const SizedBox(width: 12),
@@ -179,8 +192,6 @@ class _SideMenuItem extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: AppTheme.rowTitle.copyWith(
                     color: fg,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
@@ -195,56 +206,61 @@ class _SideMenuItem extends StatelessWidget {
   }
 }
 
-/// 顶部导航栏。iOS 大标题：左对齐、34pt。
-class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
-  const AppHeaderBar({super.key, required this.selectedIndex});
+/// 两个主页面各自保留滚动位置，大标题跟随内容收起。
+class HomeHeader extends StatelessWidget {
+  const HomeHeader({super.key, required this.title, this.showSettings = false});
 
-  final int selectedIndex;
+  final String title;
+  final bool showSettings;
 
   @override
   Widget build(BuildContext context) {
-    final title = ['分类', '我的'][selectedIndex];
-    final isCategory = title == '分类';
-    final isDark = context.brightness == Brightness.dark;
-    final labelColor = isDark ? AppTheme.darkLabel : AppTheme.label;
-    final systemUiOverlayStyle = isDark
-        ? SystemUiOverlayStyle.light
-        : SystemUiOverlayStyle.dark;
-
-    return AppBar(
-      title: Text(title, style: AppTheme.largeTitle.copyWith(color: labelColor)),
-      centerTitle: false,
-      titleSpacing: AppTheme.pagePadding,
-      toolbarHeight: 52,
-      backgroundColor: isCategory
-          ? (isDark ? AppTheme.darkGroupedBackground : AppTheme.groupedBackground)
-          : Colors.transparent,
-      foregroundColor: labelColor,
-      systemOverlayStyle: systemUiOverlayStyle,
-      actions: [
-        IconButton(
-          onPressed: () => context.push('/search'),
-          icon: const Icon(Icons.search, size: 24),
-          color: context.colorScheme.primary,
-          tooltip: '搜索',
+    if (!usesHomeTabs(context)) {
+      return SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: AppTheme.largeTitle.copyWith(
+                color: context.colorScheme.onSurface,
+              ),
+            ),
+          ),
         ),
-        IconButton(
-          onPressed: () => context.push('/notifications'),
-          icon: const Icon(Icons.notifications_none, size: 24),
-          color: context.colorScheme.primary,
-          tooltip: '通知',
+      );
+    }
+    Widget action(IconData icon, String label, String path) => IconButton(
+      tooltip: label,
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      color: context.colorScheme.primary,
+      icon: Icon(icon, size: 22),
+      onPressed: () => context.push(path),
+    );
+    return CupertinoSliverNavigationBar(
+      leading: Material(
+        type: MaterialType.transparency,
+        child: action(CupertinoIcons.search, '搜索', '/search'),
+      ),
+      automaticallyImplyLeading: false,
+      automaticallyImplyTitle: false,
+      transitionBetweenRoutes: false,
+      largeTitle: Text(title),
+      middle: Text(title),
+      alwaysShowMiddle: false,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      border: null,
+      trailing: Material(
+        type: MaterialType.transparency,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            action(CupertinoIcons.bell, '通知', '/notifications'),
+            if (showSettings) action(CupertinoIcons.gear, '设置', '/settings'),
+          ],
         ),
-        IconButton(
-          onPressed: () => context.push('/settings'),
-          icon: const Icon(Icons.settings_outlined, size: 24),
-          color: context.colorScheme.primary,
-          tooltip: '设置',
-        ),
-        const SizedBox(width: 4),
-      ],
+      ),
     );
   }
-
-  @override
-  Size get preferredSize => const Size.fromHeight(52);
 }

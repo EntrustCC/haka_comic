@@ -1,42 +1,22 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:haka_comic/router/app_router.dart';
-import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:haka_comic/widgets/ios/confirm_action.dart';
+import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
 
-class Logout extends StatefulWidget {
+class Logout extends StatelessWidget {
   const Logout({super.key});
 
   @override
-  State<Logout> createState() => _LogoutState();
-}
-
-class _LogoutState extends State<Logout> {
-  @override
   Widget build(BuildContext context) {
-    return MenuListTile.withAction(
-      icon: Icons.logout_outlined,
+    return IosListTile(
+      leading: CupertinoIcons.square_arrow_right,
       title: '退出登录',
+      destructive: true,
+      showChevron: false,
       onTap: () async {
-        final bool? result = await showDialog(
-          context: context,
-          builder: (BuildContext context) {
-            return AlertDialog(
-              title: const Text('退出登录'),
-              content: const Text('确定要退出登录吗？'),
-              actions: <Widget>[
-                TextButton(
-                  child: const Text('取消'),
-                  onPressed: () => context.pop(false),
-                ),
-                TextButton(
-                  child: const Text('确定'),
-                  onPressed: () => context.pop(true),
-                ),
-              ],
-            );
-          },
-        );
-        if (result == true) {
+        if (await confirmAction(context, title: '退出当前账号？', action: '退出登录') ==
+            true) {
           logout();
         }
       },

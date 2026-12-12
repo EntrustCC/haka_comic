@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/widgets/with_blur.dart';
+import 'package:haka_comic/widgets/ios/transparency.dart';
 
 /// 按需启用毛玻璃的包装组件。
 ///
@@ -60,10 +62,20 @@ class _DeferredBlurState extends State<DeferredBlur> {
   @override
   Widget build(BuildContext context) {
     if (!_blurActive) return widget.child;
+    final surface = Theme.of(context).colorScheme.surface;
+    if (ReduceTransparency.of(context)) {
+      return ClipRRect(
+        borderRadius: widget.borderRadius,
+        child: ColoredBox(color: surface, child: widget.child),
+      );
+    }
     return WithBlur(
       blur: widget.blur,
       borderRadius: widget.borderRadius,
-      child: widget.child,
+      child: ColoredBox(
+        color: surface.withValues(alpha: 0.90),
+        child: widget.child,
+      ),
     );
   }
 }

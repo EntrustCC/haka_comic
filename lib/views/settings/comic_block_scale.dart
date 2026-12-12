@@ -1,6 +1,9 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoIcons, CupertinoSlider;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
 
 class ComicBlockScale extends StatefulWidget {
   const ComicBlockScale({super.key});
@@ -10,40 +13,58 @@ class ComicBlockScale extends StatefulWidget {
 }
 
 class _ComicBlockScaleState extends State<ComicBlockScale> {
-  double _scale = AppConf().scale;
+  double _scale = AppConf().scale.clamp(.5, 2.0);
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: const Text('简洁漫画块大小'),
-      leading: Container(
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: context.colorScheme.primary.withValues(alpha: 0.1),
-          shape: BoxShape.circle,
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IosListTile(
+          leading: CupertinoIcons.square_grid_2x2,
+          title: '封面大小',
+          value: '${(_scale * 100).round()}%',
+          showChevron: false,
         ),
-        child: const Icon(Icons.grid_3x3_outlined, size: 22),
-      ),
-      subtitle: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 8),
-          Slider(
-            padding: const EdgeInsets.symmetric(horizontal: 0.0),
-            value: _scale * 10,
-            max: 20,
-            min: 5,
-            divisions: 15,
-            label: '$_scale',
-            onChanged: (double value) {
-              setState(() {
-                _scale = value / 10;
-                AppConf().scale = value / 10;
-              });
-            },
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, AppTheme.sectionInset, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  label: '封面大小',
+                  child: SizedBox(
+                    height: 44,
+                    child: CupertinoSlider(
+                      value: _scale,
+                      min: .5,
+                      max: 2,
+                      divisions: 15,
+                      activeColor: colors.primary,
+                      onChanged: (value) {
+                        final scale = (value * 10).round() / 10;
+                        if (scale == _scale) return;
+                        setState(() => _scale = scale);
+                        AppConf().scale = scale;
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: _scale == 1
+                    ? null
+                    : () {
+                        setState(() => _scale = 1);
+                        AppConf().scale = 1;
+                      },
+                child: const Text('重置'),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

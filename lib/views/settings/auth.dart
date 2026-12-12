@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoSwitch, CupertinoIcons;
+import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
 
 class Auth extends StatefulWidget {
   const Auth({super.key});
@@ -14,25 +16,18 @@ class _AuthState extends State<Auth> {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: const Text('身份验证'),
-      leading: Container(
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: context.colorScheme.primary.withValues(alpha: 0.1),
-          shape: BoxShape.circle,
-        ),
-        child: const Icon(Icons.security_outlined, size: 22, weight: 700),
-      ),
-      subtitle: const Text('开启后需要验证才能访问应用'),
-      trailing: Switch(
-        value: _needAuth,
-        onChanged: (value) {
-          setState(() {
-            _needAuth = value;
+    return MergeSemantics(
+      child: IosListTile(
+        title: '身份验证',
+        leading: CupertinoIcons.lock_shield,
+        subtitle: '打开应用时验证身份',
+        trailing: CupertinoSwitch(
+          value: _needAuth,
+          onChanged: (value) {
+            setState(() => _needAuth = value);
             AppConf().needAuth = value;
-          });
-        },
+          },
+        ),
       ),
     );
   }

@@ -117,10 +117,15 @@ class DownloadStorageMigrator {
 
     // A user-selected tree can point into the former default location.
     final tree = otherLocation?.androidTreeUri;
-    final selected = tree == null
+    final selectedPath = tree == null
         ? otherLocation?.localRootPath
         : await NativeFolderPicker.resolveTreePath(tree);
-    if (selected != null) {
+    if (selectedPath != null) {
+      // Compare both local paths in the same namespace (e.g. /var and
+      // /private/var on macOS). SAF paths are resolved by the platform.
+      final selected = tree == null
+          ? await Directory(selectedPath).resolveSymbolicLinks()
+          : selectedPath;
       final oldPath = await previous.resolveSymbolicLinks();
       if (p.equals(selected, oldPath)) {
         return; // Leave it to the explicit migration.

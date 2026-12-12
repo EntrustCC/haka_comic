@@ -1,9 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/widgets/toast.dart';
 
 class PageSelector extends StatelessWidget {
   const PageSelector({
@@ -24,135 +23,97 @@ class PageSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget child = Row(
+    if (pages <= 1) {
+      return isSliver ?? true
+          ? const SliverToBoxAdapter()
+          : const SizedBox.shrink();
+    }
+    final controls = Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        _PageButton(
-          label: '上一页',
-          onPressed: currentPage <= 1 ? null : () => onPageChange(currentPage - 1),
+        TextButton(
+          onPressed: currentPage <= 1
+              ? null
+              : () => onPageChange(currentPage - 1),
+          child: const Text('上一页'),
         ),
-        const Spacer(),
-        // iOS 里"当前状态"是纯文字，不做成按钮外观。
-        GestureDetector(
-          onTap: () => showPageSelector(context, pages, onPageChange),
-          behavior: HitTestBehavior.opaque,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Text(
-              '$currentPage / $pages',
-              style: AppTheme.subhead.copyWith(
-                color: context.colorScheme.primary,
-              ),
+        TextButton(
+          onPressed: () => _selectPage(context),
+          child: Text(
+            '$currentPage / $pages',
+            semanticsLabel: '第 $currentPage 页，共 $pages 页，跳转到指定页',
+            style: AppTheme.subhead.copyWith(
+              color: context.colorScheme.primary,
             ),
           ),
         ),
-        const Spacer(),
-        _PageButton(
-          label: '下一页',
+        TextButton(
           onPressed: currentPage >= pages
               ? null
               : () => onPageChange(currentPage + 1),
+          child: const Text('下一页'),
         ),
       ],
     );
-
-    return isSliver ?? true
-        ? SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 12,
-                horizontal: AppTheme.pagePadding,
-              ),
-              child: child,
-            ),
-          )
-        : child;
+    if (isSliver == false) return controls;
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.pagePadding,
+          vertical: 6,
+        ),
+        child: controls,
+      ),
+    );
   }
 
-  void showPageSelector(
-    BuildContext context,
-    int pages,
-    Function(int page) onSubmit,
-  ) async {
-    String res = "";
-    await showDialog(
+  Future<void> _selectPage(BuildContext context) async {
+    final page = await showDialog<int>(
       context: context,
-      builder: (dialogContext) {
-        var controller = TextEditingController();
-        return AlertDialog(
-          title: const Text('页面跳转', style: AppTheme.title),
-          content: SizedBox(
-            width: 300,
-            child: TextField(
-              autofocus: true,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                border: const OutlineInputBorder(),
-                labelText: "页码",
-                suffixText: "输入范围: 1-${pages.toString()}",
+      builder: (dialog) {
+        String input = '';
+        return StatefulBuilder(
+          builder: (context, update) {
+            final page = int.tryParse(input);
+            final valid = page != null && page >= 1 && page <= pages;
+            void submit() {
+              if (valid) Navigator.pop(dialog, page);
+            }
+
+            return AlertDialog(
+              scrollable: true,
+              title: const Text('跳转到指定页'),
+              content: TextField(
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: '页码（1–$pages）',
+                  errorText: !valid && input.isNotEmpty
+                      ? '请输入 1 到 $pages 之间的页码'
+                      : null,
+                ),
+                onChanged: (value) => update(() => input = value),
+                onSubmitted: (_) => submit(),
               ),
-              controller: controller,
-              onSubmitted: (s) {
-                res = s;
-                context.pop();
-              },
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => context.pop(),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () {
-                res = controller.text;
-                context.pop();
-              },
-              child: const Text('跳转'),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialog),
+                  child: const Text('取消'),
+                ),
+                FilledButton(
+                  onPressed: valid ? submit : null,
+                  child: const Text('跳转'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
-    if (int.tryParse(res) != null) {
-      int i = int.parse(res);
-      if (i > 0 && i <= pages) {
-        onSubmit(i);
-        return;
-      }
+    if (context.mounted && page != null && page != currentPage) {
+      await onPageChange(page);
     }
-    if (res != "") {
-      Future.delayed(const Duration(milliseconds: 500), () {
-        Toast.show(message: '跳转页码不正确');
-      });
-    }
-  }
-}
-
-/// iOS 文字按钮。主色文字，禁用态降到三级灰，无背景无边框。
-class _PageButton extends StatelessWidget {
-  const _PageButton({required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = context.brightness == Brightness.dark;
-    final enabled = onPressed != null;
-    return GestureDetector(
-      onTap: onPressed,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: Text(
-          label,
-          style: AppTheme.subhead.copyWith(
-            color: enabled
-                ? context.colorScheme.primary
-                : (isDark ? AppTheme.darkTertiaryLabel : AppTheme.tertiaryLabel),
-          ),
-        ),
-      ),
-    );
   }
 }

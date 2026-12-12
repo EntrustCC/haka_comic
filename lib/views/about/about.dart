@@ -1,131 +1,207 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoActivityIndicator,
+        CupertinoAlertDialog,
+        CupertinoDialogAction,
+        CupertinoIcons,
+        CupertinoSwitch,
+        showCupertinoDialog;
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
 import 'package:haka_comic/config/app_config.dart';
+import 'package:haka_comic/config/project.dart';
 import 'package:haka_comic/config/setup_config.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:haka_comic/network/app_update.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
+import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:version/version.dart';
+
+typedef OpenLink = Future<bool> Function(Uri uri);
+
+Future<void> _open(BuildContext context, Uri uri, OpenLink open) async {
+  try {
+    if (await open(uri)) return;
+  } catch (error) {
+    Log.e('Open project link', error: error);
+  }
+  if (context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('无法打开链接，请稍后再试')));
+  }
+}
 
 class About extends StatefulWidget {
-  const About({super.key});
+  const About({super.key, this.check = checkForUpdate, this.open = launchUrl});
+  final Future<Version?> Function() check;
+  final OpenLink open;
 
   @override
   State<About> createState() => _AboutState();
 }
 
-class _AboutState extends State<About> with RequestMixin {
-  String version = '';
-  bool _checkUpdate = AppConf().checkUpdate;
+class _AboutState extends State<About> {
+  bool _checking = false;
+  String? _status;
 
-  late final _handler = checkIsUpdated.useRequest(
-    manual: true,
-    onSuccess: (shouldCheckUpdate) {
-      if (shouldCheckUpdate) {
-        showUpdateDialog();
-      } else {
-        Toast.show(message: '当前已是最新版本');
+  Future<void> _check() async {
+    if (_checking) return;
+    setState(() {
+      _checking = true;
+      _status = null;
+    });
+    final Version? latest;
+    try {
+      latest = await widget.check();
+    } catch (error) {
+      Log.e('Check app version', error: error);
+      if (mounted) {
+        setState(() {
+          _checking = false;
+          _status = '检查失败，点按重试';
+        });
       }
-    },
-    onError: (error) {
-      Log.e('fetch release error', error: error);
-      Toast.show(message: '获取版本信息失败');
-    },
-  );
-
-  @override
-  List<RequestHandler> registerHandler() => [_handler];
-
-  Future<void> _launchURL(String url) async {
-    final Uri uri = Uri.parse(url);
-    if (!await launchUrl(uri)) {
-      Toast.show(message: '无法打开链接');
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _status = latest == null ? '当前已是最新版本' : '发现新版本 $latest';
+    });
+    if (latest != null) {
+      await showUpdateDialog(context, latest, open: widget.open);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('关于')),
-      body: ListView(
-        children: [
-          const SizedBox(height: 20),
-          ConstrainedBox(
-            constraints: BoxConstraints.tight(const Size(120, 120)),
-            child: Center(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(25),
-                child: Image.asset(
-                  'assets/images/foreground.png',
-                  fit: BoxFit.cover,
+      appBar: AppBar(title: const Text('关于'), centerTitle: true),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+              children: [
+                Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Image.asset(
+                      'assets/icons/ios/AppIcon.png',
+                      width: 88,
+                      height: 88,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(height: 12),
+                Text(
+                  'cc Comic',
+                  textAlign: TextAlign.center,
+                  style: AppTheme.title.copyWith(
+                    fontSize: 24,
+                    color: colors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '版本 ${SetupConf.appVersion}',
+                  textAlign: TextAlign.center,
+                  style: AppTheme.subhead.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 28),
+                IosGroupedSection(
+                  children: [
+                    MergeSemantics(
+                      child: IosListTile(
+                        title: '启动时检查更新',
+                        leading: CupertinoIcons.bell,
+                        trailing: CupertinoSwitch(
+                          value: AppConf().checkUpdate,
+                          onChanged: (value) =>
+                              setState(() => AppConf().checkUpdate = value),
+                        ),
+                      ),
+                    ),
+                    IosListTile(
+                      title: '检查更新',
+                      subtitle: _checking ? '正在检查…' : _status,
+                      leading: CupertinoIcons.arrow_clockwise,
+                      trailing: _checking
+                          ? const CupertinoActivityIndicator()
+                          : null,
+                      showChevron: false,
+                      onTap: _checking ? null : _check,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppTheme.sectionGap),
+                IosGroupedSection(
+                  footer: '基于 HaKa Comic 开发，遵循 GPL-3.0 协议。',
+                  children: [
+                    IosListTile(
+                      title: 'GitHub 仓库',
+                      subtitle: Project.repository,
+                      leading: CupertinoIcons.link,
+                      trailing: Icon(
+                        CupertinoIcons.arrow_up_right,
+                        size: 17,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      onTap: () => _open(context, Project.home, widget.open),
+                    ),
+                    IosListTile(
+                      title: 'iOS 构建记录',
+                      subtitle: '在 GitHub Actions 查看未签名 IPA',
+                      leading: CupertinoIcons.arrow_down_circle,
+                      trailing: Icon(
+                        CupertinoIcons.arrow_up_right,
+                        size: 17,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      onTap: () =>
+                          _open(context, Project.iosBuilds, widget.open),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            'Version ${SetupConf.appVersion}',
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 15),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 40.0),
-            child: Text(
-              'cc Comic 是一个开源免费的第三方哔咔漫画客户端',
-              textAlign: TextAlign.center,
-              style: context.textTheme.bodyMedium,
-            ),
-          ),
-          const SizedBox(height: 20),
-          SwitchListTile(
-            title: const Text('启动时检查更新'),
-            value: _checkUpdate,
-            onChanged: (value) {
-              setState(() {
-                _checkUpdate = value;
-                AppConf().checkUpdate = value;
-              });
-            },
-          ),
-          ListTile(
-            title: const Text('检查更新'),
-            trailing: _handler.state.loading
-                ? CircularProgressIndicator(
-                    constraints: BoxConstraints.tight(const Size(16, 16)),
-                    strokeWidth: 2,
-                  )
-                : const Icon(Icons.arrow_forward_ios),
-            onTap: () => _handler.run(),
-          ),
-          ListTile(
-            title: const Text('Github'),
-            trailing: const Icon(Icons.launch),
-            onTap: () => _launchURL('https://github.com/raoxwup/haka_comic'),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-void showUpdateDialog() {
-  showDialog(
-    context: navigatorKey.currentContext!,
-    builder: (context) => AlertDialog(
-      title: const Text('更新'),
-      content: const Text('有新版本可用，是否前往下载?'),
+Future<void> showUpdateDialog(
+  BuildContext context,
+  Version version, {
+  OpenLink open = launchUrl,
+}) async {
+  final viewBuild = await showCupertinoDialog<bool>(
+    context: context,
+    builder: (dialog) => CupertinoAlertDialog(
+      title: const Text('发现新版本'),
+      content: Text('仓库已更新至 $version。可在 GitHub Actions 查看 IPA 构建进度和下载记录。'),
       actions: [
-        TextButton(child: const Text('取消'), onPressed: () => context.pop()),
-        TextButton(
-          child: const Text('前往'),
-          onPressed: () => launchUrl(
-            Uri.parse('https://github.com/raoxwup/haka_comic/releases'),
-          ),
+        CupertinoDialogAction(
+          onPressed: () => Navigator.pop(dialog, false),
+          child: const Text('稍后'),
+        ),
+        CupertinoDialogAction(
+          isDefaultAction: true,
+          onPressed: () => Navigator.pop(dialog, true),
+          child: const Text('查看构建'),
         ),
       ],
     ),
   );
+  if (viewBuild == true && context.mounted) {
+    await _open(context, Project.iosBuilds, open);
+  }
 }

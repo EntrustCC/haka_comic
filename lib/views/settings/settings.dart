@@ -1,4 +1,9 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoIcons, CupertinoSliverNavigationBar;
 import 'package:material_ui/material_ui.dart';
+import 'package:haka_comic/config/app_config.dart';
+import 'package:haka_comic/network/proxy_config.dart';
+import 'package:haka_comic/network/utils.dart' show Api;
 import 'package:go_router/go_router.dart' hide Block;
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
@@ -18,119 +23,159 @@ import 'package:haka_comic/views/settings/theme_color.dart';
 import 'package:haka_comic/views/settings/widgets/block.dart';
 import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
 
-class Settings extends StatelessWidget {
+class Settings extends StatefulWidget {
   const Settings({super.key});
 
   @override
+  State<Settings> createState() => _SettingsState();
+}
+
+class _SettingsState extends State<Settings> {
+  Future<void> _open(String path) async {
+    await context.push(path);
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final isDark = context.brightness == Brightness.dark;
+    final conf = AppConf();
+    final background = Theme.of(context).scaffoldBackgroundColor;
+    final visible = conf.visibleCategories;
     return Scaffold(
-      backgroundColor: isDark
-          ? AppTheme.darkGroupedBackground
-          : AppTheme.groupedBackground,
-      appBar: AppBar(title: const Text('设置')),
+      backgroundColor: background,
       body: SafeArea(
-        child: ListView(
-          padding: const .fromLTRB(
-            AppTheme.pagePadding,
-            8,
-            AppTheme.pagePadding,
-            32,
+        top: false,
+        bottom: false,
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
           ),
-          children: [
-            Block(
-              title: '外观',
-              children: [
-                const t.Theme(),
-                const ThemeColor(),
-                if (isAndroid) const AppIcon(),
-              ],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            Block(
-              title: '哔咔相关',
-              children: [
-                const ChangePassword(),
-                const ChangeImageQuality(),
-                MenuListTile.withAction(
-                  icon: Icons.network_check_outlined,
-                  title: 'API切换',
-                  onTap: () => context.push('/api_settings'),
-                  subtitle: const Text('修改访问的服务器地址'),
+          slivers: [
+            CupertinoSliverNavigationBar(
+              automaticallyImplyLeading: false,
+              automaticallyImplyTitle: false,
+              transitionBetweenRoutes: false,
+              backgroundColor: background,
+              border: null,
+              largeTitle: const Text('设置'),
+              alwaysShowMiddle: false,
+              middle: const Text('设置'),
+              leading: Material(
+                type: MaterialType.transparency,
+                child: IconButton(
+                  tooltip: '返回',
+                  icon: const Icon(CupertinoIcons.back, size: 22),
+                  color: context.colorScheme.primary,
+                  onPressed: () => Navigator.maybePop(context),
                 ),
-                MenuListTile.withAction(
-                  icon: Icons.topic_outlined,
-                  title: '显示的分类',
-                  onTap: () => context.push('/visible_categories'),
-                  subtitle: const Text('可设置分类页显示哪些分类'),
-                ),
-                MenuListTile.withAction(
-                  icon: Icons.label_off_outlined,
-                  title: '屏蔽',
-                  onTap: () => context.push('/block_settings'),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: AppTheme.sectionGap),
-            Block(
-              title: '代理',
-              children: [
-                MenuListTile.withAction(
-                  icon: Icons.hub_outlined,
-                  title: 'SOCKS5代理',
-                  onTap: () => context.push('/proxy_settings'),
+            SliverToBoxAdapter(
+              child: SafeArea(
+                top: false,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppTheme.pagePadding,
+                        8,
+                        AppTheme.pagePadding,
+                        32,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 26,
+                        children: [
+                          Block(
+                            title: '外观',
+                            children: [
+                              const t.Theme(),
+                              const ThemeColor(),
+                              if (isAndroid) const AppIcon(),
+                            ],
+                          ),
+                          Block(
+                            title: '浏览与阅读',
+                            children: [
+                              const ChangeImageQuality(),
+                              BrowseMode(
+                                onChanged: (mode) =>
+                                    setState(() => conf.comicBlockMode = mode),
+                              ),
+                              if (conf.comicBlockMode == ComicBlockMode.simple)
+                                const ComicBlockScale(),
+                              const Pager(),
+                              MenuListTile.withAction(
+                                icon: CupertinoIcons.square_grid_2x2,
+                                title: '首页分类',
+                                value: visible.isEmpty
+                                    ? '全部'
+                                    : '已选 ${visible.length} 项',
+                                onTap: () => _open('/visible_categories'),
+                              ),
+                              MenuListTile.withAction(
+                                icon: CupertinoIcons.hand_raised,
+                                title: '内容屏蔽',
+                                onTap: () => _open('/block_settings'),
+                              ),
+                            ],
+                          ),
+                          Block(
+                            title: '网络与存储',
+                            children: [
+                              MenuListTile.withAction(
+                                icon: CupertinoIcons.globe,
+                                title: 'API 服务器',
+                                value: conf.api == Api.picacomic
+                                    ? '官方直连'
+                                    : 'CDN 中转',
+                                onTap: () => _open('/api_settings'),
+                              ),
+                              MenuListTile.withAction(
+                                icon: CupertinoIcons.wifi,
+                                title: 'SOCKS5 代理',
+                                value: conf.proxyConfig.mode == ProxyMode.socks5
+                                    ? '已开启'
+                                    : '已关闭',
+                                onTap: () => _open('/proxy_settings'),
+                              ),
+                              if (!isIOS) const DownloadPathSetting(),
+                              MenuListTile.withAction(
+                                icon: CupertinoIcons.cloud_upload,
+                                title: 'WebDAV 备份',
+                                onTap: () => _open('/webdav'),
+                              ),
+                              const ClearCache(),
+                            ],
+                          ),
+                          const Block(
+                            title: '账号与隐私',
+                            children: [Auth(), ChangePassword()],
+                          ),
+                          Block(
+                            title: '其他',
+                            children: [
+                              MenuListTile.withAction(
+                                icon: CupertinoIcons.doc_text,
+                                title: '日志',
+                                onTap: () => _open('/logs'),
+                              ),
+                              MenuListTile.withAction(
+                                icon: CupertinoIcons.info_circle,
+                                title: '关于',
+                                onTap: () => _open('/about'),
+                              ),
+                            ],
+                          ),
+                          const Block(children: [Logout()]),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ],
+              ),
             ),
-            const SizedBox(height: AppTheme.sectionGap),
-            const Block(
-              title: '浏览',
-              children: [BrowseMode(), Pager(), ComicBlockScale()],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            Block(
-              title: '备份',
-              children: [
-                MenuListTile.withAction(
-                  icon: Icons.backup_outlined,
-                  title: 'WebDAV',
-                  onTap: () {
-                    context.push('/webdav');
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            Block(
-              title: '通用',
-              children: [
-                if (!isIOS) const DownloadPathSetting(),
-                const ClearCache(),
-                const Auth(),
-                MenuListTile.withAction(
-                  icon: Icons.info_outline,
-                  title: '关于',
-                  onTap: () {
-                    context.push('/about');
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            Block(
-              title: '调试',
-              children: [
-                MenuListTile.withAction(
-                  icon: Icons.bug_report_outlined,
-                  title: '日志',
-                  onTap: () {
-                    context.push('/logs');
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: AppTheme.sectionGap),
-            const Block(children: [Logout()]),
           ],
         ),
       ),

@@ -1,18 +1,17 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-import 'package:haka_comic/config/app_config.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoActivityIndicator, CupertinoIcons;
+import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/mixin/pagination.dart';
 import 'package:haka_comic/providers/block_provider.dart';
 import 'package:haka_comic/providers/search_provider.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
+import 'package:haka_comic/views/search/search_bar.dart';
 import 'package:haka_comic/views/comics/common_pagination_footer.dart';
 import 'package:haka_comic/views/comics/common_tmi_list.dart';
 import 'package:haka_comic/views/comics/page_selector.dart';
-import 'package:haka_comic/views/search/filter_panel.dart';
-import 'package:haka_comic/views/settings/browse_mode.dart';
 import 'package:haka_comic/widgets/error_page.dart';
 import 'package:provider/provider.dart';
 
@@ -22,8 +21,10 @@ class SearchComics extends StatefulWidget {
     required this.keyword,
     this.sortType = ComicSortType.dd,
     this.categories = const {},
+    this.fetch = searchComics,
   });
 
+  final Future<SearchResponse> Function(SearchPayload) fetch;
   final String keyword;
   final ComicSortType sortType;
   final Set<String> categories;
@@ -32,171 +33,184 @@ class SearchComics extends StatefulWidget {
   State<SearchComics> createState() => _SearchComicsState();
 }
 
-class _SearchComicsState extends State<SearchComics>
-    with RequestMixin, PaginationMixin {
-  final _searchController = TextEditingController();
-
-  late final _handler = searchComics.useRequest(
-    defaultParams: SearchPayload(
-      keyword: widget.keyword,
-      page: _page,
-      sort: widget.sortType,
-      categories: widget.categories,
-    ),
-    onSuccess: (data, _) {
-      Log.i('Search comics success', data.toString());
-    },
-    onError: (e, _) {
-      Log.e('Search comics error', error: e);
-    },
-    reducer: pagination
-        ? null
-        : (prev, current) {
-            if (prev == null) return current;
-            return current.copyWith.comics(
-              docs: [...prev.comics.docs, ...current.comics.docs],
-            );
-          },
-  );
-
-  int _page = 1;
-  ComicSortType _sortType = ComicSortType.dd;
-  Set<String> _categories = {};
-
-  @override
-  List<RequestHandler> registerHandler() => [_handler];
-
-  @override
-  Future<void> loadMore() async {
-    final pages = _handler.state.data?.comics.pages ?? 1;
-    if (_page >= pages) return;
-    await _onPageChange(_page + 1);
-  }
+class _SearchComicsState extends State<SearchComics> with PaginationMixin {
+  late final _searchController = TextEditingController(text: widget.keyword);
+  late String _keyword = widget.keyword;
+  late ComicSortType _sortType = widget.sortType;
+  late Set<String> _categories = Set.of(widget.categories);
+  SearchResponse? _result;
+  Object? _error;
+  bool _loading = false;
+  int _request = 0;
+  int _requestedPage = 1;
 
   @override
   void initState() {
     super.initState();
-
-    _searchController.text = widget.keyword;
-    _sortType = widget.sortType;
-    _categories = Set.of(widget.categories);
+    _load(1);
   }
 
-  Future<void> _onPageChange(int page) async {
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Future<void> loadMore() async {
+    final current = _result?.comics;
+    if (_loading ||
+        _error != null ||
+        current == null ||
+        current.page >= current.pages) {
+      return;
+    }
+    await _load(current.page + 1);
+  }
+
+  Future<void> _load(int page) async {
+    final request = ++_request;
+    final append = !pagination && page > 1;
     setState(() {
-      _page = page;
+      _requestedPage = page;
+      _loading = true;
+      _error = null;
+      if (!append) _result = null;
     });
-    await _handler.run(
-      SearchPayload(
-        keyword: _searchController.text,
-        page: page,
-        sort: _sortType,
-        categories: _categories,
-      ),
-    );
+    try {
+      final response = await widget.fetch(
+        SearchPayload(
+          keyword: _keyword,
+          page: page,
+          sort: _sortType,
+          categories: _categories,
+        ),
+      );
+      // 输入新关键词后，旧请求即使更晚返回也不能覆盖当前结果。
+      if (!mounted || request != _request) return;
+      setState(() {
+        _result = append && _result != null
+            ? response.copyWith.comics(
+                docs: [..._result!.comics.docs, ...response.comics.docs],
+              )
+            : response;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || request != _request) return;
+      Log.e('Search comics error', error: e);
+      setState(() {
+        _error = e;
+        _loading = false;
+      });
+    }
   }
 
-  bool get isSimpleMode => AppConf().comicBlockMode == ComicBlockMode.simple;
+  void _submit(String value) {
+    final keyword = value.trim();
+    if (keyword.isEmpty) return;
+    _searchController.text = keyword;
+    _keyword = keyword;
+    context.read<SearchProvider>().add(keyword);
+    _load(1);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: TextField(
-          controller: _searchController,
-          textAlignVertical: TextAlignVertical.center,
-          decoration: InputDecoration(
-            hintText: '搜索',
-            border: InputBorder.none,
-            suffixIcon: IconButton(
-              onPressed: () {
-                if (_searchController.text.isEmpty) {
-                  context.pop();
-                } else {
-                  _searchController.clear();
-                }
-              },
-              icon: const Icon(Icons.close),
-            ),
-          ),
-          onSubmitted: (value) {
-            if (value.isNotEmpty) {
-              context.read<SearchProvider>().add(value);
-              _onPageChange(1);
-            }
-          },
-        ),
-        actions: [
-          IconButton(
-            tooltip: '筛选',
-            icon: const Icon(Icons.filter_list),
-            onPressed: _buildFilterPanel,
-          ),
-        ],
+      appBar: comicSearchBar(
+        context,
+        controller: _searchController,
+        sort: _sortType,
+        categories: _categories,
+        onSubmitted: _submit,
+        onFilter: ({required type, required categories}) {
+          _sortType = type;
+          _categories = categories;
+          final draft = _searchController.text.trim();
+          if (draft.isNotEmpty && draft != _keyword) {
+            _submit(draft);
+          } else {
+            _searchController.text = _keyword;
+            _load(1);
+          }
+        },
       ),
-      body: switch (_handler.state) {
-        RequestState(:final data) when data != null => CommonTMIList(
-          controller: pagination ? null : scrollController,
-          comics: context.filtered(data.comics.docs),
-          pageSelectorBuilder: pagination
-              ? (context) => PageSelector(
-                  currentPage: _page,
-                  pages: data.comics.pages,
-                  onPageChange: _onPageChange,
-                )
-              : null,
-          footerBuilder: pagination
-              ? null
-              : (context) {
-                  final loading = _handler.state.loading;
-                  return CommonPaginationFooter(loading: loading);
-                },
-        ),
-        Error(:final error) => ErrorPage(
-          errorMessage: error.toString(),
-          onRetry: _handler.refresh,
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+      body: _body(context),
     );
   }
 
-  void _buildFilterPanel() {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return FilterPanel(
-          sortType: _sortType,
-          categories: _categories,
-          onFilter: _onFilter,
-        );
-      },
-    );
-  }
-
-  void _onFilter({
-    required Set<String> categories,
-    required ComicSortType type,
-  }) {
-    if (_categories.length == categories.length &&
-        _categories.containsAll(categories) &&
-        type == _sortType) {
-      return;
+  Widget _body(BuildContext context) {
+    final data = _result?.comics;
+    if (data == null) {
+      if (_loading) return const Center(child: CupertinoActivityIndicator());
+      return ErrorPage(
+        errorMessage: '搜索失败，请检查网络连接',
+        onRetry: () => _load(_requestedPage),
+      );
     }
-    final nextCategories = Set.of(categories);
-    setState(() {
-      _categories = nextCategories;
-      _sortType = type;
-      _page = 1;
-    });
-    _handler.mutate(SearchResponse.empty);
-    _handler.run(
-      SearchPayload(
-        keyword: _searchController.text,
-        page: 1,
-        sort: type,
-        categories: nextCategories,
-      ),
+    final comics = context.filtered(data.docs);
+    if (comics.isEmpty && data.pages <= 1) {
+      return Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                CupertinoIcons.search,
+                size: 40,
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '没有找到“$_keyword”',
+                style: context.textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                data.docs.isEmpty ? '换个关键词或调整筛选条件' : '当前结果已被屏蔽',
+                textAlign: TextAlign.center,
+              ),
+              if (_categories.isNotEmpty)
+                TextButton(
+                  onPressed: () {
+                    _categories = {};
+                    _load(1);
+                  },
+                  child: const Text('清除分类筛选'),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+    return CommonTMIList(
+      controller: pagination ? null : scrollController,
+      comics: comics,
+      pageSelectorBuilder: pagination
+          ? (context) => PageSelector(
+              currentPage: data.page,
+              pages: data.pages,
+              onPageChange: _load,
+            )
+          : null,
+      footerBuilder: pagination
+          ? null
+          : (context) {
+              if (_error != null || (!_loading && data.page < data.pages)) {
+                return SliverToBoxAdapter(
+                  child: Center(
+                    child: TextButton(
+                      onPressed: () => _load(data.page + 1),
+                      child: Text(_error == null ? '加载更多' : '加载失败，点按重试'),
+                    ),
+                  ),
+                );
+              }
+              return CommonPaginationFooter(loading: _loading);
+            },
     );
   }
 }

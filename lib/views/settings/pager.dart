@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
@@ -10,36 +11,14 @@ class Pager extends StatefulWidget {
 }
 
 class _PagerState extends State<Pager> {
-  bool _pagination = AppConf().pagination;
-  final maps = {'分页': true, '连续': false};
-
   @override
   Widget build(BuildContext context) {
-    return MenuListTile.withValue(
-      icon: Icons.unfold_more_outlined,
-      title: '分页模式',
-      value: _pagination ? '分页' : '连续',
-      subtitle: const Text('设置列表是无限滚动还是分页加载'),
-      items: maps.entries.map((entry) {
-        return PopupMenuItem(
-          value: entry.value,
-          child: ListTile(
-            leading: Icon(
-              _pagination == entry.value
-                  ? Icons.check_circle
-                  : Icons.radio_button_unchecked,
-              color: Theme.of(context).primaryColor,
-            ),
-            title: Text(entry.key),
-          ),
-        );
-      }).toList(),
-      onSelected: (value) {
-        setState(() {
-          _pagination = value;
-          AppConf().pagination = value;
-        });
-      },
+    return MenuListTile<bool>.withValue(
+      icon: CupertinoIcons.arrow_up_arrow_down,
+      title: '列表加载方式',
+      current: AppConf().pagination,
+      options: const {true: '分页加载', false: '连续滚动'},
+      onSelected: (value) => setState(() => AppConf().pagination = value),
     );
   }
 }

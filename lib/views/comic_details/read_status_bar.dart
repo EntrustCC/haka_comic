@@ -4,10 +4,7 @@ import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 
 class ReadStatusBar extends StatelessWidget {
-  const ReadStatusBar({
-    super.key,
-    required this.readRecord,
-  });
+  const ReadStatusBar({super.key, required this.readRecord});
 
   final ComicReadRecord? readRecord;
 
@@ -15,30 +12,22 @@ class ReadStatusBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (readRecord == null) return const SizedBox.shrink();
 
-    final isDark = context.brightness == Brightness.dark;
-    final tint = context.colorScheme.primary;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-        color: isDark ? AppTheme.darkFill : AppTheme.fill,
-      ),
-      child: Row(
-        spacing: 8,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.bookmark, color: tint, size: 15),
-          Expanded(
-            child: Text(
-              '上次阅读到${readRecord!.chapterTitle} P${readRecord!.pageNo + 1}',
-              style: AppTheme.caption.copyWith(color: tint, fontSize: 13),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+    final record = readRecord!;
+    return Row(
+      spacing: 6,
+      children: [
+        Icon(Icons.bookmark, color: context.colorScheme.primary, size: 16),
+        Expanded(
+          child: Text(
+            '第 ${record.pageNo + 1} 页 · ${record.chapterTitle}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.subhead.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

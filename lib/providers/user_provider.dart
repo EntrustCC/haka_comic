@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/network/http.dart' hide register;
+import 'package:haka_comic/network/models.dart' show ActionResponse;
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/widgets/toast.dart';
@@ -36,7 +37,18 @@ class UserProvider extends RequestProvider {
     },
   );
 
-  UserProvider() {
+  final Future<ActionResponse> Function(String) _favorite;
+  int _favoritesRevision = 0;
+  int get favoritesRevision => _favoritesRevision;
+
+  Future<ActionResponse> toggleFavorite(String id) async {
+    final response = await _favorite(id);
+    _favoritesRevision++;
+    notifyListeners();
+    return response;
+  }
+
+  UserProvider({this._favorite = favoriteComic}) {
     register(userHandler);
   }
 }

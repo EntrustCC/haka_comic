@@ -11,6 +11,17 @@ void main() {
     );
   }
 
+  test(
+    'a tall image covering the viewport counts before its bottom is visible',
+    () {
+      final index = currentVerticalPageIndex([
+        position(1, -1.5, -0.3),
+        position(2, -0.3, 2.8),
+      ], imageCount: 3);
+      expect(index, 2);
+    },
+  );
+
   test('ignores chapter footer when choosing vertical reader page', () {
     final index = currentVerticalPageIndex([
       position(0, 0.0, 0.7),

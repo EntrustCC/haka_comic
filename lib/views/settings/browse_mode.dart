@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
@@ -18,41 +19,20 @@ enum ComicBlockMode {
   }
 }
 
-class BrowseMode extends StatefulWidget {
-  const BrowseMode({super.key});
-
-  @override
-  State<BrowseMode> createState() => _BrowseModeState();
-}
-
-class _BrowseModeState extends State<BrowseMode> {
-  ComicBlockMode _mode = AppConf().comicBlockMode;
+class BrowseMode extends StatelessWidget {
+  const BrowseMode({super.key, required this.onChanged});
+  final ValueChanged<ComicBlockMode> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return MenuListTile.withValue(
-      icon: Icons.view_day_outlined,
-      title: '漫画块',
-      value: _mode.displayName,
-      subtitle: const Text('选择列表中漫画块的显示模式'),
-      items: ComicBlockMode.values.map((mode) {
-        return PopupMenuItem(
-          value: mode,
-          child: ListTile(
-            leading: Icon(
-              _mode == mode ? Icons.check_circle : Icons.radio_button_unchecked,
-              color: Theme.of(context).primaryColor,
-            ),
-            title: Text(mode.displayName),
-          ),
-        );
-      }).toList(),
-      onSelected: (value) {
-        setState(() {
-          _mode = value;
-          AppConf().comicBlockMode = value;
-        });
+    return MenuListTile<ComicBlockMode>.withValue(
+      icon: CupertinoIcons.rectangle_grid_1x2,
+      title: '列表样式',
+      current: AppConf().comicBlockMode,
+      options: {
+        for (final mode in ComicBlockMode.values) mode: mode.displayName,
       },
+      onSelected: onChanged,
     );
   }
 }

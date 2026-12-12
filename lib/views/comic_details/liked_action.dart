@@ -2,15 +2,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/widgets/ios/ios_pill_button.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:haka_comic/views/comic_details/action_button.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class LikedAction extends StatefulWidget {
-  const LikedAction({super.key, required this.id, required this.isLiked});
+  const LikedAction({
+    super.key,
+    required this.id,
+    required this.isLiked,
+    this.onChanged,
+  });
 
   final String id;
 
   final bool isLiked;
+  final ValueChanged<bool>? onChanged;
 
   @override
   State<LikedAction> createState() => _LikedActionState();
@@ -28,10 +35,12 @@ class _LikedActionState extends State<LikedAction>
     },
     onError: (e, _) {
       Log.e('Like comic error', error: e);
+      if (!mounted) return;
       Toast.show(message: '点赞失败');
       setState(() {
         _isLiked = !_isLiked;
       });
+      widget.onChanged?.call(_isLiked);
     },
   );
 
@@ -59,23 +68,27 @@ class _LikedActionState extends State<LikedAction>
   }
 
   void _handlePress() {
+    if (handler.state.loading) return;
     setState(() {
       _isLiked = !_isLiked;
     });
-    _controller.forward(from: 0);
+    if (!MediaQuery.disableAnimationsOf(context)) _controller.forward(from: 0);
 
+    widget.onChanged?.call(_isLiked);
     handler.run(widget.id);
   }
 
   @override
   Widget build(BuildContext context) {
-    return IosPillButton(
+    return DetailAction(
       label: '点赞',
       selected: _isLiked,
       onPressed: _handlePress,
       icon: ScaleTransition(
         scale: _animation,
-        child: Icon(_isLiked ? Icons.favorite : Icons.favorite_border),
+        child: Icon(
+          _isLiked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+        ),
       ),
     );
   }

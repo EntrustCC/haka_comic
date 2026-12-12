@@ -45,8 +45,9 @@ class IosGroupedSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = context.brightness == Brightness.dark;
     final sep = isDark ? AppTheme.darkSeparator : AppTheme.separator;
-    final secondary =
-        isDark ? AppTheme.darkSecondaryLabel : AppTheme.secondaryLabel;
+    final secondary = isDark
+        ? AppTheme.darkSecondaryLabel
+        : AppTheme.secondaryLabel;
     final indent = dividerIndent ?? (hasLeading ? 52 : AppTheme.sectionInset);
 
     return Column(
@@ -61,9 +62,12 @@ class IosGroupedSection extends StatelessWidget {
               AppTheme.sectionInset,
               7,
             ),
-            child: Text(
-              header!.toUpperCase(),
-              style: AppTheme.sectionHeader.copyWith(color: secondary),
+            child: Semantics(
+              header: true,
+              child: Text(
+                header!,
+                style: AppTheme.sectionHeader.copyWith(color: secondary),
+              ),
             ),
           ),
         // 用 Material 而不是 Container 承载背景色：

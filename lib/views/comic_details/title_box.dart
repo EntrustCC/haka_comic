@@ -22,8 +22,12 @@ class TitleBox extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(title, style: context.textTheme.titleMedium),
-            const Spacer(),
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(title, style: context.textTheme.titleLarge),
+              ),
+            ),
             ...actions,
           ],
         ),

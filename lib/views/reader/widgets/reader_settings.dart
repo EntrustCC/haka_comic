@@ -49,18 +49,28 @@ class _ReaderSettingsState extends State<ReaderSettings> {
     final volumeDownAction = context.reader.volumeDownAction;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('阅读设置')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        centerTitle: true,
+        title: const Text('阅读设置'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('完成'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           children: [
-            SwitchListTile(
+            SwitchListTile.adaptive(
               value: showPageNumbers,
               onChanged: (v) {
                 context.stateReader.toggleShowPageNumbers();
               },
               title: const Text('显示页码'),
             ),
-            SwitchListTile(
+            SwitchListTile.adaptive(
               title: const Text('深色模式下调暗漫画'),
               value: dimPagesInDarkMode,
               onChanged: (value) =>
@@ -70,8 +80,7 @@ class _ReaderSettingsState extends State<ReaderSettings> {
               valueListenable: slipFactor,
               builder: (context, value, child) {
                 return ListTile(
-                  title: const Text('滑动距离'),
-                  trailing: Text('$value * 屏高'),
+                  title: Text('每次翻动屏幕高度的 ${(value * 100).round()}%'),
                   subtitle: Column(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 5,
@@ -94,8 +103,7 @@ class _ReaderSettingsState extends State<ReaderSettings> {
               },
             ),
             ListTile(
-              title: const Text('漫画宽度'),
-              trailing: Text('$widthRatio * 屏宽'),
+              title: Text('漫画宽度 · ${(widthRatio * 100).round()}%'),
               subtitle: Column(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 5,
@@ -119,7 +127,7 @@ class _ReaderSettingsState extends State<ReaderSettings> {
             ValueListenableBuilder(
               valueListenable: enableGesture,
               builder: (context, value, child) {
-                return SwitchListTile(
+                return SwitchListTile.adaptive(
                   value: value,
                   onChanged: (value) {
                     AppConf().enableGesture = value;
@@ -134,8 +142,7 @@ class _ReaderSettingsState extends State<ReaderSettings> {
               valueListenable: verticalCenterFraction,
               builder: (context, value, child) {
                 return ListTile(
-                  title: const Text('条漫菜单呼出占比'),
-                  trailing: Text('$value * 屏高'),
+                  title: Text('上下滚动时，中间 ${(value * 100).round()}% 唤出菜单'),
                   subtitle: Column(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 5,
@@ -163,13 +170,12 @@ class _ReaderSettingsState extends State<ReaderSettings> {
               valueListenable: horizontalCenterFraction,
               builder: (context, value, child) {
                 return ListTile(
-                  title: const Text('页漫菜单呼出占比'),
-                  trailing: Text('$value * 屏宽'),
+                  title: Text('左右翻页时，中间 ${(value * 100).round()}% 唤出菜单'),
                   subtitle: Column(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 5,
                     children: [
-                      const Text('效果与“条漫菜单呼出占比”相同，但用于横向阅读模式。'),
+                      const Text('点按中间区域显示工具栏，点按左右两侧翻页。'),
                       Slider(
                         padding: const .symmetric(horizontal: 0.0),
                         value: value * 10,
@@ -189,7 +195,7 @@ class _ReaderSettingsState extends State<ReaderSettings> {
             ValueListenableBuilder(
               valueListenable: enablePageAnimation,
               builder: (context, value, child) {
-                return SwitchListTile(
+                return SwitchListTile.adaptive(
                   value: value,
                   onChanged: (value) {
                     AppConf().enablePageAnimation = value;
@@ -203,7 +209,7 @@ class _ReaderSettingsState extends State<ReaderSettings> {
             ValueListenableBuilder(
               valueListenable: enableVolume,
               builder: (context, value, child) {
-                return SwitchListTile(
+                return SwitchListTile.adaptive(
                   value: value,
                   onChanged: (value) {
                     AppConf().enableVolume = value;
@@ -226,8 +232,7 @@ class _ReaderSettingsState extends State<ReaderSettings> {
               valueListenable: preloadImageCount,
               builder: (context, value, child) {
                 return ListTile(
-                  title: const Text('预加载图片数量'),
-                  trailing: Text('$value张'),
+                  title: Text('提前加载 $value 张图片'),
                   subtitle: Column(
                     mainAxisSize: MainAxisSize.min,
                     spacing: 5,

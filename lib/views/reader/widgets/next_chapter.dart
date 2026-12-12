@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+
 import 'package:flutter/services.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/utils/extension.dart';
@@ -26,7 +28,9 @@ class _ReaderNextChapterState extends State<ReaderNextChapter> {
     final pageNo = provider.pageNo;
     final total = provider.pageCount;
 
-    return !provider.isLastChapter &&
+    return !provider.showToolbar &&
+        !provider.isPageTurning &&
+        !provider.isLastChapter &&
         !state.loading &&
         images.isNotEmpty &&
         pageNo >= total - 2;
@@ -56,17 +60,25 @@ class _ReaderNextChapterState extends State<ReaderNextChapter> {
   @override
   Widget build(BuildContext context) {
     final isShow = context.selector(_shouldShow);
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200);
     final button = AnimatedOpacity(
-      duration: const Duration(milliseconds: 200),
+      duration: duration,
       opacity: isShow ? 1.0 : 0.0,
       child: AnimatedScale(
-        duration: const Duration(milliseconds: 200),
+        duration: duration,
         scale: isShow ? 1.0 : 0.0,
         child: SizedBox.square(
           dimension: _buttonSize,
           child: FloatingActionButton(
             onPressed: context.reader.goNext,
-            child: const Icon(Icons.skip_next),
+            heroTag: null,
+            shape: const CircleBorder(),
+            elevation: 2,
+            foregroundColor: context.colorScheme.onPrimary,
+            backgroundColor: context.colorScheme.primary,
+            child: const Icon(CupertinoIcons.forward_end, semanticLabel: '下一章'),
           ),
         ),
       ),
@@ -143,7 +155,7 @@ class _HomeOutline extends CustomPainter {
       ..addRRect(
         RRect.fromRectAndRadius(
           (Offset.zero & size).deflate(1),
-          const Radius.circular(16),
+          Radius.circular(size.shortestSide / 2),
         ),
       );
     final paint = Paint()

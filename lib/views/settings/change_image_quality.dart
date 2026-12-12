@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/network/utils.dart';
@@ -11,32 +12,16 @@ class ChangeImageQuality extends StatefulWidget {
 }
 
 class _ChangeImageQualityState extends State<ChangeImageQuality> {
-  ImageQuality _imageQuality = AppConf().imageQuality;
-
   @override
   Widget build(BuildContext context) {
-    return MenuListTile.withValue(
-      icon: Icons.image_outlined,
+    return MenuListTile<ImageQuality>.withValue(
+      icon: CupertinoIcons.photo,
       title: '图片质量',
-      value: _imageQuality.displayName,
-      items: ImageQuality.values.map((imageQuality) {
-        return PopupMenuItem(
-          value: imageQuality,
-          child: ListTile(
-            leading: Icon(
-              _imageQuality == imageQuality
-                  ? Icons.check_circle
-                  : Icons.radio_button_unchecked,
-              color: Theme.of(context).primaryColor,
-            ),
-            title: Text(imageQuality.displayName),
-          ),
-        );
-      }).toList(),
-      onSelected: (value) => setState(() {
-        _imageQuality = value;
-        AppConf().imageQuality = value;
-      }),
+      current: AppConf().imageQuality,
+      options: {
+        for (final quality in ImageQuality.values) quality: quality.displayName,
+      },
+      onSelected: (value) => setState(() => AppConf().imageQuality = value),
     );
   }
 }

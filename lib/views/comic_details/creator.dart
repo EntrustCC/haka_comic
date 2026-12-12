@@ -1,8 +1,9 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/network/models.dart';
+import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/widgets/ui_image.dart';
+import 'package:haka_comic/widgets/ui_avatar.dart';
 
 class ComicCreator extends StatelessWidget {
   const ComicCreator({
@@ -10,49 +11,57 @@ class ComicCreator extends StatelessWidget {
     required this.creator,
     required this.updatedAt,
   });
-
   final Creator? creator;
-
   final String? updatedAt;
 
   @override
   Widget build(BuildContext context) {
-    final String time = updatedAt == null
-        ? ''
-        : DateTime.parse(updatedAt!).toString().split(' ')[0];
-    return InkWell(
-      onTap: () => showCreator(context, creator),
-      borderRadius: const BorderRadius.all(Radius.circular(8)),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-        decoration: BoxDecoration(
-          color: context.colorScheme.surfaceContainer,
-          borderRadius: const BorderRadius.all(Radius.circular(8)),
-        ),
-        child: Row(
-          spacing: 8,
-          children: [
-            UiImage(
-              shape: .circle,
-              url: creator?.avatar?.url ?? '',
-              cacheKey: creator?.avatar?.cacheKey,
-              width: 40,
-              height: 40,
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 5,
-              children: [
-                Text(
-                  creator?.name ?? '',
-                  style: context.textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+    final colors = Theme.of(context).colorScheme;
+    final date = DateTime.tryParse(updatedAt ?? '')?.toLocal();
+    return Material(
+      color: colors.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: creator == null ? null : () => showCreator(context, creator),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              UiAvatar(source: creator?.avatar, size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      creator?.name ?? '未知上传者',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.rowTitle.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      date == null
+                          ? '上传者'
+                          : '上传者 · ${date.year}年${date.month}月${date.day}日更新',
+                      style: AppTheme.sectionHeader.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(time, style: context.textTheme.bodySmall),
-              ],
-            ),
-          ],
+              ),
+              Icon(
+                CupertinoIcons.chevron_right,
+                size: 15,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -7,6 +7,10 @@ import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/widgets/button.dart';
+import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:haka_comic/utils/extension.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -23,7 +27,7 @@ class _LoginState extends State<Login> with RequestMixin {
   late final handler = login.useRequest(
     manual: true,
     onSuccess: (data, params) {
-      Log.i('Sign in success', data.toString());
+      if (!mounted) return;
       AppConf().email = params.email;
       AppConf().password = params.password;
       AppConf().token = data.token;
@@ -31,7 +35,7 @@ class _LoginState extends State<Login> with RequestMixin {
     },
     onError: (e, _) {
       Log.e('Sign in failed', error: e);
-      showSnackBar(e.toString());
+      if (mounted) showSnackBar(e.toString());
     },
   );
 
@@ -41,9 +45,15 @@ class _LoginState extends State<Login> with RequestMixin {
   bool _showPassword = false;
 
   void _login() {
+    if (handler.state.loading ||
+        _emailController.text.trim().isEmpty ||
+        _passwordController.text.isEmpty) {
+      return;
+    }
+    FocusScope.of(context).unfocus();
     handler.run(
       LoginPayload(
-        email: _emailController.text,
+        email: _emailController.text.trim(),
         password: _passwordController.text,
       ),
     );
@@ -72,15 +82,36 @@ class _LoginState extends State<Login> with RequestMixin {
     return Scaffold(
       body: Stack(
         children: [
-          SingleChildScrollView(
+          SafeArea(
             child: Center(
-              child: Column(
-                spacing: 20,
-                children: [
-                  SizedBox(height: isDesktop ? 30 : 70),
-                  Image.asset('assets/images/foreground.png', width: 180),
-                  _buildLoginForm(),
-                ],
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: const EdgeInsets.fromLTRB(20, 56, 20, 24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: Column(
+                    children: [
+                      Image.asset(
+                        'assets/images/foreground.png',
+                        width: 106,
+                        excludeFromSemantics: true,
+                      ),
+                      const SizedBox(height: 12),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'cc Comic',
+                          style: AppTheme.largeTitle.copyWith(
+                            color: context.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      _buildLoginForm(),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -135,75 +166,70 @@ class _LoginState extends State<Login> with RequestMixin {
   Widget _buildLoginForm() {
     final password = _passwordController.text;
     final email = _emailController.text;
-    final enable = password.isNotEmpty && email.isNotEmpty;
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 375),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            TextFormField(
-              controller: _emailController,
-              decoration: const InputDecoration(
-                labelText: '账号',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.person),
+    final enable = password.isNotEmpty && email.trim().isNotEmpty;
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          IosGroupedSection(
+            dividerIndent: 48,
+            children: [
+              TextFormField(
+                controller: _emailController,
+                autocorrect: false,
+                enableSuggestions: false,
+                autofillHints: const [AutofillHints.username],
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: '账号',
+                  border: InputBorder.none,
+                  prefixIcon: Icon(CupertinoIcons.person, size: 21),
+                ),
+                onChanged: _update,
+                onFieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
               ),
-              onChanged: _update,
-              onFieldSubmitted: (value) {
-                _passwordFocusNode.requestFocus();
-              },
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _passwordController,
-              obscureText: !_showPassword,
-              focusNode: _passwordFocusNode,
-              decoration: InputDecoration(
-                labelText: '密码',
-                border: const OutlineInputBorder(),
-                prefixIcon: const Icon(Icons.lock),
-                suffixIcon: password.isNotEmpty
-                    ? IconButton(
-                        onPressed: () =>
-                            setState(() => _showPassword = !_showPassword),
-                        icon: Icon(
-                          _showPassword
-                              ? Icons.visibility
-                              : Icons.visibility_off,
+              TextFormField(
+                controller: _passwordController,
+                obscureText: !_showPassword,
+                focusNode: _passwordFocusNode,
+                autocorrect: false,
+                enableSuggestions: false,
+                autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: '密码',
+                  border: InputBorder.none,
+                  prefixIcon: const Icon(CupertinoIcons.lock, size: 21),
+                  suffixIcon: password.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: _showPassword ? '隐藏密码' : '显示密码',
+                          onPressed: () =>
+                              setState(() => _showPassword = !_showPassword),
+                          icon: Icon(
+                            _showPassword
+                                ? CupertinoIcons.eye_slash
+                                : CupertinoIcons.eye,
+                          ),
                         ),
-                      )
-                    : null,
+                ),
+                onChanged: _update,
+                onFieldSubmitted: (_) => _login(),
               ),
-              onChanged: _update,
-              onFieldSubmitted: (value) => enable ? _login() : null,
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: Button.filled(
-                    onPressed: enable ? _login : null,
-                    isLoading: handler.state.loading,
-                    child: const Text('登录'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 5),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                const Text('没有账号？'),
-                TextButton(
-                  onPressed: () => context.push('/register'),
-                  child: const Text('注册'),
-                ),
-              ],
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Button.filled(
+            onPressed: enable ? _login : null,
+            isLoading: handler.state.loading,
+            child: const Text('登录'),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () => context.push('/register'),
+            child: const Text('注册新账号'),
+          ),
+        ],
       ),
     );
   }

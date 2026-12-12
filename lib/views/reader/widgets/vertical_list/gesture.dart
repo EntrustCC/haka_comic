@@ -3,6 +3,7 @@ import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
+import 'package:haka_comic/views/reader/providers/reader_provider.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 class GestureWrapper extends StatefulWidget {
@@ -50,6 +51,7 @@ class _GestureWrapperState extends State<GestureWrapper>
     if (_isScrollable != shouldBeScrollable) {
       _isScrollable = shouldBeScrollable;
       WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
         context.stateReader.physics = _isScrollable
             ? const BouncingScrollPhysics()
             : const NeverScrollableScrollPhysics();
@@ -81,6 +83,11 @@ class _GestureWrapperState extends State<GestureWrapper>
           ),
         )
         ..scaleByVector3(Vector3(3.0, 3.0, 1.0));
+    }
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animationController.stop();
+      _transformationController.value = endMatrix;
+      return;
     }
     _animation = Matrix4Tween(
       begin: _transformationController.value,
@@ -121,7 +128,9 @@ class _GestureWrapperState extends State<GestureWrapper>
   void _handleTap() {
     final appConf = AppConf();
 
-    if (!appConf.enableGesture) {
+    if (context.reader.showToolbar ||
+        context.reader.isPageTurning ||
+        !appConf.enableGesture) {
       widget.openOrCloseToolbar();
       return;
     }

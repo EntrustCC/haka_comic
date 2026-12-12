@@ -6,13 +6,21 @@ import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/utils/ui.dart';
+import 'package:haka_comic/views/comments/comments.dart' show messageBoardId;
+import 'package:haka_comic/views/home/navigation.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoActivityIndicator,
+        CupertinoSliverRefreshControl,
+        CupertinoIcons;
+import 'package:haka_comic/router/route_observer.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/widgets/error_page.dart';
 import 'package:haka_comic/widgets/ui_image.dart';
 
 class Categories extends StatefulWidget {
-  const Categories({super.key});
+  const Categories({super.key, this.controller, this.fetch = fetchCategories});
+  final Future<CategoriesResponse> Function() fetch;
+  final ScrollController? controller;
 
   @override
   State<Categories> createState() => _CategoriesState();
@@ -22,16 +30,43 @@ const extraMenus = [
   {"title": "排行榜", "path": "/rank", "icon": "assets/images/leaderboard.jpg"},
   {
     "title": "留言板",
-    "path": "/comments/5822a6e3ad7ede654696e482",
+    "path": "/comments/$messageBoardId",
     "icon": "assets/images/forum.jpg",
   },
   {"title": "最近更新", "path": "/comics", "icon": "assets/images/latest.jpg"},
   {"title": "随机本子", "path": "/random", "icon": "assets/images/random.jpg"},
 ];
 
-class _CategoriesState extends State<Categories> with RequestMixin {
-  final handler = fetchCategories.useRequest(
+class _CategoriesState extends State<Categories> with RequestMixin, RouteAware {
+  ModalRoute<void>? _route;
+  CategoriesResponse? _lastLoaded;
+
+  Future<void> _refresh() async {
+    if (!handler.state.loading) await handler.run();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of<void>(context);
+    if (route == _route) return;
+    routeObserver.unsubscribe(this);
+    _route = route;
+    if (route != null) routeObserver.subscribe(this, route);
+  }
+
+  @override
+  void didPopNext() => setState(() {});
+
+  @override
+  void dispose() {
+    routeObserver.unsubscribe(this);
+    super.dispose();
+  }
+
+  late final handler = widget.fetch.useRequest(
     onSuccess: (data) {
+      _lastLoaded = data;
       Log.i('Fetch categories success', data);
     },
     onError: (e) {
@@ -44,114 +79,234 @@ class _CategoriesState extends State<Categories> with RequestMixin {
 
   @override
   Widget build(BuildContext context) {
-    return switch (handler.state) {
-      Success(:final data) => Padding(
-        padding: .fromLTRB(0, context.top, 0, context.bottom),
-        child: _buildCategoryList(data.categories),
-      ),
-      Error(:final error) => ErrorPage(
-        errorMessage: error.toString(),
-        onRetry: handler.refresh,
-      ),
-      _ => const Center(child: CircularProgressIndicator()),
-    };
-  }
-
-  Widget _buildCategoryList(List<Category> categories) {
-    final visibleExtraMenus = List.of(extraMenus);
-    final visibleCategories = List<Category>.of(categories);
-    if (AppConf().visibleCategories.isNotEmpty) {
-      visibleExtraMenus.removeWhere(
-        (item) => !AppConf().visibleCategories.contains(item['title']),
-      );
-      visibleCategories.removeWhere(
-        (item) => !AppConf().visibleCategories.contains(item.title),
-      );
-    }
-    return GridView.builder(
-      scrollCacheExtent: ScrollCacheExtent.pixels(context.height * 1.5),
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: UiMode.m1(context)
-            ? 130
-            : UiMode.m2(context)
-            ? 135
-            : 140,
-        mainAxisSpacing: 14,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1 / 1.3,
-      ),
-      padding: const .symmetric(horizontal: AppTheme.pagePadding),
-      itemCount: visibleExtraMenus.length + visibleCategories.length,
-      itemBuilder: (context, index) {
-        if (index < visibleExtraMenus.length) {
-          return _buildMenuItem(visibleExtraMenus[index]);
-        }
-        final item = visibleCategories[index - visibleExtraMenus.length];
-        return _buildItem(item);
-      },
-    );
-  }
-
-  Widget _buildMenuItem(Map<String, String> item) {
-    return InkWell(
-      key: ValueKey(item['title']),
-      onTap: () => context.push(item['path']!),
-      borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-      child: Column(
-        spacing: 7,
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-              child: Image.asset(item['icon']!, fit: BoxFit.cover),
-            ),
-          ),
-          Text(
-            item['title']!,
-            style: AppTheme.caption.copyWith(
-              color: context.brightness == Brightness.dark
-                  ? AppTheme.darkLabel
-                  : AppTheme.label,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildItem(Category item) {
-    return InkWell(
-      key: ValueKey(item.title),
-      onTap: () {
-        if (item.isWeb ?? false) return;
-        context.push('/comics?c=${item.title}');
-      },
-      borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-      child: Column(
-        spacing: 7,
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-              child: UiImage(
-                url: item.thumb.url,
-                cacheKey: item.thumb.cacheKey,
-                filterQuality: .medium,
-                cacheWidth: 150,
+    final allowed = AppConf().visibleCategories;
+    bool visible(String name) => allowed.isEmpty || allowed.contains(name);
+    final shortcuts = extraMenus
+        .where((item) => visible(item['title']!))
+        .toList();
+    final available = _lastLoaded?.categories ?? const <Category>[];
+    final refreshFailed = handler.state.hasError && available.isNotEmpty;
+    final categories = available.where((item) => visible(item.title)).toList();
+    final hidden = available.isNotEmpty && categories.isEmpty;
+    return SafeArea(
+      top: !usesHomeTabs(context),
+      bottom: !usesHomeTabs(context),
+      child: CustomScrollView(
+        controller: widget.controller,
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        slivers: [
+          const HomeHeader(title: '分类', showSettings: true),
+          CupertinoSliverRefreshControl(onRefresh: _refresh),
+          if (shortcuts.isNotEmpty)
+            SliverToBoxAdapter(child: _Shortcuts(items: shortcuts)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        '浏览分类',
+                        style: AppTheme.title.copyWith(
+                          fontSize: 21,
+                          color: context.colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => context.push('/visible_categories'),
+                    child: const Text('编辑'),
+                  ),
+                ],
               ),
             ),
           ),
-          Text(
-            item.title,
-            style: AppTheme.caption.copyWith(
-              color: context.brightness == Brightness.dark
-                  ? AppTheme.darkLabel
-                  : AppTheme.label,
+          if (refreshFailed)
+            SliverToBoxAdapter(
+              child: Center(
+                child: TextButton.icon(
+                  icon: const Icon(CupertinoIcons.refresh, size: 17),
+                  label: const Text('刷新失败，轻点重试'),
+                  onPressed: _refresh,
+                ),
+              ),
             ),
-          ),
+          if (hidden ||
+              (handler.state.hasError && !refreshFailed) ||
+              (handler.state is Success && categories.isEmpty))
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  children: [
+                    Text(
+                      handler.state.hasError && !refreshFailed
+                          ? '分类加载失败'
+                          : hidden
+                          ? '没有可显示的分类'
+                          : '暂时没有分类',
+                    ),
+                    TextButton(
+                      onPressed: hidden
+                          ? () => context.push('/visible_categories')
+                          : handler.refresh,
+                      child: Text(hidden ? '选择分类' : '重新加载'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (handler.state.loading && _lastLoaded == null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Semantics(
+                  label: '正在加载分类',
+                  child: const CupertinoActivityIndicator(),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              sliver: SliverLayoutBuilder(
+                builder: (context, constraints) {
+                  final textSize = MediaQuery.textScalerOf(context).scale(14);
+                  final width = constraints.crossAxisExtent;
+                  final columns = ((width + 12) / (80 + textSize * 1.6))
+                      .floor()
+                      .clamp(1, 10);
+                  final side = (width - (columns - 1) * 12) / columns;
+                  return SliverGrid.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columns,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 10,
+                      mainAxisExtent: side + 8 + textSize * 2.8,
+                    ),
+                    itemCount: categories.length,
+                    itemBuilder: (context, index) {
+                      final item = categories[index];
+                      return Semantics(
+                        button: true,
+                        child: InkWell(
+                          key: ValueKey(item.title),
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => context.push(
+                            Uri(
+                              path: '/comics',
+                              queryParameters: {'c': item.title},
+                            ).toString(),
+                          ),
+                          child: Column(
+                            children: [
+                              SizedBox.square(
+                                dimension: side,
+                                child: UiImage(
+                                  url: item.thumb.url,
+                                  cacheKey: item.thumb.cacheKey,
+                                  filterQuality: FilterQuality.medium,
+                                  cacheWidth: side.ceil(),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                item.title,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTheme.subhead.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  color: context.colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts({required this.items});
+  final List<Map<String, String>> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colorScheme;
+    final font = MediaQuery.textScalerOf(context).scale(14);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+      child: Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final fits = box.maxWidth >= items.length * (font * 4 + 12);
+            final columns = fits
+                ? items.length
+                : (box.maxWidth >= (font * 4 + 12) * 2 ? 2 : 1);
+            return Wrap(
+              children: [
+                for (final item in items)
+                  SizedBox(
+                    width: box.maxWidth / columns,
+                    child: Semantics(
+                      button: true,
+                      child: InkWell(
+                        onTap: () => context.push(item['path']!),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                            horizontal: 4,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(11),
+                                child: Image.asset(
+                                  item['icon']!,
+                                  width: 44,
+                                  height: 44,
+                                  fit: BoxFit.cover,
+                                  excludeFromSemantics: true,
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                item['title']!,
+                                textAlign: TextAlign.center,
+                                style: AppTheme.subhead.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  color: colors.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

@@ -1,195 +1,331 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoIcons, CupertinoSliverRefreshControl;
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/comments/comment_icon.dart';
+import 'package:haka_comic/views/comments/comment_input.dart';
 import 'package:haka_comic/views/comments/comment_list_footer.dart';
+import 'package:haka_comic/views/comments/comment_tile.dart';
 import 'package:haka_comic/views/comments/thumb_up.dart';
-import 'package:haka_comic/widgets/ui_avatar.dart';
+import 'package:haka_comic/widgets/toast.dart';
 
-class SourceItem {
-  final String createdAt;
+typedef CommentBatch = ({List<CommentEntry> items, int total, int pages});
+typedef ThreadLink = ({Comment comment, ValueChanged<int> onTotal});
 
-  final String content;
-
-  final Creator user;
-
-  final String id;
-
-  final bool isLiked;
-
-  final int likesCount;
-
-  final int commentsCount;
-
-  const SourceItem({
-    required this.createdAt,
-    required this.content,
-    required this.user,
-    required this.id,
-    required this.isLiked,
-    required this.likesCount,
-    required this.commentsCount,
-  });
-}
-
-const kBottomBoxHeight = 40.0;
-
-class CommentList extends StatelessWidget {
+class CommentList extends StatefulWidget {
   const CommentList({
     super.key,
-    this.topBuilder,
-    required this.scrollController,
-    required this.data,
-    required this.loading,
-    this.onCommentIconTap,
-    this.onBottomBoxTap,
+    required this.title,
+    required this.noun,
+    required this.load,
+    this.threadPath,
+    this.original,
+    this.send,
+    this.onTotal,
+    this.onFirstPage,
+    this.autofocus = false,
+    this.reply = sendReply,
+    this.like = likeComment,
   });
 
-  final WidgetBuilder? topBuilder;
+  final String title;
+  final String noun;
+  final Future<CommentBatch> Function(int page) load;
+  final String? threadPath;
+  final Comment? original;
+  final Future<void> Function(String text)? send;
+  final Future<void> Function(SendCommentPayload) reply;
+  final Future<ActionResponse> Function(String) like;
+  final ValueChanged<int>? onTotal;
+  final ValueChanged<CommentBatch>? onFirstPage;
+  final bool autofocus;
 
-  final ScrollController scrollController;
+  @override
+  State<CommentList> createState() => _CommentListState();
+}
 
-  final List<SourceItem> data;
+class _CommentListState extends State<CommentList> {
+  final _scroll = ScrollController();
+  final _input = GlobalKey<CommentInputState>();
+  final _entries = <String, CommentEntry>{};
+  final _busyLikes = <String>{};
+  final _likes = <String, ({bool liked, int count})>{};
+  int _page = 0;
+  int _pages = 0;
+  int _total = 0;
+  int _request = 0;
+  bool _loading = false;
+  int? _failedPage;
 
-  final bool loading;
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(_nearEnd);
+    _fetch(1);
+  }
 
-  final void Function(int)? onCommentIconTap;
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
-  final VoidCallback? onBottomBoxTap;
+  void _nearEnd() {
+    final p = _scroll.position;
+    if (!_loading &&
+        _failedPage == null &&
+        _page < _pages &&
+        p.maxScrollExtent > 0 &&
+        p.extentAfter < 160 &&
+        p.pixels > 0) {
+      _fetch(_page + 1);
+    }
+  }
+
+  Future<void> _fetch(int page) async {
+    if (page != 1 && (_loading || page != _page + 1)) return;
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _failedPage = null;
+    });
+    try {
+      final result = await widget.load(page);
+      if (!mounted || _request != request) return;
+      setState(() {
+        if (page == 1) {
+          _entries.clear();
+          _likes.removeWhere((id, _) => !_busyLikes.contains(id));
+        }
+        for (final item in result.items) {
+          _entries[item.id] = item;
+        }
+        _total = result.total;
+        _pages = result.pages;
+        _page = page;
+        _loading = false;
+      });
+      widget.onTotal?.call(_total);
+      if (page == 1) widget.onFirstPage?.call(result);
+    } catch (_) {
+      if (!mounted || _request != request) return;
+      setState(() {
+        _failedPage = page;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _like(CommentEntry entry) async {
+    final id = entry.id;
+    if (!_busyLikes.add(id)) return;
+    final before = _likes[id]?.liked ?? entry.liked;
+    final count = _likes[id]?.count ?? entry.likes;
+    setState(() {});
+    try {
+      final result = await widget.like(id);
+      if (!mounted) return;
+      final liked = switch (result.action) {
+        'like' => true,
+        'unlike' => false,
+        _ => !before,
+      };
+      final next =
+          count +
+          (liked == before
+              ? 0
+              : liked
+              ? 1
+              : -1);
+      _likes[id] = (liked: liked, count: next < 0 ? 0 : next);
+    } catch (_) {
+      if (mounted) Toast.show(message: '点赞失败，请重试');
+    } finally {
+      if (mounted) setState(() => _busyLikes.remove(id));
+    }
+  }
+
+  void _setReplyCount(Comment comment, int count) {
+    if (!mounted) return;
+    final previous = _entries[comment.uid];
+    if (previous == null || previous.replies == count) return;
+    setState(() {
+      _entries[comment.uid] = CommentEntry.fromComment(
+        comment,
+        comic: previous.comic,
+        game: previous.game,
+        replyCount: count,
+      );
+    });
+    widget.onFirstPage?.call((
+      items: _entries.values.take(2).toList(),
+      total: _total,
+      pages: _pages,
+    ));
+  }
+
+  void _sent(Comment? target) {
+    if (target != null) {
+      final count =
+          _entries[target.uid]?.replies ??
+          target.totalComments ??
+          target.commentsCount;
+      _setReplyCount(target, count + 1);
+      Toast.show(message: '已回复');
+      return;
+    }
+    Toast.show(message: '${widget.noun}已发送');
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    _fetch(1);
+  }
+
+  void _open(Comment comment) {
+    FocusScope.of(context).unfocus();
+    final ThreadLink link = (
+      comment: comment,
+      onTotal: (count) {
+        _setReplyCount(comment, count);
+      },
+    );
+    context.push(widget.threadPath!, extra: link);
+  }
+
+  Widget _row(CommentEntry item) {
+    final thread = item.thread;
+    final like = _likes[item.id];
+    return CommentTile(
+      key: ValueKey(item.id),
+      item: item,
+      onThread: thread != null && widget.threadPath != null
+          ? () => _open(thread)
+          : null,
+      onReply: thread != null && widget.send != null
+          ? () => _input.currentState?.replyTo(thread)
+          : null,
+      likeButton: ThumbUp(
+        isLiked: like?.liked ?? item.liked,
+        likesCount: like?.count ?? item.likes,
+        busy: _busyLikes.contains(item.id),
+        onTap: () => _like(item),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        if (topBuilder != null) topBuilder!(context),
-        Expanded(
-          child: ListView.separated(
-            padding: .zero,
-            controller: scrollController,
-            separatorBuilder: (context, index) => const SizedBox(height: 5),
-            itemBuilder: (context, index) {
-              if (index >= data.length) {
-                return CommentListFooter(loading: loading);
-              }
-
-              final item = data[index];
-              final time = getFormattedTime(item.createdAt);
-
-              return Padding(
-                padding: const .symmetric(vertical: 8, horizontal: 15),
-                child: Row(
-                  spacing: 8,
-                  crossAxisAlignment: .start,
-                  children: [
-                    Align(
-                      alignment: .topCenter,
-                      child: InkWell(
-                        onTap: () => showCreator(context, item.user),
-                        borderRadius: .circular(8),
-                        child: UiAvatar(source: item.user.avatar, size: 40),
+    final colors = Theme.of(context).colorScheme;
+    final items = _entries.values.toList(growable: false);
+    final original = widget.original;
+    final noun = widget.noun;
+    final firstFailed = _failedPage == 1 && _page > 0;
+    return Scaffold(
+      backgroundColor: colors.surface,
+      appBar: AppBar(
+        centerTitle: true,
+        leading: IconButton(
+          tooltip: '返回',
+          icon: const Icon(CupertinoIcons.back),
+          onPressed: () => Navigator.of(
+            context,
+            rootNavigator: !Navigator.of(context).canPop(),
+          ).maybePop(),
+        ),
+        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+      body: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, box) => Column(
+            children: [
+              Expanded(
+                child: CustomScrollView(
+                  controller: _scroll,
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    CupertinoSliverRefreshControl(onRefresh: () => _fetch(1)),
+                    if (original != null)
+                      SliverToBoxAdapter(
+                        child: CommentTile(
+                          item: CommentEntry.fromComment(original),
+                          original: true,
+                          onReply: () => _input.currentState?.replyTo(null),
+                        ),
                       ),
-                    ),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: .min,
-                        crossAxisAlignment: .start,
-                        spacing: 5,
-                        children: [
-                          Text(
-                            item.user.name,
-                            style: context.textTheme.titleMedium?.copyWith(
-                              fontWeight: .bold,
-                            ),
-                            maxLines: 1,
-                            overflow: .ellipsis,
-                          ),
-                          Text(time, style: context.textTheme.bodySmall),
-                          Text(
-                            item.content,
-                            style: context.textTheme.bodyMedium,
-                          ),
-                          Row(
-                            spacing: 8,
-                            mainAxisAlignment: MainAxisAlignment.end,
+                    if (_page > 0)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 16, 16, 4),
+                          child: Row(
                             children: [
-                              ThumbUp(
-                                isLiked: item.isLiked,
-                                likesCount: item.likesCount,
-                                id: item.id,
-                              ),
-                              if (onCommentIconTap != null)
-                                CommentIcon(
-                                  onTap: () => onCommentIconTap!.call(index),
-                                  icon: const Icon(
-                                    Icons.comment_outlined,
-                                    size: 16,
-                                  ),
-                                  count: item.commentsCount,
+                              Expanded(
+                                child: Semantics(
+                                  header: true,
+                                  child: Text('全部$noun', style: AppTheme.title),
                                 ),
+                              ),
+                              Text(
+                                '$_total',
+                                style: AppTheme.subhead.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
+                    if (firstFailed)
+                      SliverToBoxAdapter(
+                        child: TextButton(
+                          onPressed: () => _fetch(1),
+                          child: const Text('刷新失败，点此重试'),
+                        ),
+                      ),
+                    SliverList.separated(
+                      itemCount: items.length,
+                      separatorBuilder: (_, _) => Divider(
+                        height: 1,
+                        indent: 68,
+                        endIndent: 16,
+                        color: colors.outlineVariant,
+                      ),
+                      itemBuilder: (_, i) => _row(items[i]),
                     ),
+                    if (!firstFailed)
+                      SliverToBoxAdapter(
+                        child: CommentListFooter(
+                          loading: _loading,
+                          failed: _failedPage != null,
+                          empty: items.isEmpty,
+                          more: _page < _pages,
+                          noun: noun,
+                          onLoad: () => _fetch(_failedPage ?? _page + 1),
+                        ),
+                      ),
                   ],
                 ),
-              );
-            },
-            itemCount: data.length + 1,
+              ),
+              if (widget.send != null)
+                CommentInput(
+                  key: _input,
+                  availableHeight: box.maxHeight,
+                  placeholder: original == null
+                      ? '写$noun…'
+                      : '回复 ${original.user.name}…',
+                  autofocus: widget.autofocus,
+                  send: widget.send!,
+                  reply: widget.reply,
+                  onSent: _sent,
+                ),
+            ],
           ),
         ),
-        if (onBottomBoxTap != null)
-          Container(
-            padding: const .symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: Theme.of(context).dividerColor,
-                  width: AppTheme.hairline,
-                ),
-              ),
-              color: context.brightness == Brightness.dark
-                  ? AppTheme.darkCardBackground
-                  : AppTheme.cardBackground,
-            ),
-            child: GestureDetector(
-              onTap: onBottomBoxTap,
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                height: kBottomBoxHeight,
-                padding: const .symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  borderRadius: .circular(99),
-                  color: context.brightness == Brightness.dark
-                      ? AppTheme.darkFill
-                      : AppTheme.fill,
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      '评论',
-                      style: AppTheme.subhead.copyWith(
-                        color: context.brightness == Brightness.dark
-                            ? AppTheme.darkTertiaryLabel
-                            : AppTheme.tertiaryLabel,
-                      ),
-                    ),
-                    const Spacer(),
-                    Icon(
-                      Icons.send,
-                      size: 16,
-                      color: context.brightness == Brightness.dark
-                          ? AppTheme.darkTertiaryLabel
-                          : AppTheme.tertiaryLabel,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }

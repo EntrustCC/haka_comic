@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart' show Tooltip;
 import 'package:haka_comic/widgets/empty.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
@@ -33,50 +33,80 @@ class BlockListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: items.isEmpty
-          ? const Empty()
-          : LayoutBuilder(
-              builder: (context, constraints) {
-                final crossAxisCount = (constraints.maxWidth / 220)
-                    .floor()
-                    .clamp(1, 6)
-                    .toInt();
-
-                return GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  itemCount: items.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: crossAxisCount,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    mainAxisExtent: 72,
+    return ColoredBox(
+      color: CupertinoColors.systemGroupedBackground.resolveFrom(context),
+      child: Column(
+        children: [
+          Expanded(
+            child: items.isEmpty
+                ? const Empty()
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                    itemCount: items.length,
+                    separatorBuilder: (context, index) => Padding(
+                      padding: const EdgeInsets.only(left: 30),
+                      child: Container(
+                        height: 1 / MediaQuery.devicePixelRatioOf(context),
+                        color: CupertinoColors.separator.resolveFrom(context),
+                      ),
+                    ),
+                    itemBuilder: (context, index) {
+                      final item = items[index];
+                      final isFirst = index == 0;
+                      final isLast = index == items.length - 1;
+                      final radius = const Radius.circular(10);
+                      return ClipRRect(
+                        key: ValueKey(item),
+                        borderRadius: BorderRadius.only(
+                          topLeft: isFirst ? radius : Radius.zero,
+                          topRight: isFirst ? radius : Radius.zero,
+                          bottomLeft: isLast ? radius : Radius.zero,
+                          bottomRight: isLast ? radius : Radius.zero,
+                        ),
+                        child: ColoredBox(
+                          color: CupertinoColors
+                              .secondarySystemGroupedBackground
+                              .resolveFrom(context),
+                          child: CupertinoListTile(
+                            title: Text(item),
+                            trailing: CupertinoButton(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(44, 44),
+                              onPressed: () async => onDelete(item),
+                              child: const Tooltip(
+                                message: '删除',
+                                child: Icon(
+                                  CupertinoIcons.delete,
+                                  size: 20,
+                                  color: CupertinoColors.systemRed,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return _BlockItemCard(
-                      key: ValueKey(item),
-                      title: item,
-                      onDelete: () async {
-                        await onDelete(item);
-                      },
-                    );
-                  },
-                );
-              },
-            ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: Align(
-          alignment: AlignmentDirectional.centerEnd,
-          heightFactor: 1,
-          child: FilledButton.icon(
-            onPressed: () => _promptAndInsert(context),
-            icon: const Icon(Icons.add),
-            label: Text(addDialogTitle),
           ),
-        ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: CupertinoButton.tinted(
+                minimumSize: const Size.fromHeight(44),
+                onPressed: () => _promptAndInsert(context),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(CupertinoIcons.add, size: 18),
+                    const SizedBox(width: 6),
+                    Text(addDialogTitle),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -103,29 +133,33 @@ class BlockListPage extends StatelessWidget {
 
   Future<String?> _showInputDialog(BuildContext context) async {
     String input = '';
-    return showDialog<String>(
+    return showCupertinoDialog<String>(
       context: context,
       builder: (context) {
-        return AlertDialog(
+        return CupertinoAlertDialog(
           title: Text(addDialogTitle),
-          content: TextField(
-            autofocus: true,
-            decoration: InputDecoration(hintText: inputHintText),
-            onChanged: (value) {
-              input = value;
-            },
-            onSubmitted: (value) {
-              Navigator.of(context).pop(value);
-            },
+          content: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: CupertinoTextField(
+              autofocus: true,
+              placeholder: inputHintText,
+              decoration: BoxDecoration(
+                color: CupertinoColors.tertiarySystemFill.resolveFrom(context),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              padding: const EdgeInsets.all(10),
+              onChanged: (value) => input = value,
+              onSubmitted: (value) => Navigator.of(context).pop(value),
+            ),
           ),
           actions: [
-            TextButton(
+            CupertinoDialogAction(
               onPressed: () {
                 Navigator.of(context).pop();
               },
               child: const Text('取消'),
             ),
-            TextButton(
+            CupertinoDialogAction(
               onPressed: () {
                 Navigator.of(context).pop(input);
               },
@@ -134,55 +168,6 @@ class BlockListPage extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _BlockItemCard extends StatelessWidget {
-  const _BlockItemCard({
-    super.key,
-    required this.title,
-    required this.onDelete,
-  });
-
-  final String title;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: colorScheme.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton(
-              tooltip: '删除',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: onDelete,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

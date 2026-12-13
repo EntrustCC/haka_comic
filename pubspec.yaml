@@ -2,6 +2,7 @@ name: haka_comic
 description: "A third-party PICACG project."
 publish_to: "none"
 
+# 本 fork 已纳入 iOS 原生 Runner 工程。
 version: 1.2.8+1029
 
 environment:

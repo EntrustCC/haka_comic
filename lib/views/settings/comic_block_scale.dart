@@ -1,5 +1,5 @@
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoIcons, CupertinoSlider;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:haka_comic/widgets/ios/ios_slider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/theme/app_theme.dart';
@@ -17,7 +17,6 @@ class _ComicBlockScaleState extends State<ComicBlockScale> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -36,12 +35,13 @@ class _ComicBlockScaleState extends State<ComicBlockScale> {
                   label: '封面大小',
                   child: SizedBox(
                     height: 44,
-                    child: CupertinoSlider(
+                    child: IosSlider(
+                      label: '封面大小',
+                      valueLabel: '${(_scale * 100).round()}%',
                       value: _scale,
                       min: .5,
                       max: 2,
                       divisions: 15,
-                      activeColor: colors.primary,
                       onChanged: (value) {
                         final scale = (value * 10).round() / 10;
                         if (scale == _scale) return;

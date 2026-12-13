@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+
 import 'dart:io';
 
 import 'package:cached_network_image_ce/cached_network_image.dart';
@@ -227,13 +229,10 @@ class _HorizontalListState extends State<HorizontalList> with ComicListMixin {
                 final bytes = event?.cumulativeBytesLoaded ?? 0;
                 final value = computeProgress(bytes);
                 return Center(
-                  child: CircularProgressIndicator(
-                    value: value,
-                    strokeWidth: 3,
-                    constraints: BoxConstraints.tight(const Size(28, 28)),
-                    backgroundColor: Colors.grey.shade300,
+                  child: CupertinoActivityIndicator.partiallyRevealed(
+                    radius: 14,
+                    progress: value,
                     color: context.colorScheme.primary,
-                    strokeCap: StrokeCap.round,
                   ),
                 );
               },

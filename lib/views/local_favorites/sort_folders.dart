@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/database/local_favorites_helper.dart';
@@ -69,7 +70,7 @@ class _SortFoldersState extends State<SortFolders> {
             child: _saving
                 ? const SizedBox.square(
                     dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: CupertinoActivityIndicator(radius: 8),
                   )
                 : const Text('保存'),
           ),

@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:haka_comic/database/read_record_helper.dart';
+import 'package:haka_comic/views/comic_details/details_chapters_sheet.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/views/reader/widgets/reader_sheets.dart'
@@ -11,6 +15,7 @@ class ChaptersList extends StatefulWidget {
     super.key,
     required this.chapters,
     required this.startRead,
+    this.readRecord,
     this.lastChapterId,
     this.lastPageNo,
     this.onRetry,
@@ -19,6 +24,7 @@ class ChaptersList extends StatefulWidget {
   final List<Chapter> chapters;
 
   final ReadCallback startRead;
+  final ComicReadRecord? readRecord;
   final String? lastChapterId;
   final int? lastPageNo;
   final VoidCallback? onRetry;
@@ -31,17 +37,37 @@ class _ChaptersListState extends State<ChaptersList> {
   void _open(Chapter chapter) {
     widget.startRead(
       chapterId: chapter.id,
-      pageNo: chapter.id == widget.lastChapterId ? widget.lastPageNo : null,
+      pageNo:
+          chapter.id == (widget.readRecord?.chapterId ?? widget.lastChapterId)
+          ? (widget.readRecord?.pageNo ?? widget.lastPageNo)
+          : null,
     );
   }
 
   Future<void> _showAll() async {
+    if (Platform.isIOS) {
+      final result = await showDetailsChaptersSheet(
+        context,
+        chapters: widget.chapters,
+        readRecord: widget.readRecord,
+        latestFirst: isLatestToOldest,
+        onSortChanged: (latest) {
+          if (mounted) setState(() => isLatestToOldest = latest);
+        },
+      );
+      if (mounted && result != null) _open(result);
+      return;
+    }
     final chapters = widget.chapters.reversed.toList();
     final result = await pickChapter(
       context,
       chapters: chapters,
       current: chapters
-          .where((item) => item.id == widget.lastChapterId)
+          .where(
+            (item) =>
+                item.id ==
+                (widget.readRecord?.chapterId ?? widget.lastChapterId),
+          )
           .firstOrNull,
       newestFirst: isLatestToOldest,
     );
@@ -110,7 +136,10 @@ class _ChaptersListState extends State<ChaptersList> {
                         width: width,
                         child: _ChapterTile(
                           chapter: chapter,
-                          current: chapter.id == widget.lastChapterId,
+                          current:
+                              chapter.id ==
+                              (widget.readRecord?.chapterId ??
+                                  widget.lastChapterId),
                           onTap: () => _open(chapter),
                         ),
                       ),

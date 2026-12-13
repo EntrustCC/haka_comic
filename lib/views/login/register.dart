@@ -1,12 +1,15 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/utils/common.dart' show showSnackBar;
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/widgets/button.dart';
+import 'package:haka_comic/views/login/widgets/login_form_field.dart';
+import 'package:haka_comic/views/login/widgets/login_route_button.dart';
+import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
+import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class Register extends StatefulWidget {
@@ -21,6 +24,10 @@ class _RegisterState extends State<Register> with RequestMixin {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _nicknameFocusNode = FocusNode();
+  final _usernameFocusNode = FocusNode();
+  final _passwordFocusNode = FocusNode();
+  final _confirmPasswordFocusNode = FocusNode();
   String _genderValue = 'm';
   final targetYear = DateTime.now().year - 18;
 
@@ -40,6 +47,7 @@ class _RegisterState extends State<Register> with RequestMixin {
   );
 
   void submit() {
+    if (_handler.state.loading) return;
     final nickname = _nicknameController.text;
     final username = _usernameController.text;
     final password = _passwordController.text;
@@ -101,84 +109,153 @@ class _RegisterState extends State<Register> with RequestMixin {
     _usernameController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
+    _nicknameFocusNode.dispose();
+    _usernameFocusNode.dispose();
+    _passwordFocusNode.dispose();
+    _confirmPasswordFocusNode.dispose();
     super.dispose();
   }
 
-  void onGenderChange(String? value) {
-    setState(() {
-      _genderValue = value!;
-    });
+  void _focus(FocusNode node) => node.requestFocus();
+
+  void _onGenderChange(String value) {
+    setState(() => _genderValue = value);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('注册')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 400),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: '昵称',
-                  border: OutlineInputBorder(),
-                ),
-                controller: _nicknameController,
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: '用户名',
-                  border: OutlineInputBorder(),
-                ),
-                controller: _usernameController,
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: '密码',
-                  border: OutlineInputBorder(),
-                ),
-                obscureText: true,
-                controller: _passwordController,
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: '确认密码',
-                  border: OutlineInputBorder(),
-                ),
-                obscureText: true,
-                controller: _confirmPasswordController,
-              ),
-              const SizedBox(height: 20),
-              RadioGroup(
-                groupValue: _genderValue,
-                onChanged: onGenderChange,
-                child: Row(
+    return IosPageScaffold(
+      title: '注册',
+      body: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          children: [
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 430),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('性别：', style: context.textTheme.titleMedium),
-                    const SizedBox(width: 8),
-                    const Radio(value: 'm'),
-                    const Text('男'),
-                    const SizedBox(width: 8),
-                    const Radio(value: 'f'),
-                    const Text('女'),
-                    const SizedBox(width: 8),
-                    const Radio(value: 'bot'),
-                    const Text('机器人'),
+                    IosGroupedSection(
+                      header: '账号信息',
+                      footer: '用户名只能包含字母和数字',
+                      dividerIndent: 92,
+                      children: [
+                        LoginFormField(
+                          label: '昵称',
+                          controller: _nicknameController,
+                          focusNode: _nicknameFocusNode,
+                          autofillHints: const [AutofillHints.nickname],
+                          enabled: !_handler.state.loading,
+                          onSubmitted: (_) => _focus(_usernameFocusNode),
+                        ),
+                        LoginFormField(
+                          label: '用户名',
+                          controller: _usernameController,
+                          focusNode: _usernameFocusNode,
+                          autofillHints: const [AutofillHints.newUsername],
+                          enabled: !_handler.state.loading,
+                          onSubmitted: (_) => _focus(_passwordFocusNode),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    IosGroupedSection(
+                      header: '安全',
+                      footer: '密码至少 8 个字符',
+                      dividerIndent: 92,
+                      children: [
+                        LoginFormField(
+                          label: '密码',
+                          controller: _passwordController,
+                          focusNode: _passwordFocusNode,
+                          autofillHints: const [AutofillHints.newPassword],
+                          obscureText: true,
+                          enabled: !_handler.state.loading,
+                          onSubmitted: (_) => _focus(_confirmPasswordFocusNode),
+                        ),
+                        LoginFormField(
+                          label: '确认密码',
+                          controller: _confirmPasswordController,
+                          focusNode: _confirmPasswordFocusNode,
+                          autofillHints: const [AutofillHints.newPassword],
+                          obscureText: true,
+                          textInputAction: TextInputAction.done,
+                          enabled: !_handler.state.loading,
+                          onSubmitted: (_) => submit(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    IosGroupedSection(
+                      header: '性别',
+                      dividerIndent: AppTheme.sectionInset,
+                      children: [
+                        _GenderSegmentedControl(
+                          value: _genderValue,
+                          enabled: !_handler.state.loading,
+                          onChanged: _onGenderChange,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    LoginRouteButton(
+                      label: '注册',
+                      loading: _handler.state.loading,
+                      onPressed: submit,
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Button.filled(
-                onPressed: submit,
-                isLoading: _handler.state.loading,
-                child: const Text('注册'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GenderSegmentedControl extends StatelessWidget {
+  const _GenderSegmentedControl({
+    required this.value,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final String value;
+  final bool enabled;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: IgnorePointer(
+        ignoring: !enabled,
+        child: Opacity(
+          opacity: enabled ? 1 : 0.5,
+          child: CupertinoSlidingSegmentedControl<String>(
+            groupValue: value,
+            children: const {
+              'm': Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('男'),
               ),
-            ],
+              'f': Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('女'),
+              ),
+              'bot': Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('机器人'),
+              ),
+            },
+            onValueChanged: (value) {
+              if (value != null) onChanged(value);
+            },
           ),
         ),
       ),

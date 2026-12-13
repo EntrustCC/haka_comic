@@ -11,6 +11,22 @@ NEW_PATH=`echo $PATH | tr ":" "\n" | grep -v "Contents/Developer/" | tr "\n" ":"
 
 export PATH=${NEW_PATH%?} # remove trailing :
 
+# Xcode 从桌面启动时不读取终端配置，补上 rustup 的常见安装目录。
+if ! command -v rustup >/dev/null 2>&1; then
+  for CARGOKIT_RUSTUP_DIR in "${CARGO_HOME:-$HOME/.cargo}/bin" /opt/homebrew/bin /usr/local/bin; do
+    if [ -x "$CARGOKIT_RUSTUP_DIR/rustup" ]; then
+      export PATH="$CARGOKIT_RUSTUP_DIR:$PATH"
+      break
+    fi
+  done
+fi
+
+# 与 Cargokit 的 stable 工具链保持一致，避免 Homebrew 的旧 rustc 抢先被调用。
+if command -v rustup >/dev/null 2>&1; then
+  CARGOKIT_RUSTC_PATH=$(rustup which --toolchain stable rustc)
+  export PATH="$(dirname "$CARGOKIT_RUSTC_PATH"):$PATH"
+fi
+
 env
 
 # Platform name (macosx, iphoneos, iphonesimulator)

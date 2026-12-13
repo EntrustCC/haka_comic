@@ -1,6 +1,8 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/views/settings/browse_mode.dart';
+import 'package:haka_comic/widgets/empty.dart';
 
 class TMIList extends StatelessWidget {
   const TMIList({
@@ -34,52 +36,73 @@ class TMIList extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth;
-          final textSize = MediaQuery.textScalerOf(context).scale(14);
-          final preferredWidth =
-              (width <= 600
-                  ? 130
-                  : width <= 950
-                  ? 135
-                  : 140) *
-              scale;
-          final contentWidth = (width - 32).clamp(1.0, double.infinity);
-          final spacing = isSimpleMode ? 12.0 : 16.0;
-          final columns = isSimpleMode
-              ? ((contentWidth + spacing) /
-                        (preferredWidth.clamp(textSize * 4.5, double.infinity)))
-                    .ceil()
-                    .clamp(1, 12)
-              : (width / (textSize > 21 ? 480 : 320)).floor().clamp(1, 3);
-          final tileWidth = (contentWidth - spacing * (columns - 1)) / columns;
-          final gridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            mainAxisSpacing: 14,
-            crossAxisSpacing: spacing,
-            mainAxisExtent: isSimpleMode
-                ? tileWidth * 1.4 + 8 + textSize * 2.8
-                : 24 + MediaQuery.textScalerOf(context).scale(16) * 8,
-          );
+          final gridDelegate = isSimpleMode
+              ? SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent:
+                      (width <= 600
+                          ? 130
+                          : width > 600 && width <= 950
+                          ? 135
+                          : 140) *
+                      scale,
+                  mainAxisSpacing: 2,
+                  crossAxisSpacing: 3,
+                  childAspectRatio: 1 / 1.66,
+                )
+              : SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: width <= 600
+                      ? width
+                      : width > 600 && width <= 950
+                      ? width / 2
+                      : width / 3,
+                  mainAxisSpacing: 5,
+                  crossAxisSpacing: 5,
+                  childAspectRatio: 2.5,
+                );
 
-          return CustomScrollView(
+          return Scrollbar(
             controller: controller,
-            slivers: [
-              if (pageSelectorBuilder != null) pageSelectorBuilder!(context),
-              SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 10,
-                ),
-                sliver: SliverGrid.builder(
-                  gridDelegate: gridDelegate,
-                  itemBuilder: itemBuilder,
-                  itemCount: itemCount,
-                ),
-              ),
-              if (pageSelectorBuilder != null) pageSelectorBuilder!(context),
-              if (footerBuilder != null) footerBuilder!(context),
-            ],
+            child: CustomScrollView(
+              controller: controller,
+              slivers: [
+                if (pageSelectorBuilder != null) pageSelectorBuilder!(context),
+                // 屏蔽筛选可能让当前页为空；保留分页和加载入口以便继续浏览。
+                if (itemCount == 0)
+                  const SliverToBoxAdapter(child: Empty())
+                else if (isSimpleMode)
+                  SliverGrid.builder(
+                    gridDelegate: gridDelegate,
+                    itemBuilder: itemBuilder,
+                    itemCount: itemCount,
+                  )
+                else
+                  SliverList.separated(
+                    itemBuilder: itemBuilder,
+                    itemCount: itemCount,
+                    separatorBuilder: (context, index) =>
+                        const _BookSeparator(),
+                  ),
+                if (pageSelectorBuilder != null) pageSelectorBuilder!(context),
+                if (footerBuilder != null) footerBuilder!(context),
+              ],
+            ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _BookSeparator extends StatelessWidget {
+  const _BookSeparator();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 90),
+      child: Container(
+        height: 0.5,
+        color: CupertinoColors.separator.resolveFrom(context),
       ),
     );
   }

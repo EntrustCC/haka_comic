@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSwitch;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haka_comic/network/proxy_config.dart';
 import 'package:haka_comic/network/proxy_controller.dart';
@@ -22,9 +24,9 @@ void main() {
 
     expect(find.text('保存'), findsNothing);
 
-    final hostField = find.widgetWithText(TextFormField, '主机');
-    final portField = find.widgetWithText(TextFormField, '端口');
-    final switchTile = find.byType(SwitchListTile);
+    final hostField = find.byKey(const ValueKey('proxy-field-主机'));
+    final portField = find.byKey(const ValueKey('proxy-field-端口'));
+    final switchTile = find.byType(CupertinoSwitch);
     expect(
       tester.getTopLeft(switchTile).dy,
       greaterThan(tester.getTopLeft(portField).dy),
@@ -36,21 +38,36 @@ void main() {
       ),
     );
 
-    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+    expect(
+      tester.widget<CupertinoSwitch>(find.byType(CupertinoSwitch)).onChanged,
+      isNull,
+    );
 
     await tester.enterText(hostField, '127.0.0.1');
     await tester.pumpAndSettle();
-    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+    expect(
+      tester.widget<CupertinoSwitch>(find.byType(CupertinoSwitch)).onChanged,
+      isNull,
+    );
 
     await tester.enterText(portField, '1080');
-    await tester.enterText(find.widgetWithText(TextFormField, '用户名'), 'user');
-    await tester.enterText(find.widgetWithText(TextFormField, '密码'), 'pass');
+    await tester.enterText(
+      find.byKey(const ValueKey('proxy-field-用户名')),
+      'user',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('proxy-field-密码')),
+      'pass',
+    );
     await tester.pumpAndSettle();
 
-    expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNotNull);
+    expect(
+      tester.widget<CupertinoSwitch>(find.byType(CupertinoSwitch)).onChanged,
+      isNotNull,
+    );
     expect(saved.last, _directWithSavedFields);
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(CupertinoSwitch));
     await tester.pumpAndSettle();
 
     expect(saved.last, _socks5WithSavedFields);
@@ -60,7 +77,7 @@ void main() {
     expect(_fieldIsEnabled(tester, '用户名'), isFalse);
     expect(_fieldIsEnabled(tester, '密码'), isFalse);
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(CupertinoSwitch));
     await tester.pumpAndSettle();
 
     expect(saved.last, _directWithSavedFields);
@@ -83,34 +100,10 @@ void main() {
       MaterialApp(home: ProxySettings(controller: controller)),
     );
 
-    expect(
-      tester
-          .widget<TextFormField>(find.widgetWithText(TextFormField, '主机'))
-          .controller
-          ?.text,
-      '127.0.0.1',
-    );
-    expect(
-      tester
-          .widget<TextFormField>(find.widgetWithText(TextFormField, '端口'))
-          .controller
-          ?.text,
-      '1080',
-    );
-    expect(
-      tester
-          .widget<TextFormField>(find.widgetWithText(TextFormField, '用户名'))
-          .controller
-          ?.text,
-      'user',
-    );
-    expect(
-      tester
-          .widget<TextFormField>(find.widgetWithText(TextFormField, '密码'))
-          .controller
-          ?.text,
-      'pass',
-    );
+    expect(_fieldText(tester, '主机'), '127.0.0.1');
+    expect(_fieldText(tester, '端口'), '1080');
+    expect(_fieldText(tester, '用户名'), 'user');
+    expect(_fieldText(tester, '密码'), 'pass');
   });
 }
 
@@ -130,6 +123,11 @@ const _socks5WithSavedFields = ProxyConfig.socks5(
 
 bool _fieldIsEnabled(WidgetTester tester, String label) {
   return tester
-      .widget<TextFormField>(find.widgetWithText(TextFormField, label))
+      .widget<CupertinoTextField>(find.byKey(ValueKey('proxy-field-$label')))
       .enabled;
 }
+
+String? _fieldText(WidgetTester tester, String label) => tester
+    .widget<CupertinoTextField>(find.byKey(ValueKey('proxy-field-$label')))
+    .controller
+    ?.text;

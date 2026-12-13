@@ -1,4 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
+
 import 'dart:io';
+
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/database/images_helper.dart';
@@ -83,13 +86,10 @@ class _ReaderImageState extends State<ReaderImage> {
 
   Widget _buildProgressIndicator(double? value) {
     return _buildPlaceholder(
-      CircularProgressIndicator(
-        value: value ?? 0.0,
-        strokeWidth: 3,
-        constraints: BoxConstraints.tight(const Size(28, 28)),
-        backgroundColor: Colors.grey.shade300,
+      CupertinoActivityIndicator.partiallyRevealed(
+        radius: 14,
+        progress: value ?? 0.0,
         color: context.colorScheme.primary,
-        strokeCap: StrokeCap.round,
       ),
     );
   }

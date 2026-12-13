@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoDialogAction, CupertinoIcons, CupertinoTextField;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haka_comic/views/settings/block_list_page.dart';
 
@@ -22,12 +24,12 @@ void main() {
       ),
     );
 
-    expect(find.byType(GridView), findsOneWidget);
+    expect(find.byType(ListView), findsWidgets);
     expect(find.byType(ListTile), findsNothing);
-    expect(find.byType(Card), findsNWidgets(items.length));
+    expect(find.byType(Card), findsNothing);
     expect(find.text('标签一'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.delete_outline).first);
+    await tester.tap(find.byIcon(CupertinoIcons.delete).first);
     await tester.pump();
 
     expect(deleted, ['标签一']);
@@ -55,8 +57,8 @@ void main() {
       ),
     );
 
-    final grid = find.byType(GridView);
-    final addIcon = find.byIcon(Icons.add);
+    final grid = find.byType(ListView);
+    final addIcon = find.byIcon(CupertinoIcons.add);
     final addIconPosition = tester.getTopLeft(addIcon);
     expect(tester.getRect(grid).overlaps(tester.getRect(addIcon)), isFalse);
 
@@ -88,10 +90,10 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('添加关键词'));
+    await tester.tap(find.text('添加关键词').first);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '  关键词  ');
-    await tester.tap(find.widgetWithText(TextButton, '添加'));
+    await tester.enterText(find.byType(CupertinoTextField), '  关键词  ');
+    await tester.tap(find.widgetWithText(CupertinoDialogAction, '添加'));
     await tester.pumpAndSettle();
 
     expect(inserted, ['关键词']);

@@ -1,3 +1,8 @@
+import 'dart:io';
+
+import 'package:haka_comic/views/categories/categories_view.dart';
+import 'package:haka_comic/views/categories/category_item.dart';
+import 'package:haka_comic/views/categories/category_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/network/http.dart';
@@ -91,152 +96,170 @@ class _CategoriesState extends State<Categories> with RequestMixin, RouteAware {
     return SafeArea(
       top: !usesHomeTabs(context),
       bottom: !usesHomeTabs(context),
-      child: CustomScrollView(
-        controller: widget.controller,
-        physics: const BouncingScrollPhysics(
-          parent: AlwaysScrollableScrollPhysics(),
-        ),
-        slivers: [
-          const HomeHeader(title: '分类', showSettings: true),
-          CupertinoSliverRefreshControl(onRefresh: _refresh),
-          if (shortcuts.isNotEmpty)
-            SliverToBoxAdapter(child: _Shortcuts(items: shortcuts)),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        '浏览分类',
-                        style: AppTheme.title.copyWith(
-                          fontSize: 21,
-                          color: context.colorScheme.onSurface,
+      child: Platform.isIOS
+          ? CategoriesView(
+              scrollController: widget.controller,
+              onRefresh: _refresh,
+              onEdit: () => context.push('/visible_categories'),
+              loading: handler.state.loading,
+              loadingFirstPage:
+                  handler.state.shouldLoading && _lastLoaded == null,
+              error: handler.state.error,
+              onRetry: _refresh,
+              shortcuts: visibleCategoryShortcuts(allowed),
+              categories: visibleCategoryItems(available, allowed),
+              onOpenShortcut: (shortcut) => context.push(shortcut.route),
+              onOpenCategory: (category) =>
+                  context.push(categoryComicsRoute(category.title)),
+            )
+          : CustomScrollView(
+              controller: widget.controller,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              slivers: [
+                const HomeHeader(title: '分类', showSettings: true),
+                CupertinoSliverRefreshControl(onRefresh: _refresh),
+                if (shortcuts.isNotEmpty)
+                  SliverToBoxAdapter(child: _Shortcuts(items: shortcuts)),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              '浏览分类',
+                              style: AppTheme.title.copyWith(
+                                fontSize: 21,
+                                color: context.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
                         ),
+                        TextButton(
+                          onPressed: () => context.push('/visible_categories'),
+                          child: const Text('编辑'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (refreshFailed)
+                  SliverToBoxAdapter(
+                    child: Center(
+                      child: TextButton.icon(
+                        icon: const Icon(CupertinoIcons.refresh, size: 17),
+                        label: const Text('刷新失败，轻点重试'),
+                        onPressed: _refresh,
                       ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => context.push('/visible_categories'),
-                    child: const Text('编辑'),
+                if (hidden ||
+                    (handler.state.hasError && !refreshFailed) ||
+                    (handler.state is Success && categories.isEmpty))
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          Text(
+                            handler.state.hasError && !refreshFailed
+                                ? '分类加载失败'
+                                : hidden
+                                ? '没有可显示的分类'
+                                : '暂时没有分类',
+                          ),
+                          TextButton(
+                            onPressed: hidden
+                                ? () => context.push('/visible_categories')
+                                : handler.refresh,
+                            child: Text(hidden ? '选择分类' : '重新加载'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else if (handler.state.loading && _lastLoaded == null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Semantics(
+                        label: '正在加载分类',
+                        child: const CupertinoActivityIndicator(),
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    sliver: SliverLayoutBuilder(
+                      builder: (context, constraints) {
+                        final textSize = MediaQuery.textScalerOf(context)
+                            .scale(14);
+                        final width = constraints.crossAxisExtent;
+                        final columns = ((width + 12) / (80 + textSize * 1.6))
+                            .floor()
+                            .clamp(1, 10);
+                        final side = (width - (columns - 1) * 12) / columns;
+                        return SliverGrid.builder(
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columns,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 10,
+                                mainAxisExtent: side + 8 + textSize * 2.8,
+                              ),
+                          itemCount: categories.length,
+                          itemBuilder: (context, index) {
+                            final item = categories[index];
+                            return Semantics(
+                              button: true,
+                              child: InkWell(
+                                key: ValueKey(item.title),
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () => context.push(
+                                  Uri(
+                                    path: '/comics',
+                                    queryParameters: {'c': item.title},
+                                  ).toString(),
+                                ),
+                                child: Column(
+                                  children: [
+                                    SizedBox.square(
+                                      dimension: side,
+                                      child: UiImage(
+                                        url: item.thumb.url,
+                                        cacheKey: item.thumb.cacheKey,
+                                        filterQuality: FilterQuality.medium,
+                                        cacheWidth: side.ceil(),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      item.title,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTheme.subhead.copyWith(
+                                        fontWeight: FontWeight.w500,
+                                        color: context.colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
                   ),
-                ],
-              ),
+              ],
             ),
-          ),
-          if (refreshFailed)
-            SliverToBoxAdapter(
-              child: Center(
-                child: TextButton.icon(
-                  icon: const Icon(CupertinoIcons.refresh, size: 17),
-                  label: const Text('刷新失败，轻点重试'),
-                  onPressed: _refresh,
-                ),
-              ),
-            ),
-          if (hidden ||
-              (handler.state.hasError && !refreshFailed) ||
-              (handler.state is Success && categories.isEmpty))
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    Text(
-                      handler.state.hasError && !refreshFailed
-                          ? '分类加载失败'
-                          : hidden
-                          ? '没有可显示的分类'
-                          : '暂时没有分类',
-                    ),
-                    TextButton(
-                      onPressed: hidden
-                          ? () => context.push('/visible_categories')
-                          : handler.refresh,
-                      child: Text(hidden ? '选择分类' : '重新加载'),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else if (handler.state.loading && _lastLoaded == null)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Semantics(
-                  label: '正在加载分类',
-                  child: const CupertinoActivityIndicator(),
-                ),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              sliver: SliverLayoutBuilder(
-                builder: (context, constraints) {
-                  final textSize = MediaQuery.textScalerOf(context).scale(14);
-                  final width = constraints.crossAxisExtent;
-                  final columns = ((width + 12) / (80 + textSize * 1.6))
-                      .floor()
-                      .clamp(1, 10);
-                  final side = (width - (columns - 1) * 12) / columns;
-                  return SliverGrid.builder(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 10,
-                      mainAxisExtent: side + 8 + textSize * 2.8,
-                    ),
-                    itemCount: categories.length,
-                    itemBuilder: (context, index) {
-                      final item = categories[index];
-                      return Semantics(
-                        button: true,
-                        child: InkWell(
-                          key: ValueKey(item.title),
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => context.push(
-                            Uri(
-                              path: '/comics',
-                              queryParameters: {'c': item.title},
-                            ).toString(),
-                          ),
-                          child: Column(
-                            children: [
-                              SizedBox.square(
-                                dimension: side,
-                                child: UiImage(
-                                  url: item.thumb.url,
-                                  cacheKey: item.thumb.cacheKey,
-                                  filterQuality: FilterQuality.medium,
-                                  cacheWidth: side.ceil(),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                item.title,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTheme.subhead.copyWith(
-                                  fontWeight: FontWeight.w500,
-                                  color: context.colorScheme.onSurface,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

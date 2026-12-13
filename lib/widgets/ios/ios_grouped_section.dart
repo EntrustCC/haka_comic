@@ -24,10 +24,12 @@ class IosGroupedSection extends StatelessWidget {
     this.footer,
     this.hasLeading = true,
     this.dividerIndent,
+    this.cornerRadius = AppTheme.sectionRadius,
   });
 
   /// 分组内的行。行与行之间自动插入发丝分隔线。
   final List<Widget> children;
+  final double cornerRadius;
 
   /// 分组标题。会以 iOS 风格显示为小号灰字。
   final String? header;
@@ -76,7 +78,7 @@ class IosGroupedSection extends StatelessWidget {
         // Flutter 会抛 "ListTile background color or ink splashes may be invisible"。
         Material(
           color: isDark ? AppTheme.darkCardBackground : AppTheme.cardBackground,
-          borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
+          borderRadius: BorderRadius.circular(cornerRadius),
           clipBehavior: Clip.antiAlias,
           child: Column(
             mainAxisSize: MainAxisSize.min,

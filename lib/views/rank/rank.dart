@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/http.dart';
@@ -133,7 +134,7 @@ class _ComicRankState extends State<ComicRank>
         errorMessage: error.toString(),
         onRetry: _handler.refresh,
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const Center(child: CupertinoActivityIndicator()),
     };
   }
 
@@ -269,7 +270,7 @@ class _KnightRankState extends State<KnightRank> with RequestMixin {
         errorMessage: error.toString(),
         onRetry: _handler.refresh,
       ),
-      _ => const Center(child: CircularProgressIndicator()),
+      _ => const Center(child: CupertinoActivityIndicator()),
     };
   }
 }

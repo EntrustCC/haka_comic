@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:haka_comic/widgets/ios/ios_home_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show
@@ -29,6 +32,17 @@ class AppNavigationBar extends StatelessWidget {
   final ValueChanged<int> onDestinationSelected;
 
   Widget _buildMobileNavigationBar(BuildContext context) {
+    if (Platform.isIOS) {
+      return SizedBox(
+        height: 64 + MediaQuery.paddingOf(context).bottom,
+        child: IosHomeBar(
+          kind: IosHomeBarKind.tabs,
+          selectedIndex: selectedIndex,
+          onSelected: onDestinationSelected,
+          onAction: (route) => context.push(route),
+        ),
+      );
+    }
     final isDark = context.brightness == Brightness.dark;
     return CupertinoTabBar(
       currentIndex: selectedIndex,
@@ -227,6 +241,23 @@ class HomeHeader extends StatelessWidget {
                 color: context.colorScheme.onSurface,
               ),
             ),
+          ),
+        ),
+      );
+    }
+    if (Platform.isIOS) {
+      return SliverAppBar(
+        pinned: true,
+        automaticallyImplyLeading: false,
+        toolbarHeight: 44,
+        titleSpacing: 0,
+        title: SizedBox(
+          height: 44,
+          child: IosHomeBar(
+            kind: IosHomeBarKind.navigation,
+            selectedIndex: showSettings ? 0 : 1,
+            onSelected: (_) {},
+            onAction: (route) => context.push(route),
           ),
         ),
       );

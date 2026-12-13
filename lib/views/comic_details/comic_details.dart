@@ -20,7 +20,7 @@ import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
 import 'package:haka_comic/views/comic_details/chapters_list.dart';
 import 'package:haka_comic/views/comic_details/comic_actions.dart';
-import 'package:haka_comic/views/comic_details/creator.dart';
+import 'package:haka_comic/views/comic_details/details_info.dart';
 import 'package:haka_comic/views/comic_details/description_box.dart';
 import 'package:haka_comic/views/comic_details/header_info.dart';
 import 'package:haka_comic/views/comic_details/local_folders.dart';
@@ -31,7 +31,6 @@ import 'package:haka_comic/views/comments/comment_list.dart';
 import 'package:haka_comic/views/comments/comment_tile.dart';
 import 'package:haka_comic/widgets/ios/ios_skeleton.dart';
 import 'package:haka_comic/views/comic_details/recommendation.dart';
-import 'package:haka_comic/views/comic_details/tag_group.dart';
 import 'package:haka_comic/views/comic_details/title_box.dart';
 import 'package:haka_comic/views/reader/state/comic_state.dart';
 import 'package:haka_comic/widgets/error_page.dart';
@@ -344,8 +343,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
                   builder: (_, record, _) => ChaptersList(
                     chapters: chapterState.data ?? const [],
                     startRead: _startRead,
-                    lastChapterId: record?.chapterId,
-                    lastPageNo: record?.pageNo,
+                    readRecord: record,
                     onRetry: chaptersHandler.refresh,
                   ),
                 ),
@@ -357,18 +355,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
                   onWrite: () => _comments(write: true),
                   onThread: _thread,
                 ),
-              if (comic.categories.isNotEmpty || comic.tags.isNotEmpty)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    if (comic.categories.isNotEmpty)
-                      ComicTagGroup(data: comic, type: '分类'),
-                    if (comic.tags.isNotEmpty)
-                      ComicTagGroup(data: comic, type: '标签'),
-                  ],
-                ),
-              ComicCreator(creator: comic.creator, updatedAt: comic.updated_at),
+              DetailsInfo(comic: comic),
               TitleBox(
                 title: '相关推荐',
                 builder: (_) => Recommendation(id: widget.id),

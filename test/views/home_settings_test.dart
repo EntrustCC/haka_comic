@@ -14,6 +14,8 @@ import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart' as platform;
 import 'package:haka_comic/utils/shared_preferences_util.dart';
 import 'package:haka_comic/views/categories/categories.dart';
+import 'package:haka_comic/views/categories/categories_view.dart';
+import 'package:haka_comic/views/categories/category_navigation.dart';
 import 'package:haka_comic/views/home/navigation.dart';
 import 'package:haka_comic/views/settings/browse_mode.dart';
 import 'package:haka_comic/views/settings/settings.dart';
@@ -88,6 +90,40 @@ void main() {
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('iOS category shortcuts, editing and refresh survive an error', (
+    tester,
+  ) async {
+    var edits = 0;
+    var refreshes = 0;
+    CategoryShortcut? selected;
+    await pump(
+      tester,
+      Scaffold(
+        body: CategoriesView(
+          shortcuts: CategoryShortcut.values,
+          categories: const [],
+          error: StateError('offline'),
+          onRefresh: () async {
+            refreshes++;
+          },
+          onRetry: () => refreshes++,
+          onEdit: () => edits++,
+          onOpenShortcut: (item) => selected = item,
+          onOpenCategory: (_) {},
+        ),
+      ),
+      size: const Size(320, 680),
+      scale: 1.5,
+    );
+    await tester.tap(find.text('留言板'));
+    expect(selected, CategoryShortcut.comments);
+    await tap(tester, '编辑');
+    expect(edits, 1);
+    await tap(tester, '加载失败，点按重试');
+    expect(refreshes, 1);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('phone shortcuts align and bottom tabs survive rotation', (
     tester,

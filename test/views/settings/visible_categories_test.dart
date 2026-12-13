@@ -34,14 +34,14 @@ void main() {
 
     expect(find.byType(GridView), findsOneWidget);
     expect(find.byType(SwitchListTile), findsNothing);
-    expect(find.widgetWithText(InkWell, '排行榜'), findsOneWidget);
+    expect(find.text('排行榜'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(InkWell, '排行榜'));
+    await tester.tap(find.text('排行榜'));
     await tester.pump();
 
     expect(AppConf().visibleCategories, isNot(contains('排行榜')));
 
-    await tester.tap(find.widgetWithText(InkWell, '全彩'));
+    await tester.tap(find.text('全彩'));
     await tester.pump();
 
     expect(AppConf().visibleCategories, contains('全彩'));

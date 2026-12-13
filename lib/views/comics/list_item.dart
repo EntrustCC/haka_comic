@@ -1,13 +1,13 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
 import 'package:go_router/go_router.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/utils/extension.dart';
+import 'package:haka_comic/widgets/ui_image.dart';
 
-import 'package:haka_comic/views/comics/comic_cover.dart';
-
+/// Apple Books 风格漫画行：小封面、清晰标题与次级作者信息。
 class ListItem extends StatelessWidget {
   const ListItem({
     super.key,
@@ -45,86 +45,126 @@ class ListItem extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, ComicBase item) {
-    final colors = context.colorScheme;
-    final secondary = AppTheme.subhead.copyWith(color: colors.onSurfaceVariant);
-    return Semantics(
-      button: true,
-      selected: isSelecting ? isSelected : null,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppTheme.sectionRadius),
-        onTap: isSelecting
-            ? () => onItemSelected?.call(null, item)
-            : () => context.push('/details/${item.uid}'),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final cover = (box.maxWidth * 0.31).clamp(68.0, 105.0);
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 14,
-              children: [
-                SizedBox(
-                  width: cover,
-                  height: cover * 1.42,
-                  child: ComicCover(
-                    item: item,
-                    isSelecting: isSelecting,
-                    isSelected: isSelected,
+    final labelColor = CupertinoColors.label.resolveFrom(context);
+    final secondary = CupertinoColors.secondaryLabel.resolveFrom(context);
+
+    return CupertinoButton(
+      padding: EdgeInsets.zero,
+      pressedOpacity: 0.68,
+      onPressed: isSelecting
+          ? () => onItemSelected?.call(null, item)
+          : () => context.push('/details/${item.uid}'),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        child: Row(
+          spacing: 12,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 66,
+              height: 94,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: UiImage(
+                      url: doc.thumb.url,
+                      cacheKey: doc.thumb.cacheKey,
+                      cacheWidth: 140,
+                      shape: .rectangle,
+                      borderRadius: BorderRadius.circular(5),
+                      border: isSelected
+                          ? Border.all(
+                              color: context.colorScheme.primary,
+                              width: 2,
+                            )
+                          : null,
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.rowTitle.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: colors.onSurface,
+                  if (item.finished)
+                    Positioned(
+                      left: 0,
+                      bottom: 0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        [
-                          item.author,
-                          if (item is Doc) '${item.pagesCount} 页',
-                        ].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: secondary,
-                      ),
-                      const SizedBox(height: 4),
-                      Expanded(
+                        decoration: const BoxDecoration(
+                          color: Color(0xB3000000),
+                          borderRadius: BorderRadius.only(
+                            topRight: Radius.circular(AppTheme.coverRadius),
+                            bottomLeft: Radius.circular(AppTheme.coverRadius),
+                          ),
+                        ),
                         child: Text(
-                          item.categories.join(' · '),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: secondary,
+                          '完结',
+                          style: AppTheme.caption.copyWith(
+                            color: CupertinoColors.white,
+                            fontSize: 10,
+                            height: 1.2,
+                          ),
                         ),
                       ),
-                      Text(
-                        [
-                          '${formatNumber(item.totalLikes ?? item.likesCount)} 喜欢',
-                          if (item.totalViews != null)
-                            '${formatNumber(item.totalViews!)} 阅读',
-                        ].join('   '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTheme.caption.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Divider(),
-                    ],
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item is Doc
+                        ? '[${item.pagesCount}P]${item.title}'
+                        : item.title,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.rowTitle.copyWith(
+                      color: labelColor,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.23,
+                    ),
                   ),
-                ),
-              ],
-            );
-          },
+                  if (item.author.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      item.author,
+                      style: AppTheme.subhead.copyWith(color: secondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if (item.categories.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      item.categories.join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.caption.copyWith(color: secondary),
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    _metricText(item),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.caption.copyWith(color: secondary),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
+  }
+
+  String _metricText(ComicBase item) {
+    final likes = formatNumber(item.totalLikes ?? item.likesCount);
+    final views = item.totalViews == null
+        ? null
+        : formatNumber(item.totalViews!);
+    return views == null ? '$likes 喜欢' : '$likes 喜欢 · $views 浏览';
   }
 }

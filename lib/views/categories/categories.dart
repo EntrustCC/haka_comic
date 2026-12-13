@@ -1,37 +1,26 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:haka_comic/views/categories/category_item.dart';
+import 'package:go_router/go_router.dart';
 import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/utils/ui.dart';
-import 'package:go_router/go_router.dart';
-import 'package:haka_comic/widgets/error_page.dart';
-import 'package:haka_comic/widgets/ui_image.dart';
+import 'package:haka_comic/views/categories/categories_view.dart';
+import 'package:haka_comic/views/categories/category_navigation.dart';
 
 class Categories extends StatefulWidget {
-  const Categories({super.key});
+  const Categories({super.key, this.bottomClearance = 0});
+
+  final double bottomClearance;
 
   @override
   State<Categories> createState() => _CategoriesState();
 }
 
-const extraMenus = [
-  {"title": "排行榜", "path": "/rank", "icon": "assets/images/leaderboard.jpg"},
-  {
-    "title": "留言板",
-    "path": "/comments/5822a6e3ad7ede654696e482",
-    "icon": "assets/images/forum.jpg",
-  },
-  {"title": "最近更新", "path": "/comics", "icon": "assets/images/latest.jpg"},
-  {"title": "随机本子", "path": "/random", "icon": "assets/images/random.jpg"},
-];
-
 class _CategoriesState extends State<Categories> with RequestMixin {
-  final handler = fetchCategories.useRequest(
+  // 请求中继续展示现有分类，首次无数据时才进入加载视图。
+  late final handler = fetchCategories.useRequest(
     onSuccess: (data) {
       Log.i('Fetch categories success', data);
     },
@@ -45,115 +34,20 @@ class _CategoriesState extends State<Categories> with RequestMixin {
 
   @override
   Widget build(BuildContext context) {
-    return switch (handler.state) {
-      Success(:final data) => Padding(
-        padding: .fromLTRB(0, context.top, 0, context.bottom),
-        child: _buildCategoryList(data.categories),
-      ),
-      Error(:final error) => ErrorPage(
-        errorMessage: error.toString(),
-        onRetry: handler.refresh,
-      ),
-      _ => const Center(child: CupertinoActivityIndicator()),
-    };
-  }
-
-  Widget _buildCategoryList(List<Category> categories) {
-    final visibleExtraMenus = List.of(extraMenus);
-    final visibleCategories = List<Category>.of(categories);
-    if (AppConf().visibleCategories.isNotEmpty) {
-      visibleExtraMenus.removeWhere(
-        (item) => !AppConf().visibleCategories.contains(item['title']),
-      );
-      visibleCategories.removeWhere(
-        (item) => !AppConf().visibleCategories.contains(item.title),
-      );
-    }
-    return GridView.builder(
-      scrollCacheExtent: ScrollCacheExtent.pixels(context.height * 1.5),
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: UiMode.m1(context)
-            ? 130
-            : UiMode.m2(context)
-            ? 135
-            : 140,
-        mainAxisSpacing: 14,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1 / 1.3,
-      ),
-      padding: const .symmetric(horizontal: AppTheme.pagePadding),
-      itemCount: visibleExtraMenus.length + visibleCategories.length,
-      itemBuilder: (context, index) {
-        if (index < visibleExtraMenus.length) {
-          return _buildMenuItem(visibleExtraMenus[index]);
-        }
-        final item = visibleCategories[index - visibleExtraMenus.length];
-        return _buildItem(item);
-      },
-    );
-  }
-
-  Widget _buildMenuItem(Map<String, String> item) {
-    return InkWell(
-      key: ValueKey(item['title']),
-      onTap: () => context.push(item['path']!),
-      borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-      child: Column(
-        spacing: 7,
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-              child: Image.asset(item['icon']!, fit: BoxFit.cover),
-            ),
-          ),
-          Text(
-            item['title']!,
-            style: AppTheme.caption.copyWith(
-              color: context.brightness == Brightness.dark
-                  ? AppTheme.darkLabel
-                  : AppTheme.label,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildItem(Category item) {
-    return InkWell(
-      key: ValueKey(item.title),
-      onTap: () {
-        if (item.isWeb ?? false) return;
-        context.push('/comics?c=${item.title}');
-      },
-      borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-      child: Column(
-        spacing: 7,
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
-              child: UiImage(
-                url: item.thumb.url,
-                cacheKey: item.thumb.cacheKey,
-                filterQuality: .medium,
-                cacheWidth: 150,
-              ),
-            ),
-          ),
-          Text(
-            item.title,
-            style: AppTheme.caption.copyWith(
-              color: context.brightness == Brightness.dark
-                  ? AppTheme.darkLabel
-                  : AppTheme.label,
-            ),
-          ),
-        ],
-      ),
+    final state = handler.state;
+    final categories = state.data?.categories ?? const <Category>[];
+    final visibleTitles = AppConf().visibleCategories;
+    return CategoriesView(
+      bottomClearance: widget.bottomClearance,
+      loading: state.loading || state.idle,
+      loadingFirstPage: state.shouldLoading && !state.hasData,
+      error: state.error,
+      onRetry: handler.refresh,
+      shortcuts: visibleCategoryShortcuts(visibleTitles),
+      categories: visibleCategoryItems(categories, visibleTitles),
+      onOpenShortcut: (shortcut) => context.push(shortcut.route),
+      onOpenCategory: (category) =>
+          context.push(categoryComicsRoute(category.title)),
     );
   }
 }

@@ -9,9 +9,10 @@ import 'package:haka_comic/widgets/error_page.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class LocalFolders extends StatefulWidget {
-  const LocalFolders({super.key, required this.comic});
+  const LocalFolders({super.key, required this.comic, this.scrollController});
 
   final Comic comic;
+  final ScrollController? scrollController;
 
   @override
   State<LocalFolders> createState() => _LocalFoldersState();
@@ -232,6 +233,7 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
     }
 
     return ListView.separated(
+      controller: widget.scrollController,
       itemCount: folders.length,
       separatorBuilder: (context, index) => Padding(
         padding: const EdgeInsets.only(left: 56),
@@ -260,6 +262,7 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
+      top: false,
       child: switch (_getFoldersHandler.state) {
         Success(:final data) => Column(
           children: [

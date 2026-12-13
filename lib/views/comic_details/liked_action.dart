@@ -1,82 +1,61 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/widgets/ios/ios_pill_button.dart';
 import 'package:haka_comic/widgets/toast.dart';
 
 class LikedAction extends StatefulWidget {
   const LikedAction({super.key, required this.id, required this.isLiked});
 
   final String id;
-
   final bool isLiked;
 
   @override
   State<LikedAction> createState() => _LikedActionState();
 }
 
-class _LikedActionState extends State<LikedAction>
-    with SingleTickerProviderStateMixin {
-  late bool _isLiked;
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
-  late final handler = likeComic.useRequest(
-    onSuccess: (data, _) {
-      Log.i('Like comic success', data.action);
-    },
-    onError: (e, _) {
-      Log.e('Like comic error', error: e);
-      Toast.show(message: '点赞失败');
-      setState(() {
-        _isLiked = !_isLiked;
-      });
-    },
+class _LikedActionState extends State<LikedAction> {
+  late bool _isLiked = widget.isLiked;
+  bool _busy = false;
+  late final _handler = likeComic.useRequest(
+    manual: true,
+    onError: (error, _) => Log.e('Like comic error', error: error),
   );
 
-  @override
-  void initState() {
-    super.initState();
-
-    _isLiked = widget.isLiked;
-
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 250),
-      vsync: this,
-    );
-
-    _animation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.3), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: 1.3, end: 1.0), weight: 1),
-    ]).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _handlePress() {
+  Future<void> _handlePress() async {
+    if (_busy) return;
+    final previous = _isLiked;
     setState(() {
-      _isLiked = !_isLiked;
+      _busy = true;
+      _isLiked = !previous;
     });
-    _controller.forward(from: 0);
-
-    handler.run(widget.id);
+    await _handler.run(widget.id);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (_handler.state.hasError) _isLiked = previous;
+    });
+    if (_handler.state.hasError) Toast.show(message: '点赞失败，请重试');
   }
 
   @override
-  Widget build(BuildContext context) {
-    return IosPillButton(
-      label: '点赞',
-      selected: _isLiked,
-      onPressed: _handlePress,
-      icon: ScaleTransition(
-        scale: _animation,
-        child: Icon(_isLiked ? Icons.favorite : Icons.favorite_border),
+  Widget build(BuildContext context) => Semantics(
+    toggled: _isLiked,
+    child: CupertinoButton(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      minimumSize: const Size(44, 44),
+      onPressed: _busy ? null : _handlePress,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            _isLiked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+            size: 18,
+          ),
+          const SizedBox(width: 6),
+          Text(_isLiked ? '已点赞' : '点赞', style: const TextStyle(fontSize: 14)),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

@@ -1,5 +1,4 @@
-import 'package:flutter/widgets.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 class TitleBox extends StatelessWidget {
   const TitleBox({
@@ -22,7 +21,17 @@ class TitleBox extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(title, style: context.textTheme.titleMedium),
+            Semantics(
+              header: true,
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: CupertinoColors.label.resolveFrom(context),
+                ),
+              ),
+            ),
             const Spacer(),
             ...actions,
           ],

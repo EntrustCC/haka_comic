@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
@@ -9,75 +9,41 @@ class CollectAction extends StatefulWidget {
   const CollectAction({super.key, required this.id, required this.isFavorite});
 
   final String id;
-
   final bool isFavorite;
 
   @override
   State<CollectAction> createState() => _CollectActionState();
 }
 
-class _CollectActionState extends State<CollectAction>
-    with SingleTickerProviderStateMixin {
-  late bool _isFavorite;
-  late AnimationController _controller;
-  late Animation<double> _animation;
-
-  late final handler = favoriteComic.useRequest(
+class _CollectActionState extends State<CollectAction> {
+  late bool _isFavorite = widget.isFavorite;
+  bool _busy = false;
+  late final _handler = favoriteComic.useRequest(
     manual: true,
-    onSuccess: (data, _) {
-      Log.i('Favorite comic success', data.action);
-    },
-    onError: (e, _) {
-      Log.e('Favorite comic error', error: e);
-      Toast.show(message: '收藏失败');
-      setState(() {
-        _isFavorite = !_isFavorite;
-      });
-    },
+    onError: (error, _) => Log.e('Favorite comic error', error: error),
   );
 
-  @override
-  void initState() {
-    super.initState();
-
-    _isFavorite = widget.isFavorite;
-
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 250),
-      vsync: this,
-    );
-
-    _animation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.3), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: 1.3, end: 1.0), weight: 1),
-    ]).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _handlePress() {
+  Future<void> _handlePress() async {
+    if (_busy) return;
+    final previous = _isFavorite;
     setState(() {
-      _isFavorite = !_isFavorite;
+      _busy = true;
+      _isFavorite = !previous;
     });
-    _controller.forward(from: 0);
-
-    handler.run(widget.id);
+    await _handler.run(widget.id);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (_handler.state.hasError) _isFavorite = previous;
+    });
+    if (_handler.state.hasError) Toast.show(message: '收藏失败，请重试');
   }
 
   @override
-  Widget build(BuildContext context) {
-    return IosPillButton(
-      label: '收藏',
-      selected: _isFavorite,
-      onPressed: _handlePress,
-      icon: ScaleTransition(
-        scale: _animation,
-        child: Icon(_isFavorite ? Icons.star : Icons.star_border),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => IosPillButton(
+    label: _isFavorite ? '已收藏' : '收藏',
+    systemImage: _isFavorite ? 'star.fill' : 'star',
+    selected: _isFavorite,
+    onPressed: _busy ? null : _handlePress,
+  );
 }

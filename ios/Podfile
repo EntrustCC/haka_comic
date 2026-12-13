@@ -1,5 +1,5 @@
-# The app targets iOS 15 and newer.
-platform :ios, '15.0'
+# 仅支持 iOS 26+，系统控件直接采用当前平台外观。
+platform :ios, '26.0'
 
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'

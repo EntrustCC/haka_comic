@@ -11,6 +11,9 @@ final class CcNativeUiPlugin: NSObject, FlutterPlugin, UIAdaptivePresentationCon
     let plugin = CcNativeUiPlugin()
     registrar.addMethodCallDelegate(plugin, channel: channel)
     registrar.register(CcMenuFactory(messenger: registrar.messenger()), withId: "cc_comic/ios_menu")
+    registrar.register(CcSliderFactory(messenger: registrar.messenger()), withId: "cc_comic/ios_slider")
+    registrar.register(CcGlassButtonFactory(messenger: registrar.messenger()), withId: "cc_comic/ios_glass_button")
+    registrar.register(CcHomeBarFactory(messenger: registrar.messenger()), withId: "cc_comic/ios_home_bar")
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -128,9 +131,14 @@ private final class CcMenuView: NSObject, FlutterPlatformView {
   private func update(_ args: [String: Any]) {
     container.overrideUserInterfaceStyle = (args["dark"] as? Bool == true) ? .dark : .light
     button.accessibilityLabel = args["tooltip"] as? String
+    button.accessibilityValue = args["accessibilityValue"] as? String
     button.accessibilityIdentifier = args["tooltip"] as? String
     let imageName = args["systemImage"] as? String ?? "ellipsis"
-    button.setImage(UIImage(systemName: imageName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 21, weight: .regular)), for: .normal)
+    var configuration = UIButton.Configuration.glass()
+    configuration.cornerStyle = .capsule
+    configuration.image = UIImage(systemName: imageName, withConfiguration: UIImage.SymbolConfiguration(pointSize: 19, weight: .regular))
+    configuration.contentInsets = .zero
+    button.configuration = configuration
     if let argb = args["tint"] as? NSNumber {
       let value = argb.uint32Value
       button.tintColor = UIColor(red: CGFloat((value >> 16) & 255) / 255,

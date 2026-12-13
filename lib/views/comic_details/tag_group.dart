@@ -26,17 +26,16 @@ class ComicTagGroup extends StatelessWidget {
 
     final paramKey = type == '标签' ? 't' : 'c';
 
-    final labelColor = CupertinoColors.secondaryLabel.resolveFrom(context);
+    final labelColor = CupertinoColors.label.resolveFrom(context);
     final fill = CupertinoColors.secondarySystemFill.resolveFrom(context);
-    final radius = BorderRadius.circular(6);
+    final radius = BorderRadius.circular(8);
 
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showPrefix)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+            padding: const EdgeInsets.only(bottom: 4),
             child: Text(
               type,
               style: AppTheme.caption.copyWith(
@@ -44,22 +43,51 @@ class ComicTagGroup extends StatelessWidget {
               ),
             ),
           ),
-        ...tags.map(
-          (e) => GestureDetector(
-            onTap: () => context.push('/comics?$paramKey=$e'),
-            onLongPress: type == '标签'
-                ? () => _onTagLongPress(context, e)
-                : null,
-            behavior: HitTestBehavior.opaque,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(borderRadius: radius, color: fill),
-              child: Text(
-                e,
-                style: AppTheme.caption.copyWith(color: labelColor),
-              ),
-            ),
-          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 0,
+          children: tags
+              .map(
+                (tag) => Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    onTap: () => context.push(
+                      Uri(
+                        path: '/comics',
+                        queryParameters: {paramKey: tag},
+                      ).toString(),
+                    ),
+                    onLongPress: type == '标签'
+                        ? () => _onTagLongPress(context, tag)
+                        : null,
+                    behavior: HitTestBehavior.opaque,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 44),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: radius,
+                            color: fill,
+                          ),
+                          child: Text(
+                            tag,
+                            style: AppTheme.caption.copyWith(
+                              color: labelColor,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
         ),
       ],
     );

@@ -76,6 +76,8 @@ final GoRouter appRouter = GoRouter(
       path: '/comics',
       builder: (_, state) {
         return Comics(
+          // 分类页标题固定显示“分类”，作者等列表沿用对应查询标题。
+          navigationTitle: state.uri.queryParameters['c'] == null ? null : '分类',
           c: state.uri.queryParameters['c'],
           t: state.uri.queryParameters['t'],
           ca: state.uri.queryParameters['ca'],

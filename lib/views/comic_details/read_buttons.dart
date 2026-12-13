@@ -1,5 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/widgets/ios/ios_glass_button.dart';
 import 'package:haka_comic/database/read_record_helper.dart';
 import 'package:haka_comic/views/comic_details/types.dart';
 
@@ -8,63 +10,45 @@ class ComicReadButtons extends StatelessWidget {
     super.key,
     required this.readRecord,
     required this.onStartRead,
+    this.enabled = true,
+    required this.onShowChapters,
   });
 
   final ComicReadRecord? readRecord;
   final ReadCallback onStartRead;
+  final bool enabled;
+  final VoidCallback onShowChapters;
+
+  static double heightOf(BuildContext context) =>
+      math.max(52.0, MediaQuery.textScalerOf(context).scale(17) * 1.4 + 20);
 
   @override
   Widget build(BuildContext context) {
-    final theme = CupertinoTheme.of(context);
+    final height = heightOf(context);
     return Row(
-      spacing: 10,
+      spacing: 12,
       children: [
-        if (readRecord != null)
-          Expanded(
-            child: CupertinoButton(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              color: CupertinoColors.secondarySystemFill.resolveFrom(context),
-              onPressed: () => onStartRead(),
-              child: Text(
-                '从头开始',
-                style: AppTheme.subhead.copyWith(color: theme.primaryColor),
-              ),
-            ),
-          ),
+        IosGlassButton(
+          label: '目录',
+          systemImage: 'list.bullet',
+          minimumHeight: height,
+          onPressed: enabled ? onShowChapters : null,
+        ),
         Expanded(
-          child: CupertinoButton(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            color: theme.primaryColor,
-            onPressed: readRecord == null
+          child: IosGlassButton(
+            label: readRecord == null ? '开始阅读' : '继续阅读',
+            systemImage: readRecord == null ? 'book' : 'play.fill',
+            prominent: true,
+            fontSize: 17,
+            minimumHeight: height,
+            onPressed: !enabled
+                ? null
+                : readRecord == null
                 ? () => onStartRead()
                 : () => onStartRead(
                     chapterId: readRecord!.chapterId,
                     pageNo: readRecord!.pageNo,
                   ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 7,
-              children: [
-                Icon(
-                  readRecord == null
-                      ? CupertinoIcons.book
-                      : CupertinoIcons.play_fill,
-                  size: 17,
-                  color: theme.primaryContrastingColor,
-                ),
-                Flexible(
-                  child: Text(
-                    readRecord == null ? '开始阅读' : '继续阅读',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTheme.body.copyWith(
-                      color: theme.primaryContrastingColor,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ],

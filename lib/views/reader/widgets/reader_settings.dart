@@ -3,6 +3,7 @@ import 'package:haka_comic/config/app_config.dart';
 import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
 import 'package:haka_comic/views/reader/providers/reader_provider.dart';
 import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
+import 'package:haka_comic/widgets/ios/ios_slider_setting.dart';
 
 class ReaderSettings extends StatefulWidget {
   const ReaderSettings({super.key, this.scrollController});
@@ -59,55 +60,35 @@ class _ReaderSettingsState extends State<ReaderSettings> {
     required double max,
     required int divisions,
     required ValueChanged<double> onChanged,
+    bool isCount = false,
   }) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(title, style: const TextStyle(fontSize: 17)),
-              ),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: CupertinoColors.secondaryLabel.resolveFrom(context),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            description,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.4,
-              color: CupertinoColors.secondaryLabel.resolveFrom(context),
-            ),
-          ),
-          SizedBox(
-            height: 40,
-            width: double.infinity,
-            child: CupertinoSlider(
-              value: value.clamp(min, max),
-              min: min,
-              max: max,
-              divisions: divisions,
-              onChanged: onChanged,
-            ),
-          ),
-        ],
-      ),
+    String endpoint(double value) =>
+        isCount ? '${value.round()} 张' : '${(value * 100).round()}%';
+    return IosSliderSetting(
+      title: title,
+      description: description,
+      valueLabel: label,
+      value: value,
+      min: min,
+      max: max,
+      divisions: divisions,
+      minimumLabel: endpoint(min),
+      maximumLabel: endpoint(max),
+      onChanged: onChanged,
     );
   }
 
   Widget _section(String title, List<Widget> children) =>
       CupertinoListSection.insetGrouped(
         margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        header: Text(title),
+        header: Text(
+          title,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
+            color: CupertinoColors.secondaryLabel.resolveFrom(context),
+          ),
+        ),
         hasLeading: false,
         children: children,
       );
@@ -239,6 +220,7 @@ class _ReaderSettingsState extends State<ReaderSettings> {
               valueListenable: preloadImageCount,
               builder: (context, value, _) => _slider(
                 title: '预加载图片',
+                isCount: true,
                 label: '$value 张',
                 description: '网络较慢时可以适当增加，数量越多占用的内存也越多。',
                 value: value.toDouble(),

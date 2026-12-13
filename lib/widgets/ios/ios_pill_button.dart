@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:haka_comic/theme/app_theme.dart';
+import 'package:haka_comic/widgets/ios/ios_glass_button.dart';
 
 /// iOS 次级操作按钮：低对比填充，选中时使用主题色。
 class IosPillButton extends StatelessWidget {
@@ -10,6 +11,7 @@ class IosPillButton extends StatelessWidget {
     this.onPressed,
     this.selected = false,
     this.iconColor,
+    this.systemImage,
   });
 
   final String label;
@@ -21,9 +23,19 @@ class IosPillButton extends StatelessWidget {
 
   /// 图标单独着色（如点赞的红色爱心）。
   final Color? iconColor;
+  final String? systemImage;
 
   @override
   Widget build(BuildContext context) {
+    if (systemImage != null) {
+      return IosGlassButton(
+        label: label,
+        systemImage: systemImage,
+        selected: selected,
+        prominent: selected,
+        onPressed: onPressed,
+      );
+    }
     final theme = CupertinoTheme.of(context);
     final disabled = onPressed == null;
     final fg = selected

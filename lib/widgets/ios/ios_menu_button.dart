@@ -40,6 +40,7 @@ class IosMenuButton extends StatefulWidget {
     required this.onSelected,
     this.tooltip = '更多',
     this.systemImage = 'ellipsis',
+    this.semanticValue,
     this.icon = CupertinoIcons.ellipsis,
     this.size = 44,
   });
@@ -48,6 +49,7 @@ class IosMenuButton extends StatefulWidget {
   final ValueChanged<String> onSelected;
   final String tooltip;
   final String systemImage;
+  final String? semanticValue;
   final IconData icon;
   final double size;
 
@@ -61,6 +63,7 @@ class _IosMenuButtonState extends State<IosMenuButton> {
   Map<String, Object?> get _arguments => {
     'tooltip': widget.tooltip,
     'systemImage': widget.systemImage,
+    'accessibilityValue': widget.semanticValue,
     'dark': CupertinoTheme.brightnessOf(context) == Brightness.dark,
     'tint': CupertinoTheme.of(context).primaryColor.toARGB32(),
     'items': widget.items.map((item) => item.toMap()).toList(),

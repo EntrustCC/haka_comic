@@ -22,6 +22,7 @@ class IosGroupedSection extends StatelessWidget {
     this.footer,
     this.hasLeading = true,
     this.dividerIndent,
+    this.cornerRadius = 10,
   });
 
   /// 分组内的行。行与行之间自动插入发丝分隔线。
@@ -38,6 +39,8 @@ class IosGroupedSection extends StatelessWidget {
 
   /// 自定义分隔线左缩进。不传则按 [hasLeading] 推算。
   final double? dividerIndent;
+
+  final double cornerRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +67,7 @@ class IosGroupedSection extends StatelessWidget {
             color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(
               context,
             ),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(cornerRadius),
           ),
           children: children,
         ),

@@ -1,25 +1,16 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-
-import 'dart:async';
-import 'dart:ui';
-
-import 'package:material_ui/material_ui.dart';
-import 'package:go_router/go_router.dart';
-import 'package:haka_comic/network/http.dart';
 import 'package:haka_comic/network/models.dart';
 import 'package:haka_comic/providers/user_provider.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/database/history_helper.dart';
-import 'package:haka_comic/utils/log.dart';
 import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/mine/comic_preview_section.dart';
+import 'package:haka_comic/views/mine/mine_menu_row.dart';
 import 'package:haka_comic/views/mine/profile.dart';
+import 'package:haka_comic/views/mine/reading_library.dart';
 import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
-import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
 
 class Mine extends StatefulWidget {
-  const Mine({super.key});
+  const Mine({super.key, this.bottomClearance = 0});
+
+  final double bottomClearance;
 
   @override
   State<Mine> createState() => _MineState();
@@ -36,48 +27,59 @@ class _MineState extends State<Mine> {
   Widget build(BuildContext context) {
     final state = context.userSelector((p) => p.userHandler.state);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppTheme.pagePadding,
-        0,
-        AppTheme.pagePadding,
-        32,
-      ),
+      padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + widget.bottomClearance),
       children: [
         _ProfileHeader(state: state),
-        const SizedBox(height: 8),
-        const HistoryComics(),
-        const Favorites(),
-        const SizedBox(height: AppTheme.sectionGap),
+        const SizedBox(height: 28),
         const IosGroupedSection(
-          hasLeading: true,
-          dividerIndent: AppTheme.sectionInset + 29 + 12,
+          header: '阅读资料库',
+          cornerRadius: 20,
           children: [
-            _MenuItem(
-              icon: Icons.download_outlined,
-              title: '我的下载',
-              route: '/downloads',
-            ),
-            _MenuItem(
-              icon: Icons.mode_comment_outlined,
-              title: '我的评论',
-              route: '/personal_comments',
-            ),
-            _MenuItem(
-              icon: Icons.bookmark_border,
+            HistoryComics(),
+            FavoriteLibraryRow(),
+            MineMenuRow(
               title: '本地收藏夹',
+              icon: CupertinoIcons.folder,
               route: '/local_favorites',
+            ),
+            MineMenuRow(
+              title: '我的下载',
+              icon: CupertinoIcons.arrow_down_to_line,
+              route: '/downloads',
             ),
           ],
         ),
-        const SizedBox(height: AppTheme.sectionGap),
+        const SizedBox(height: 28),
         const IosGroupedSection(
-          hasLeading: true,
-          dividerIndent: AppTheme.sectionInset + 29 + 12,
+          header: '我的活动',
+          cornerRadius: 20,
           children: [
-            _MenuItem(
-              icon: Icons.settings_outlined,
+            MineMenuRow(
+              title: '我的评论',
+              icon: CupertinoIcons.chat_bubble,
+              route: '/personal_comments',
+            ),
+            MineMenuRow(
+              title: '通知',
+              icon: CupertinoIcons.bell,
+              route: '/notifications',
+            ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        const IosGroupedSection(
+          header: '应用',
+          cornerRadius: 20,
+          children: [
+            MineMenuRow(
               title: '设置',
+              icon: CupertinoIcons.gear,
               route: '/settings',
+            ),
+            MineMenuRow(
+              title: '关于 cc comic',
+              icon: CupertinoIcons.info_circle,
+              route: '/about',
             ),
           ],
         ),
@@ -88,229 +90,59 @@ class _MineState extends State<Mine> {
 
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({required this.state});
-
   final RequestState<UserProfileResponse> state;
 
   @override
   Widget build(BuildContext context) {
     return switch (state) {
       Success(:final data) => ProFile(user: data.user),
-      Error() => _ProfileErrorHeader(
+      Error() => _ProfileStatus(
         onRetry: context.userReader.userHandler.refresh,
       ),
-      _ => const _ProfileLoadingHeader(),
+      _ => const _ProfileStatus(),
     };
   }
 }
 
-class _ProfileLoadingHeader extends StatelessWidget {
-  const _ProfileLoadingHeader();
+/// 加载和失败沿用资料卡尺寸，避免请求状态切换时整页跳动。
+class _ProfileStatus extends StatelessWidget {
+  const _ProfileStatus({this.onRetry});
+  final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 200 + context.top,
-      child: Padding(
-        padding: .only(top: context.top),
-        child: const Center(child: CupertinoActivityIndicator()),
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 112),
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(
+        context,
       ),
-    );
-  }
-}
-
-class _ProfileErrorHeader extends StatelessWidget {
-  const _ProfileErrorHeader({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 200 + context.top,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(
-            child: ClipRect(
-              child: ImageFiltered(
-                imageFilter: ImageFilter.blur(
-                  sigmaX: 8,
-                  sigmaY: 8,
-                  tileMode: TileMode.mirror,
-                ),
-                child: ShaderMask(
-                  shaderCallback: (Rect bounds) {
-                    return LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Colors.transparent,
-                        context.colorScheme.surface,
-                        context.colorScheme.surface.withValues(alpha: 0.3),
-                      ],
-                      stops: const [0.02, 0.5, 0.85],
-                    ).createShader(bounds);
-                  },
-                  blendMode: BlendMode.dstIn,
-                  child: Image.asset(
-                    'assets/images/default_avatar.jpg',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-            ),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      children: [
+        Icon(
+          CupertinoIcons.person_crop_circle,
+          size: 56,
+          color: CupertinoColors.secondaryLabel.resolveFrom(context),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            onRetry == null ? '正在加载个人资料…' : '个人资料加载失败',
+            style: const TextStyle(fontSize: 17),
           ),
-          Padding(
-            padding: .only(top: context.top),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ClipOval(
-                  child: Image.asset(
-                    'assets/images/default_avatar.jpg',
-                    width: 80,
-                    height: 80,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text('加载失败', style: context.textTheme.titleMedium),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      onPressed: onRetry,
-                      tooltip: '重新加载',
-                      icon: const Icon(Icons.refresh),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+        ),
+        const SizedBox(width: 8),
+        if (onRetry == null)
+          const CupertinoActivityIndicator()
+        else
+          CupertinoButton(
+            padding: EdgeInsets.zero,
+            onPressed: onRetry,
+            child: const Text('重试'),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MenuItem extends StatelessWidget {
-  const _MenuItem({
-    required this.icon,
-    required this.title,
-    required this.route,
-  });
-
-  final IconData icon;
-  final String title;
-  final String route;
-
-  @override
-  Widget build(BuildContext context) {
-    return IosListTile(
-      title: title,
-      leading: icon,
-      onTap: () => context.push(route),
-    );
-  }
-}
-
-class HistoryComics extends StatefulWidget {
-  const HistoryComics({super.key});
-
-  @override
-  State<HistoryComics> createState() => _HistoryComicsState();
-}
-
-class _HistoryComicsState extends State<HistoryComics> {
-  final _helper = HistoryHelper();
-  List<HistoryDoc> _comics = [];
-  int? _comicsCount;
-
-  Future<void> _getHistory() async {
-    final comics = await _helper.query(1);
-    final count = await _helper.count();
-    setState(() {
-      _comics = comics;
-      _comicsCount = count;
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _getHistory();
-    _helper.addListener(_getHistory);
-  }
-
-  @override
-  void dispose() {
-    _helper.removeListener(_getHistory);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ComicSection(
-      title: '最近浏览',
-      icon: Icons.history,
-      route: '/history',
-      isEmpty: _comics.isEmpty,
-      itemCount: _comics.length,
-      onRetry: () {},
-      count: _comicsCount,
-      itemBuilder: (context, index) {
-        final item = _comics[index];
-        return ComicItem(
-          url: item.thumb.url,
-          cacheKey: item.thumb.cacheKey,
-          uid: item.uid,
-        );
-      },
-    );
-  }
-}
-
-class Favorites extends StatefulWidget {
-  const Favorites({super.key});
-
-  @override
-  State<Favorites> createState() => _FavoritesState();
-}
-
-class _FavoritesState extends State<Favorites> with RequestMixin {
-  late final _handler = fetchFavoriteComics.useRequest(
-    defaultParams: UserFavoritePayload(page: 1, sort: ComicSortType.dd),
-    onSuccess: (data, _) =>
-        Log.i('Fetch favorite comics success', data.toString()),
-    onError: (e, _) => Log.e('Fetch favorite comics error', error: e),
+      ],
+    ),
   );
-
-  @override
-  List<RequestHandler> registerHandler() => [_handler];
-
-  @override
-  Widget build(BuildContext context) {
-    final comics = _handler.state.data?.comics.docs ?? [];
-    return ComicSection(
-      title: '收藏漫画',
-      icon: Icons.star,
-      route: '/favorites',
-      isEmpty: comics.isEmpty,
-      isLoading: _handler.state.loading,
-      error: _handler.state.error,
-      onRetry: _handler.refresh,
-      itemCount: comics.length,
-      count: _handler.state.data?.comics.total,
-      itemBuilder: (context, index) {
-        final item = comics[index];
-        return ComicItem(
-          url: item.thumb.url,
-          cacheKey: item.thumb.cacheKey,
-          uid: item.uid,
-        );
-      },
-    );
-  }
 }

@@ -1,92 +1,43 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
 import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/ui.dart';
+import 'package:haka_comic/utils/common.dart';
 import 'package:haka_comic/views/comic_details/collect_action.dart';
 import 'package:haka_comic/views/comic_details/liked_action.dart';
-import 'package:haka_comic/views/comic_details/types.dart';
-import 'package:haka_comic/views/download/background_downloader.dart';
-import 'package:haka_comic/widgets/ios/ios_pill_button.dart';
 
+/// 收藏保持直接入口，社交操作降低视觉权重；下载收进页面的更多菜单。
 class ComicActionBar extends StatelessWidget {
-  const ComicActionBar({
-    super.key,
-    required this.comicId,
-    required this.data,
-    required this.readRecord,
-    required this.onStartRead,
-    required this.chapters,
-  });
+  const ComicActionBar({super.key, required this.comicId, required this.data});
 
   final String comicId;
   final Comic data;
-  final ComicReadRecord? readRecord;
-  final ReadCallback onStartRead;
-  final List<Chapter> chapters;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (UiMode.notM1(context))
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              IosPillButton(
-                icon: const Icon(CupertinoIcons.book),
-                label: '从头开始',
-                onPressed: () => onStartRead(),
-              ),
-              if (readRecord != null)
-                IosPillButton(
-                  icon: const Icon(CupertinoIcons.bookmark),
-                  label: '继续阅读',
-                  onPressed: () => onStartRead(
-                    chapterId: readRecord!.chapterId,
-                    pageNo: readRecord!.pageNo,
-                  ),
-                ),
-            ],
-          ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
+  Widget build(BuildContext context) => Wrap(
+    spacing: 12,
+    runSpacing: 8,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      CollectAction(isFavorite: data.isFavourite, id: comicId),
+      LikedAction(isLiked: data.isLiked, id: comicId),
+      CupertinoButton(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        minimumSize: const Size(44, 44),
+        onPressed: data.allowComment
+            ? () => context.push('/comments/$comicId')
+            : null,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            LikedAction(isLiked: data.isLiked, id: comicId),
-            CollectAction(isFavorite: data.isFavourite, id: comicId),
-            IosPillButton(
-              icon: const Icon(CupertinoIcons.chat_bubble),
-              label: '${data.commentsCount}',
-              onPressed: data.allowComment
-                  ? () {
-                      context.push('/comments/$comicId');
-                    }
-                  : null,
-            ),
-            IosPillButton(
-              icon: const Icon(CupertinoIcons.arrow_down_circle),
-              label: '下载',
-              onPressed: () {
-                context.push(
-                  '/downloader',
-                  extra: {
-                    'chapters': chapters,
-                    'downloadComic': DownloadComic(
-                      id: comicId,
-                      title: data.title,
-                      cover: data.thumb.url,
-                      image: data.thumb,
-                    ),
-                  },
-                );
-              },
+            const Icon(CupertinoIcons.chat_bubble, size: 18),
+            const SizedBox(width: 6),
+            Text(
+              '${formatNumber(data.commentsCount)} 条评论',
+              style: const TextStyle(fontSize: 14),
             ),
           ],
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }

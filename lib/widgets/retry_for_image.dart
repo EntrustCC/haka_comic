@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 
@@ -47,8 +48,10 @@ class RetryImageStatus {
   bool get isExhausted => error != null && attempt >= maxAttempts;
 }
 
-typedef RetryForImageBuilder =
-    Widget Function(BuildContext context, RetryImageStatus status);
+typedef RetryForImageBuilder = Widget Function(
+  BuildContext context,
+  RetryImageStatus status,
+);
 
 /// 一个只负责重试逻辑的图片包装组件。
 ///
@@ -90,7 +93,7 @@ class RetryForImage extends StatefulWidget {
   /// 状态切换时使用的缓动曲线。
   final Curve fadeCurve;
 
-  /// 每轮加载首次解码成功时触发，用于把 [ImageInfo]（含宽高）暴露给调用方。
+  /// 首帧解码成功时同步读取尺寸。回调结束即释放此句柄，需保留时请先 clone。
   final void Function(ImageInfo info)? onImageResolved;
 
   @override
@@ -103,7 +106,6 @@ class _RetryForImageState extends State<RetryForImage> {
 
   int _attempt = 0;
   bool _isLoaded = false;
-  bool _resolvedFired = false;
   ImageChunkEvent? _chunk;
   Object? _error;
   Timer? _retryTimer;
@@ -164,7 +166,6 @@ class _RetryForImageState extends State<RetryForImage> {
     _unsubscribe();
     _attempt = 0;
     _isLoaded = false;
-    _resolvedFired = false;
     _chunk = null;
     _error = null;
   }
@@ -172,64 +173,54 @@ class _RetryForImageState extends State<RetryForImage> {
   // ---------- 事件回调 ----------
 
   void _handleImage(ImageInfo info, bool synchronousCall) {
-    if (!mounted) return;
-    final firstResolve = !_resolvedFired;
-    _resolvedFired = true;
-    setState(() {
-      _isLoaded = true;
-      _error = null;
-      _chunk = null;
-    });
-    if (firstResolve) {
+    try {
+      // 实际绘制由子 Image 负责，动图的后续帧无需重建外层占位和过渡。
+      if (!mounted || _isLoaded) return;
+      _retryTimer?.cancel();
+      setState(() {
+        _isLoaded = true;
+        _error = null;
+        _chunk = null;
+      });
       widget.onImageResolved?.call(info);
+    } finally {
+      // ImageStream 给每个监听器一份独立的句柄，不影响缓存或子 Image。
+      info.dispose();
     }
   }
 
   void _handleChunk(ImageChunkEvent event) {
-    if (!mounted) return;
+    if (!mounted || _isLoaded) return;
     setState(() => _chunk = event);
   }
 
   void _handleError(Object error, StackTrace? stackTrace) {
-    if (!mounted) return;
-    final shouldSchedule =
-        _attempt < widget.maxAttempts && _retryTimer?.isActive != true;
+    if (!mounted || _isLoaded) return;
     setState(() {
       _error = error;
       _chunk = null;
-      if (shouldSchedule) _attempt++;
     });
-    if (shouldSchedule) {
-      _retryTimer = Timer(widget.retryDelay, _performRetry);
+    if (_attempt < widget.maxAttempts && _retryTimer?.isActive != true) {
+      _retryTimer = Timer(widget.retryDelay, () => _retry(manual: false));
     }
   }
 
-  // ---------- 重试 ----------
-
-  Future<void> _performRetry() async {
-    if (!mounted) return;
-    _unsubscribe();
-    setState(() {
-      _error = null;
-      _chunk = null;
-    });
-    await widget.imageProvider.evict();
-    if (!mounted) return;
-    _subscribe();
-  }
-
-  Future<void> _manualRetry() async {
+  Future<void> _retry({required bool manual}) async {
+    if (!mounted || _listener == null) return;
+    final provider = widget.imageProvider;
     _retryTimer?.cancel();
     _unsubscribe();
     setState(() {
-      _attempt = 0;
+      _attempt = manual ? 0 : _attempt + 1;
       _isLoaded = false;
-      _resolvedFired = false;
       _error = null;
       _chunk = null;
     });
-    await widget.imageProvider.evict();
-    if (!mounted) return;
+    await provider.evict();
+    // 等待清理缓存期间，列表可能已复用此组件并订阅了另一张图。
+    if (!mounted || widget.imageProvider != provider || _listener != null) {
+      return;
+    }
     _subscribe();
   }
 
@@ -251,7 +242,7 @@ class _RetryForImageState extends State<RetryForImage> {
       isLoaded: _isLoaded,
       chunk: _chunk,
       error: _error,
-      retry: _manualRetry,
+      retry: () => _retry(manual: true),
     );
 
     final child = KeyedSubtree(

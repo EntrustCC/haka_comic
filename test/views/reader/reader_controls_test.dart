@@ -8,6 +8,7 @@ import 'package:haka_comic/theme/app_theme.dart';
 import 'package:haka_comic/utils/shared_preferences_util.dart';
 import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
 import 'package:haka_comic/views/reader/providers/reader_provider.dart';
+import 'package:haka_comic/views/reader/reader.dart';
 import 'package:haka_comic/views/reader/state/comic_state.dart';
 import 'package:haka_comic/views/reader/state/read_mode.dart';
 import 'package:haka_comic/views/reader/widgets/app_bar.dart';
@@ -243,6 +244,89 @@ void main() {
       expect(reader.chapter, chapters[10]);
       reader.stopPageTurn();
       await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'backgrounding flushes progress and respects toolbar pause on resume',
+    (tester) async {
+      AppConf().enableVolume = false;
+      final reader = ReaderProvider(
+        state: ComicState(
+          id: 'id',
+          title: '漫画',
+          chapters: chapters,
+          chapter: chapters.first,
+          pageNo: 0,
+        ),
+        fetchImages: (_) => Completer<List<ImageBase>>().future,
+        saveReadRecord: (record) async {
+          records.add(record);
+        },
+      );
+      final binding = tester.binding;
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: reader),
+            ChangeNotifierProvider(create: (_) => ListStateProvider()),
+          ],
+          child: const MaterialApp(home: Reader()),
+        ),
+      );
+      addTearDown(() {
+        binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+        AppConf().enableVolume = true;
+      });
+      reader.startPageTurn();
+      final timer = reader.turnPageTimer!;
+      reader.onPageNoChanged(7);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      expect(records.single.pageNo, 7);
+      expect(timer.isActive, isFalse);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(reader.turnPageTimer?.isActive, isTrue);
+      reader.openOrCloseToolbar();
+      await tester.pump();
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      expect(reader.turnPageTimer, isNull);
+      reader.hideToolbar();
+      await tester.pump();
+      expect(reader.turnPageTimer?.isActive, isTrue);
+      await tester.pumpWidget(const SizedBox.shrink());
+      reader.dispose();
+      expect(records, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'smooth resume never replays background time or starts two clocks',
+    (tester) async {
+      final reader = await pumpBar(tester, mode: ReadMode.vertical);
+      reader.hideToolbar();
+      await tester.pumpAndSettle();
+      reader.startPageTurn();
+      final oldTimer = reader.turnPageTimer!;
+      reader.startSmoothScroll(tester);
+      expect(oldTimer.isActive, isFalse);
+      final scroll = reader.scrollOffsetController.position;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      final before = scroll.extentBefore;
+      expect(before, greaterThan(0));
+      reader.setAppActive(false);
+      await tester.pump(const Duration(seconds: 20));
+      expect(scroll.extentBefore, before);
+      reader.setAppActive(true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(scroll.extentBefore, closeTo(2 * before, .01));
+      reader.stopPageTurn();
+      await tester.pumpWidget(const SizedBox.shrink());
+      reader.dispose();
     },
   );
 

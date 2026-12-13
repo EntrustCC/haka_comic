@@ -101,7 +101,10 @@ class LocalComicImporter {
 
   static Future<PickedLocalComicSource?> pickSource() async {
     if (isAndroid || isIOS) {
-      final snapshot = await NativeFolderPicker.pickDirectorySnapshot();
+      // 导入时按本地目录扫描章节，iOS 无需再逐张传递文件元数据。
+      final snapshot = await NativeFolderPicker.pickDirectorySnapshot(
+        includeFiles: !isIOS,
+      );
       if (snapshot == null) {
         return null;
       }
@@ -414,9 +417,8 @@ Future<void> _performCopy(_CopyPlan plan) async {
       final chapterDir = Directory(p.join(tempDir.path, chapter.folderName));
       await chapterDir.create(recursive: true);
       for (final image in chapter.files) {
-        await File(
-          image.sourcePath,
-        ).copy(p.join(chapterDir.path, image.fileName));
+        await File(image.sourcePath)
+            .copy(p.join(chapterDir.path, image.fileName));
       }
     }
 

@@ -62,15 +62,15 @@ class ReaderProvider extends RequestProvider {
         order: chapter.order,
       ),
       onSuccess: (data, _) {
-        Log.i('Fetch chapter images success', data.toString());
         if (_disposed) return;
+        Log.i('Fetch chapter images success', '共 ${data.length} 张');
         preloadController.replaceItems(data);
         if (data.isEmpty) {
           stopPageTurn();
           return;
         }
         _pageNo = _pageNo.clamp(0, data.length - 1);
-        preloadController.onAnchorChanged([_pageNo]);
+        preloadPage(pageNo);
         if (_chapterChanged) {
           _chapterChanged = false;
           _queueReadRecord(_pageNo);
@@ -152,23 +152,8 @@ class ReaderProvider extends RequestProvider {
       if (_disposed) return;
       final willShowToolbar = !showToolbar;
 
-      if (willShowToolbar) {
-        if (_isPageTurning) {
-          turnPageTimer?.cancel();
-          turnPageTimer = null;
-          _smoothTicker?.stop();
-          _isPageTurnPausedByToolbar = true;
-        }
-      } else if (_isPageTurning && _isPageTurnPausedByToolbar) {
-        if (_isSmoothScroll) {
-          _smoothTicker?.start();
-        } else {
-          _startPageTurnTimer();
-        }
-        _isPageTurnPausedByToolbar = false;
-      }
-
       showToolbar = willShowToolbar;
+      _syncAutoReading();
       showMenuLock = willShowToolbar;
       if (!willShowToolbar) {
         menuLockExpanded = false;
@@ -301,7 +286,11 @@ class ReaderProvider extends RequestProvider {
       pageNo: index,
       chapterTitle: chapter.title,
     );
-    _pageNoTimer = Timer(_readRecordDebounceDuration, _flushReadRecord);
+    if (_appActive) {
+      _pageNoTimer = Timer(_readRecordDebounceDuration, _flushReadRecord);
+    } else {
+      _flushReadRecord();
+    }
   }
 
   void _flushReadRecord() {
@@ -443,11 +432,29 @@ class ReaderProvider extends RequestProvider {
   bool _isPageTurning = false;
   bool _isSmoothScroll = false;
   bool get isSmoothScroll => _isSmoothScroll;
-  bool _isPageTurnPausedByToolbar = false;
+  bool _appActive = true;
   bool get isPageTurning => _isPageTurning;
-  set isPageTurning(bool value) {
-    _isPageTurning = value;
-    notifyListeners();
+
+  void setAppActive(bool active) {
+    if (_disposed || _appActive == active) return;
+    _appActive = active;
+    if (!active) _flushReadRecord();
+    preloadController.setActive(active);
+    _syncAutoReading();
+  }
+
+  // 前台状态和工具栏独立控制暂停，返回应用时不能覆盖用户的暂停操作。
+  void _syncAutoReading() {
+    if (!_isPageTurning) return;
+    if (!_appActive || showToolbar) {
+      turnPageTimer?.cancel();
+      turnPageTimer = null;
+      _smoothTicker?.stop();
+    } else if (_isSmoothScroll) {
+      if (_smoothTicker?.isActive == false) _smoothTicker!.start();
+    } else {
+      _startPageTurnTimer();
+    }
   }
 
   /// 定时翻页定时器
@@ -472,10 +479,10 @@ class ReaderProvider extends RequestProvider {
 
   /// 开始定时翻页
   void startPageTurn() {
-    _isSmoothScroll = false;
-    _isPageTurnPausedByToolbar = false;
-    _startPageTurnTimer();
-    isPageTurning = true;
+    stopPageTurn(notify: false);
+    _isPageTurning = true;
+    _syncAutoReading();
+    notifyListeners();
   }
 
   /// 平滑滚动 Ticker
@@ -494,9 +501,8 @@ class ReaderProvider extends RequestProvider {
 
   /// 开始平滑滚动
   void startSmoothScroll(TickerProvider vsync) {
+    stopPageTurn(notify: false);
     _isSmoothScroll = true;
-    _isPageTurnPausedByToolbar = false;
-    _smoothTicker?.dispose();
     var previous = Duration.zero;
     Duration? reachedEnd;
     _smoothTicker = vsync.createTicker((elapsed) {
@@ -530,8 +536,9 @@ class ReaderProvider extends RequestProvider {
         distance.clamp(0.0, position.extentAfter),
       );
     });
-    _smoothTicker!.start();
-    isPageTurning = true;
+    _isPageTurning = true;
+    _syncAutoReading();
+    notifyListeners();
   }
 
   /// 关闭自动翻页（定时 & 平滑 通用）
@@ -542,7 +549,6 @@ class ReaderProvider extends RequestProvider {
     _smoothTicker?.dispose();
     _smoothTicker = null;
     _isSmoothScroll = false;
-    _isPageTurnPausedByToolbar = false;
     _isPageTurning = false;
     if (notify) notifyListeners();
   }
@@ -564,6 +570,17 @@ class ReaderProvider extends RequestProvider {
       type: type,
       maxPreloadCount: AppConf().preloadImageCount,
     );
+  }
+
+  // 双页阅读时跳过整组可见页，避免下一张预加载又命中当前跨页。
+  void preloadPage(int index) {
+    final start = readMode.isDoublePage
+        ? toCorrectSinglePageNo(index, 2)
+        : index;
+    preloadController.onAnchorChanged([
+      start,
+      if (readMode.isDoublePage && start + 1 < images.length) start + 1,
+    ]);
   }
 
   /// 更新预加载解码宽度（与显示端保持一致，保证 ImageCache 命中）

@@ -10,7 +10,7 @@ final class HakaFolderPickerPlugin: NSObject, FlutterPlugin, UIDocumentPickerDel
   private static let channelName = "haka_comic/folder_picker"
 
   private var pendingResult: FlutterResult?
-  private var recursive = true
+  private var options = FolderSnapshot()
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
@@ -39,7 +39,10 @@ final class HakaFolderPickerPlugin: NSObject, FlutterPlugin, UIDocumentPickerDel
     }
 
     let args = call.arguments as? [String: Any]
-    recursive = args?["recursive"] as? Bool ?? true
+    options = FolderSnapshot(
+      recursive: args?["recursive"] as? Bool ?? true,
+      includeFiles: args?["includeFiles"] as? Bool ?? true
+    )
     pendingResult = result
     presentPicker()
   }
@@ -90,154 +93,28 @@ final class HakaFolderPickerPlugin: NSObject, FlutterPlugin, UIDocumentPickerDel
       return
     }
 
-    do {
-      let snapshot = try createSnapshot(from: folderURL, recursive: recursive)
-      finish(value: snapshot)
-    } catch {
-      finish(
-        error: FlutterError(
-          code: "snapshot_failed",
-          message: error.localizedDescription,
-          details: nil
-        )
-      )
-    }
-  }
-
-  private func createSnapshot(from folderURL: URL, recursive: Bool) throws -> [String: Any] {
-    let didAccess = folderURL.startAccessingSecurityScopedResource()
-    defer {
-      if didAccess {
-        folderURL.stopAccessingSecurityScopedResource()
-      }
-    }
-
-    var isDirectory: ObjCBool = false
-    guard
-      FileManager.default.fileExists(atPath: folderURL.path, isDirectory: &isDirectory),
-      isDirectory.boolValue
-    else {
-      throw NSError(
-        domain: "HakaFolderPickerPlugin",
-        code: 1,
-        userInfo: [NSLocalizedDescriptionKey: "Selected URL is not a directory."]
-      )
-    }
-
-    let folderName = folderURL.lastPathComponent.isEmpty ? "folder" : folderURL.lastPathComponent
-    let cacheRoot = try folderPickerCacheRoot()
-    let snapshotDir = cacheRoot.appendingPathComponent(
-      "\(Int(Date().timeIntervalSince1970 * 1000))_\(UUID().uuidString)_\(sanitizeForPath(folderName))",
-      isDirectory: true
-    )
-    try FileManager.default.createDirectory(
-      at: snapshotDir,
-      withIntermediateDirectories: true,
-      attributes: nil
-    )
-
-    var files = [[String: Any]]()
-    try copyFolderContents(
-      from: folderURL,
-      to: snapshotDir,
-      snapshotRoot: snapshotDir,
-      recursive: recursive,
-      files: &files
-    )
-
-    return [
-      "name": folderName,
-      "localPath": snapshotDir.path,
-      "files": files,
-    ]
-  }
-
-  private func folderPickerCacheRoot() throws -> URL {
-    let cacheRoot = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-    let folderRoot = cacheRoot.appendingPathComponent("folder_picker", isDirectory: true)
-    try FileManager.default.createDirectory(
-      at: folderRoot,
-      withIntermediateDirectories: true,
-      attributes: nil
-    )
-    return folderRoot
-  }
-
-  private func copyFolderContents(
-    from sourceURL: URL,
-    to destinationURL: URL,
-    snapshotRoot: URL,
-    recursive: Bool,
-    files: inout [[String: Any]]
-  ) throws {
-    let resourceKeys: [URLResourceKey] = [
-      .isDirectoryKey,
-      .fileSizeKey,
-      .typeIdentifierKey,
-    ]
-    let children = try FileManager.default.contentsOfDirectory(
-      at: sourceURL,
-      includingPropertiesForKeys: resourceKeys,
-      options: [.skipsHiddenFiles]
-    )
-
-    for childURL in children {
-      let values = try childURL.resourceValues(forKeys: Set(resourceKeys))
-      let isDirectory = values.isDirectory ?? false
-      let destinationChildURL = destinationURL.appendingPathComponent(
-        childURL.lastPathComponent,
-        isDirectory: isDirectory
-      )
-
-      if isDirectory {
-        guard recursive else {
-          continue
+    // 只在主线程操作选择器和 Flutter 回调。文件提供商的读取和复制可能很慢。
+    let request = options
+    DispatchQueue.global(qos: .userInitiated).async {
+      do {
+        let cacheRoot = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+          .appendingPathComponent("folder_picker", isDirectory: true)
+        let snapshot = try request.create(from: folderURL, cacheRoot: cacheRoot)
+        DispatchQueue.main.async {
+          self.finish(value: snapshot)
         }
-        try FileManager.default.createDirectory(
-          at: destinationChildURL,
-          withIntermediateDirectories: true,
-          attributes: nil
-        )
-        try copyFolderContents(
-          from: childURL,
-          to: destinationChildURL,
-          snapshotRoot: snapshotRoot,
-          recursive: true,
-          files: &files
-        )
-        continue
+      } catch {
+        DispatchQueue.main.async {
+          self.finish(
+            error: FlutterError(
+              code: "snapshot_failed",
+              message: error.localizedDescription,
+              details: nil
+            )
+          )
+        }
       }
-
-      try FileManager.default.copyItem(at: childURL, to: destinationChildURL)
-      files.append([
-        "name": childURL.lastPathComponent,
-        "relativePath": relativePath(from: snapshotRoot, to: destinationChildURL),
-        "localPath": destinationChildURL.path,
-        "size": values.fileSize ?? 0,
-        "mimeType": values.typeIdentifier ?? NSNull(),
-      ])
     }
-  }
-
-  private func relativePath(from rootURL: URL, to targetURL: URL) -> String {
-    let rootPath = rootURL.path
-    let targetPath = targetURL.path
-    guard targetPath.hasPrefix(rootPath) else {
-      return targetURL.lastPathComponent
-    }
-
-    let index = targetPath.index(targetPath.startIndex, offsetBy: rootPath.count)
-    let suffix = String(targetPath[index...])
-      .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-    return suffix.replacingOccurrences(of: "\\", with: "/")
-  }
-
-  private func sanitizeForPath(_ name: String) -> String {
-    return name.replacingOccurrences(
-      of: #"[\\/:*?"<>|]"#,
-      with: "_",
-      options: .regularExpression
-    )
   }
 
   private func finish(value: Any?) {

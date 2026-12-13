@@ -106,10 +106,11 @@ class NativeFolderPicker {
 
   static Future<PickedFolderSnapshot?> pickDirectorySnapshot({
     bool recursive = true,
+    bool includeFiles = true,
   }) async {
     final result = await _channel.invokeMethod<Object?>(
       'pickDirectorySnapshot',
-      {'recursive': recursive},
+      {'recursive': recursive, if (!includeFiles) 'includeFiles': false},
     );
     if (result == null) {
       return null;

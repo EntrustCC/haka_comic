@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
 import 'package:haka_comic/views/reader/state/comic_state.dart';
@@ -13,7 +14,7 @@ class ImagePreloadController<T> {
     required this.urlResolver,
     required this.type,
     this.cacheKeyResolver,
-    this.maxPreloadCount = 4,
+    this._maxPreloadCount = 4,
     this.keepWindow = 10,
     this.debounceDuration = const Duration(milliseconds: 50),
     this.cacheWidth,
@@ -26,7 +27,13 @@ class ImagePreloadController<T> {
   final ReaderType type;
 
   /// 单次最大预加载数量
-  int maxPreloadCount;
+  int _maxPreloadCount;
+  int get maxPreloadCount => _maxPreloadCount;
+  set maxPreloadCount(int value) {
+    if (_maxPreloadCount == value) return;
+    _maxPreloadCount = value;
+    _schedulePreload();
+  }
 
   /// 预加载索引保留窗口（前后）
   final int keepWindow;
@@ -45,59 +52,46 @@ class ImagePreloadController<T> {
   /// 已预加载索引集合
   final Set<(int, int)> _preloaded = {};
 
-  /// 最近一次锚点索引，用于判断滚动方向
-  int _lastAnchorIndex = 0;
+  ({int first, int last})? _visible;
+  bool _backward = false;
+  bool _active = true;
 
-  /// 对外：在锚点变化时调用（PageView page / ListView firstVisible）
   void onAnchorChanged(List<int> indexes) {
-    final first = indexes.first;
-    final last = indexes.last;
-    final isBackward = first < _lastAnchorIndex;
-
-    if (isBackward) {
-      _schedulePreload(
-        start: first - 1,
-        end: first - maxPreloadCount,
-        anchor: first,
-      );
-    } else {
-      _schedulePreload(
-        start: last + 1,
-        end: last + maxPreloadCount,
-        anchor: last,
-      );
-    }
-
-    _lastAnchorIndex = first;
+    if (indexes.isEmpty) return;
+    final next = (first: indexes.first, last: indexes.last);
+    final previous = _visible;
+    // 条漫滚动时每帧都可能报告同一组页码，不能因此重置方向和防抖计时。
+    if (next == previous) return;
+    _backward =
+        previous != null &&
+        (next.first < previous.first ||
+            (next.first == previous.first && next.last < previous.last));
+    _visible = next;
+    _schedulePreload();
   }
 
-  /// 主调度逻辑（带 debounce）
-  void _schedulePreload({
-    required int start,
-    required int end,
-    required int anchor,
-  }) {
+  void setActive(bool active) {
+    if (_active == active) return;
+    _active = active;
+    _schedulePreload();
+  }
+
+  void _schedulePreload() {
     _debounceTimer?.cancel();
+    final visible = _visible;
+    if (!_active || visible == null || maxPreloadCount <= 0) return;
+    final anchor = _backward ? visible.first : visible.last;
+    final step = _backward ? -1 : 1;
 
     _debounceTimer = Timer(debounceDuration, () {
       if (!context.mounted) return;
-
       _trimPreloaded(anchor);
 
-      final from = start < end ? start : end;
-      final to = start < end ? end : start;
-
-      int count = 0;
-      for (int i = from; i <= to; i++) {
-        if (count >= maxPreloadCount) break;
-        if (i < 0 || i >= items.length) continue;
-
+      for (int offset = 1; offset <= maxPreloadCount; offset++) {
+        final i = anchor + step * offset;
+        if (i < 0 || i >= items.length) break;
         final key = (_generation, i);
-
-        if (_preloaded.contains(key)) continue;
-
-        _preloaded.add(key);
-        count++;
+        if (!_preloaded.add(key)) continue;
 
         final url = urlResolver(items[i]);
         final cacheKey = cacheKeyResolver?.call(items[i]);
@@ -113,7 +107,14 @@ class ImagePreloadController<T> {
         final ImageProvider provider = cacheWidth != null
             ? ResizeImage.resizeIfNeeded(cacheWidth, null, base)
             : base;
-        precacheImage(provider, context, onError: (_, _) {});
+        precacheImage(
+          provider,
+          context,
+          onError: (_, _) {
+            // 允许再次经过该页时重试，旧章节的失败不能清掉新章节的记录。
+            _preloaded.remove(key);
+          },
+        );
       }
     });
   }
@@ -127,28 +128,27 @@ class ImagePreloadController<T> {
   }
 
   void replaceItems(List<T> items) {
-    _debounceTimer?.cancel();
     this.items = items;
-    _generation++;
-    _lastAnchorIndex = 0;
+    clearPreloads();
   }
 
-  /// 让所有已预加载记录失效。
-  /// 在 [cacheWidth] 变化等会改变 ImageCache key 的场景下调用，
-  /// 以便后续锚点变化时重新按新尺寸预解码。
-  ///
-  /// 注意：这里**不**取消正在排队的 debounce timer。
-  /// 取消会让“数据加载成功后立即排好的首批预加载”被随后第一帧
-  /// LayoutBuilder 中的 cacheWidth 校准吃掉，造成预加载迟迟不发生。
-  /// 旧 generation 的 timer 即使继续跑，也会因为 generation 不匹配
-  /// 而在 `_trimPreloaded` 阶段被自然清理。
+  /// 旋转屏幕或切换单双页时，按最新解码宽度重新安排可见区附近的图片。
   void invalidatePreloaded() {
+    _generation++;
+    _preloaded.clear();
+    _schedulePreload();
+  }
+
+  /// 内存告警后等下一次可见区更新，不立即重新填充系统刚释放的缓存。
+  void clearPreloads() {
+    _debounceTimer?.cancel();
+    _visible = null;
     _generation++;
     _preloaded.clear();
   }
 
   void dispose() {
-    _debounceTimer?.cancel();
-    _preloaded.clear();
+    _active = false;
+    clearPreloads();
   }
 }

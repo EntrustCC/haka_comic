@@ -112,8 +112,6 @@ class _HorizontalListState extends State<HorizontalList> with ComicListMixin {
 
     final images = context.selector((p) => p.images);
 
-    final multiPageImages = context.selector((p) => p.multiPageImages);
-
     final readMode = context.selector((p) => p.readMode);
 
     // 仅在单页 / 双页模式切换时做一次页码跳转
@@ -212,7 +210,7 @@ class _HorizontalListState extends State<HorizontalList> with ComicListMixin {
                   );
                 }
 
-                final items = multiPageImages[index];
+                final items = context.reader.multiPageImages[index];
                 final size = Size(constraints.maxWidth, constraints.maxHeight);
                 return PhotoViewGalleryPageOptions.customChild(
                   childSize: size * 2,
@@ -311,7 +309,7 @@ class _HorizontalListState extends State<HorizontalList> with ComicListMixin {
     final isDoublePage = context.reader.readMode.isDoublePage;
     var i = isDoublePage ? toCorrectSinglePageNo(index, 2) : index;
 
-    context.reader.preloadController.onAnchorChanged([i]);
+    context.reader.preloadPage(index);
 
     context.reader.onPageNoChanged(i);
   }

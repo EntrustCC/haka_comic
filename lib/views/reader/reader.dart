@@ -22,7 +22,8 @@ class Reader extends StatefulWidget {
   State<Reader> createState() => _ReaderState();
 }
 
-class _ReaderState extends State<Reader> {
+class _ReaderState extends State<Reader> with WidgetsBindingObserver {
+  late final ReaderProvider _reader;
   double _lockScrollDistance = 0;
   double _dragDistance = 0;
 
@@ -56,7 +57,12 @@ class _ReaderState extends State<Reader> {
   void initState() {
     super.initState();
 
-    context.reader.initPreloadController(context);
+    _reader = context.reader;
+    _reader.initPreloadController(context);
+    final binding = WidgetsBinding.instance;
+    binding.addObserver(this);
+    final state = binding.lifecycleState;
+    if (state != null) didChangeAppLifecycleState(state);
 
     // 设置沉浸式阅读模式
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);
@@ -70,7 +76,18 @@ class _ReaderState extends State<Reader> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _reader.setAppActive(state == AppLifecycleState.resumed);
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    _reader.preloadController.clearPreloads();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     // 恢复系统UI模式
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();

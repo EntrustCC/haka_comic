@@ -59,6 +59,7 @@ class _ProxySettingsState extends State<ProxySettings> {
       title: '代理设置',
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           Block(
             title: '网络代理',
@@ -93,13 +94,15 @@ class _ProxySettingsState extends State<ProxySettings> {
               ),
             ],
           ),
-          const SizedBox(height: 24),
-          Text(
-            'SOCKS5 会让代理服务器解析目标域名',
-            style: TextStyle(
-              fontSize: 13,
-              color: CupertinoColors.secondaryLabel.resolveFrom(context),
-              height: 1.4,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              'SOCKS5 会让代理服务器解析目标域名',
+              style: TextStyle(
+                fontSize: 13,
+                color: CupertinoColors.secondaryLabel.resolveFrom(context),
+                height: 1.4,
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -198,7 +201,7 @@ class _ProxyTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(
         children: [
           SizedBox(
@@ -206,17 +209,20 @@ class _ProxyTextField extends StatelessWidget {
             child: Text(labelText, style: const TextStyle(fontSize: 17)),
           ),
           Expanded(
-            child: CupertinoTextField(
-              key: ValueKey('proxy-field-$labelText'),
-              controller: controller,
-              enabled: enabled,
-              keyboardType: keyboardType,
-              inputFormatters: inputFormatters,
-              obscureText: obscureText,
-              placeholder: hintText,
-              textAlign: TextAlign.end,
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              decoration: const BoxDecoration(),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: CupertinoTextField(
+                key: ValueKey('proxy-field-$labelText'),
+                controller: controller,
+                enabled: enabled,
+                keyboardType: keyboardType,
+                inputFormatters: inputFormatters,
+                obscureText: obscureText,
+                placeholder: hintText,
+                textAlign: TextAlign.end,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: const BoxDecoration(),
+              ),
             ),
           ),
         ],

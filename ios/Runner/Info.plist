@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>zh_CN</string>
 	<key>CFBundleDisplayName</key>
-	<string>cc comic</string>
+	<string>CC Comic</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -43,7 +43,7 @@
 	<key>NSAppleMusicUsageDescription</key>
 	<string>Allow $(PRODUCT_NAME) to access your music.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>启用身份验证后，使用面容 ID 解锁 cc Comic，保护你的阅读隐私。</string>
+	<string>启用身份验证后，使用面容 ID 解锁 CC Comic，保护你的阅读隐私。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>从照片中选择一张图片作为你的头像。</string>
 	<key>UIApplicationSceneManifest</key>

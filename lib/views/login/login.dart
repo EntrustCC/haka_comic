@@ -192,7 +192,7 @@ class _LoginHeader extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              '登录 cc Comic',
+              '登录 CC Comic',
               textAlign: TextAlign.center,
               style: AppTheme.largeTitle.copyWith(
                 fontSize: 28,

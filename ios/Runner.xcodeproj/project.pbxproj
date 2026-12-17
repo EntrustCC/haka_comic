@@ -26,8 +26,16 @@
 		CC01002030405060708090E1 /* CcCredentialsFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC01002030405060708090E2 /* CcCredentialsFactory.swift */; };
 		CC01002030405060708090F1 /* CcReaderSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC01002030405060708090F2 /* CcReaderSettings.swift */; };
 		CC02002030405060708090A1 /* CcReaderChapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC02002030405060708090A2 /* CcReaderChapters.swift */; };
+		CC0200203040506070809431 /* CcReaderMenuFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0200203040506070809432 /* CcReaderMenuFeedback.swift */; };
+		CC0200203040506070809441 /* CcReaderBottomFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0200203040506070809442 /* CcReaderBottomFactory.swift */; };
 		CC0100203040506070809101 /* CcAppSettingsFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0100203040506070809102 /* CcAppSettingsFactory.swift */; };
 		CC0100203040506070809131 /* CcProfileEditorFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0100203040506070809132 /* CcProfileEditorFactory.swift */; };
+		CC0100203040506070809141 /* CcSettingsPageFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0100203040506070809142 /* CcSettingsPageFactory.swift */; };
+		CCA100203040506070809141 /* CcCachedArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA100203040506070809142 /* CcCachedArtwork.swift */; };
+		CCA200203040506070809141 /* CcRankPageFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA200203040506070809142 /* CcRankPageFactory.swift */; };
+		CCA300203040506070809141 /* CcLocalFavoritesFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA300203040506070809142 /* CcLocalFavoritesFactory.swift */; };
+		CBE300203040506070809141 /* CcComicsListFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE300203040506070809142 /* CcComicsListFactory.swift */; };
+		CCA300203040506070809151 /* CcDownloadsFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA300203040506070809152 /* CcDownloadsFactory.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -87,8 +95,16 @@
 		CC01002030405060708090E2 /* CcCredentialsFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcCredentialsFactory.swift; sourceTree = "<group>"; };
 		CC01002030405060708090F2 /* CcReaderSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcReaderSettings.swift; sourceTree = "<group>"; };
 		CC02002030405060708090A2 /* CcReaderChapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcReaderChapters.swift; sourceTree = "<group>"; };
+		CC0200203040506070809432 /* CcReaderMenuFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcReaderMenuFeedback.swift; sourceTree = "<group>"; };
+		CC0200203040506070809442 /* CcReaderBottomFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcReaderBottomFactory.swift; sourceTree = "<group>"; };
 		CC0100203040506070809102 /* CcAppSettingsFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcAppSettingsFactory.swift; sourceTree = "<group>"; };
 		CC0100203040506070809132 /* CcProfileEditorFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcProfileEditorFactory.swift; sourceTree = "<group>"; };
+		CC0100203040506070809142 /* CcSettingsPageFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcSettingsPageFactory.swift; sourceTree = "<group>"; };
+		CCA100203040506070809142 /* CcCachedArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcCachedArtwork.swift; sourceTree = "<group>"; };
+		CCA200203040506070809142 /* CcRankPageFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcRankPageFactory.swift; sourceTree = "<group>"; };
+		CCA300203040506070809142 /* CcLocalFavoritesFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcLocalFavoritesFactory.swift; sourceTree = "<group>"; };
+		CBE300203040506070809142 /* CcComicsListFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcComicsListFactory.swift; sourceTree = "<group>"; };
+		CCA300203040506070809152 /* CcDownloadsFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcDownloadsFactory.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -179,8 +195,16 @@
 				CC01002030405060708090E2 /* CcCredentialsFactory.swift */,
 				CC01002030405060708090F2 /* CcReaderSettings.swift */,
 				CC02002030405060708090A2 /* CcReaderChapters.swift */,
+				CC0200203040506070809432 /* CcReaderMenuFeedback.swift */,
+				CC0200203040506070809442 /* CcReaderBottomFactory.swift */,
 				CC0100203040506070809102 /* CcAppSettingsFactory.swift */,
 				CC0100203040506070809132 /* CcProfileEditorFactory.swift */,
+				CC0100203040506070809142 /* CcSettingsPageFactory.swift */,
+				CCA100203040506070809142 /* CcCachedArtwork.swift */,
+				CCA200203040506070809142 /* CcRankPageFactory.swift */,
+				CCA300203040506070809142 /* CcLocalFavoritesFactory.swift */,
+				CBE300203040506070809142 /* CcComicsListFactory.swift */,
+				CCA300203040506070809152 /* CcDownloadsFactory.swift */,
 				A1B2C3D4E5F60718293A4B5D /* HakaFolderPickerPlugin.swift */,
 				B8343D1F20F046DCCBA32B2D /* FolderSnapshot.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -427,8 +451,16 @@
 				CC01002030405060708090E1 /* CcCredentialsFactory.swift in Sources */,
 				CC01002030405060708090F1 /* CcReaderSettings.swift in Sources */,
 				CC02002030405060708090A1 /* CcReaderChapters.swift in Sources */,
+				CC0200203040506070809431 /* CcReaderMenuFeedback.swift in Sources */,
+				CC0200203040506070809441 /* CcReaderBottomFactory.swift in Sources */,
 				CC0100203040506070809101 /* CcAppSettingsFactory.swift in Sources */,
 				CC0100203040506070809131 /* CcProfileEditorFactory.swift in Sources */,
+				CC0100203040506070809141 /* CcSettingsPageFactory.swift in Sources */,
+				CCA100203040506070809141 /* CcCachedArtwork.swift in Sources */,
+				CCA200203040506070809141 /* CcRankPageFactory.swift in Sources */,
+				CCA300203040506070809141 /* CcLocalFavoritesFactory.swift in Sources */,
+				CBE300203040506070809141 /* CcComicsListFactory.swift in Sources */,
+				CCA300203040506070809151 /* CcDownloadsFactory.swift in Sources */,
 				A1B2C3D4E5F60718293A4B5C /* HakaFolderPickerPlugin.swift in Sources */,
 				B8343D1F20F046DCCBA32B2C /* FolderSnapshot.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,

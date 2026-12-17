@@ -9,6 +9,7 @@ final class CcNativeUiPlugin: NSObject, FlutterPlugin {
   private weak var activeAlert: UIAlertController?
   private var alertMonitor: Timer?
   private var alertChoiceTaken = false
+  private let readerMenuFeedback = CcReaderMenuFeedbackPresenter()
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "cc_comic/ios_ui", binaryMessenger: registrar.messenger())
@@ -20,7 +21,13 @@ final class CcNativeUiPlugin: NSObject, FlutterPlugin {
     registrar.register(CcHomeBarFactory(messenger: registrar.messenger()), withId: "cc_comic/ios_home_bar")
     registrar.register(CcCredentialsFactory(messenger: registrar.messenger()), withId: "cc_comic/credentials")
     registrar.register(CcReaderMaterialFactory(), withId: "cc_comic/reader_material")
+    registrar.register(CcReaderBottomFactory(messenger: registrar.messenger()), withId: "cc_comic/reader_bottom")
     registrar.register(CcAppSettingsFactory(messenger: registrar.messenger()), withId: "cc_comic/app_settings")
+    registrar.register(CcSettingsPageFactory(messenger: registrar.messenger()), withId: "cc_comic/settings_page")
+    registrar.register(CcRankPageFactory(messenger: registrar.messenger()), withId: "cc_comic/rank")
+    registrar.register(CcLocalFavoritesFactory(messenger: registrar.messenger()), withId: "cc_comic/local_favorites")
+    registrar.register(CcComicsListFactory(messenger: registrar.messenger()), withId: "cc_comic/comics_list")
+    registrar.register(CcDownloadsFactory(messenger: registrar.messenger()), withId: "cc_comic/downloads")
     registrar.register(CcVisibleCategoriesFactory(messenger: registrar.messenger()), withId: "cc_comic/visible_categories")
     registrar.register(CcProfileEditorFactory(messenger: registrar.messenger()), withId: "cc_comic/profile_editor")
     CcReaderSettingsPresenter.register(with: registrar, presenter: Self.topViewController)
@@ -38,6 +45,24 @@ final class CcNativeUiPlugin: NSObject, FlutterPlugin {
     }
     if call.method == "pickPage" {
       showPageJump(call.arguments, result: result)
+      return
+    }
+    if call.method == "showReaderMenuFeedback" {
+      guard let args = call.arguments as? [String: Any],
+        let owner = args["owner"] as? Int, let locked = args["locked"] as? Bool,
+        let readerHost = Self.topViewController() as? FlutterViewController,
+        let view = readerHost.viewIfLoaded, view.window != nil
+      else {
+        result(false)
+        return
+      }
+      readerMenuFeedback.show(locked: locked, owner: owner, in: view)
+      result(true)
+      return
+    }
+    if call.method == "hideReaderMenuFeedback" {
+      if let owner = call.arguments as? Int { readerMenuFeedback.hide(owner: owner) }
+      result(nil)
       return
     }
     guard call.method == "confirm" else {

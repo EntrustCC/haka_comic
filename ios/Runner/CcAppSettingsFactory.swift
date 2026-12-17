@@ -102,38 +102,32 @@ private final class CcAppSettingsView: NSObject, FlutterPlatformView, UITableVie
   func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
     let title = sections[section].title
     guard !title.isEmpty else { return nil }
-    let view = UIView()
+    let view = UIStackView()
+    view.axis = .vertical
+    view.spacing = 12
+    view.isLayoutMarginsRelativeArrangement = true
     view.directionalLayoutMargins = NSDirectionalEdgeInsets(
-      top: section == 0 ? 2 : 14, leading: 16, bottom: 7, trailing: 16
+      top: section == 0 ? 10 : 12, leading: 16, bottom: 8, trailing: 16
     )
+    if section == 0 {
+      let heading = UILabel()
+      let largeTitle = UIFont.preferredFont(forTextStyle: .largeTitle)
+      heading.font = largeTitle.fontDescriptor.withSymbolicTraits(.traitBold)
+        .map { UIFont(descriptor: $0, size: 0) } ?? largeTitle
+      heading.text = "设置"
+      heading.adjustsFontForContentSizeCategory = true
+      heading.accessibilityTraits.insert(.header)
+      heading.numberOfLines = 0
+      view.addArrangedSubview(heading)
+    }
     let label = UILabel()
-    label.translatesAutoresizingMaskIntoConstraints = false
-    label.font = .preferredFont(forTextStyle: section == 0 ? .largeTitle : .footnote)
+    label.font = .preferredFont(forTextStyle: .subheadline)
     label.adjustsFontForContentSizeCategory = true
     label.accessibilityTraits.insert(.header)
-    label.textColor = section == 0 ? .label : .secondaryLabel
+    label.textColor = .secondaryLabel
     label.numberOfLines = 0
-    // One row of actual widget chrome, then the title at the grouped list inset.
-    label.text = section == 0 ? "设置\n\(title)" : title
-    if section == 0 {
-      let text = NSMutableAttributedString(string: "设置", attributes: [
-        .font: UIFont.preferredFont(forTextStyle: .largeTitle),
-        .foregroundColor: UIColor.label,
-      ])
-      text.append(NSAttributedString(string: "\n\(title)", attributes: [
-        .font: UIFont.preferredFont(forTextStyle: .footnote),
-        .foregroundColor: UIColor.secondaryLabel,
-      ]))
-      label.attributedText = text
-    }
-    view.addSubview(label)
-    let guide = view.layoutMarginsGuide
-    NSLayoutConstraint.activate([
-      label.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
-      label.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-      label.topAnchor.constraint(equalTo: guide.topAnchor),
-      label.bottomAnchor.constraint(equalTo: guide.bottomAnchor),
-    ])
+    label.text = title
+    view.addArrangedSubview(label)
     return view
   }
 

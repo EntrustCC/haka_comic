@@ -76,6 +76,43 @@ final class RunnerTests: XCTestCase {
   }
 
   @MainActor
+  func testReaderMenuFeedbackStaysInSafeAreaAndNeverInterceptsInput() async throws {
+    let scene: UIWindowScene = try await waitUntil {
+      UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        .first { $0.activationState == .foregroundActive }
+    }
+    let priorWindow = scene.windows.first(where: { $0.isKeyWindow })
+    let window = UIWindow(windowScene: scene)
+    let root = UIViewController()
+    window.rootViewController = root
+    window.makeKeyAndVisible()
+    defer {
+      window.isHidden = true
+      priorWindow?.makeKey()
+    }
+
+    root.additionalSafeAreaInsets.bottom = 25
+    let presenter = CcReaderMenuFeedbackPresenter()
+    presenter.show(locked: true, owner: 1, in: root.view)
+    root.view.layoutIfNeeded()
+    let badge = try XCTUnwrap(root.view.subviews.first { $0.accessibilityIdentifier == "reader.menuFeedback" } as? UIStackView)
+    XCTAssertEqual(badge.arrangedSubviews.compactMap { $0 as? UILabel }.first?.text, "菜单已锁定")
+    XCTAssertEqual(badge.frame.maxY, root.view.safeAreaLayoutGuide.layoutFrame.maxY - 20, accuracy: 1)
+    XCTAssertGreaterThanOrEqual(badge.frame.minX, root.view.safeAreaLayoutGuide.layoutFrame.minX + 20)
+    XCTAssertFalse(badge.isUserInteractionEnabled)
+    XCTAssertTrue(badge.accessibilityElementsHidden)
+    XCTAssertTrue(root.view.hitTest(CGPoint(x: badge.frame.midX, y: badge.frame.midY), with: nil) === root.view)
+
+    presenter.show(locked: false, owner: 2, in: root.view)
+    presenter.hide(owner: 1)
+    XCTAssertNil(badge.superview)
+    let second = try XCTUnwrap(root.view.subviews.first { $0.accessibilityIdentifier == "reader.menuFeedback" } as? UIStackView)
+    XCTAssertEqual(second.arrangedSubviews.compactMap { $0 as? UILabel }.first?.text, "菜单已解锁")
+    let hidden: Bool = try await waitUntil { second.superview == nil ? true : nil }
+    XCTAssertTrue(hidden)
+  }
+
+  @MainActor
   private func waitUntil<T>(_ condition: () -> T?) async throws -> T {
     for _ in 0..<100 {
       if let value = condition() { return value }

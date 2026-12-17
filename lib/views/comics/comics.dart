@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:cc_comic/mixin/pagination.dart';
@@ -8,11 +9,13 @@ import 'package:cc_comic/providers/block_provider.dart';
 import 'package:cc_comic/utils/log.dart';
 import 'package:cc_comic/utils/request/request.dart';
 import 'package:cc_comic/views/comics/comics_page.dart';
+import 'package:cc_comic/views/comics/ios_comics_browser.dart';
+import 'package:cc_comic/views/comics/ios_comics_list.dart';
 import 'package:cc_comic/widgets/error_page.dart';
 import 'package:cc_comic/widgets/ios/ios_menu_button.dart';
 import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
 
-class Comics extends StatefulWidget {
+class Comics extends StatelessWidget {
   const Comics({
     super.key,
     this.t,
@@ -22,9 +25,12 @@ class Comics extends StatefulWidget {
     this.ca,
     this.navigationTitle,
     this.fetch = fetchComics,
+    this.nativeBuilder,
   });
 
   final Future<ComicsResponse> Function(ComicsPayload) fetch;
+  @visibleForTesting
+  final IosComicsListBuilder? nativeBuilder;
 
   // Tag
   final String? t;
@@ -43,25 +49,50 @@ class Comics extends StatefulWidget {
 
   final String? navigationTitle;
 
+  String? get categoryTitle {
+    final name = c?.trim();
+    return name == null || name.isEmpty ? null : name;
+  }
+
+  String get title =>
+      categoryTitle ?? navigationTitle ?? t ?? a ?? ct ?? ca ?? '最近更新';
+
   @override
-  State<Comics> createState() => _ComicsState();
+  Widget build(BuildContext context) => Platform.isIOS || nativeBuilder != null
+      ? IosComicsBrowser(
+          title: title,
+          filter: ComicsPayload(c: c, t: t, a: a, ct: ct, ca: ca),
+          fetch: fetch,
+          nativeBuilder: nativeBuilder,
+        )
+      : _LegacyComics(options: this);
 }
 
-class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
+class _LegacyComics extends StatefulWidget {
+  const _LegacyComics({required this.options});
+
+  final Comics options;
+
+  @override
+  State<_LegacyComics> createState() => _ComicsState();
+}
+
+class _ComicsState extends State<_LegacyComics>
+    with RequestMixin, PaginationMixin {
   ComicSortType sortType = ComicSortType.dd;
   int page = 1;
   bool _pageRequestLoading = false;
   int? _failedAppend;
 
-  late final handler = widget.fetch.useRequest(
+  late final handler = widget.options.fetch.useRequest(
     defaultParams: ComicsPayload(
-      c: widget.c,
+      c: widget.options.c,
       s: sortType,
       page: page,
-      t: widget.t,
-      ca: widget.ca,
-      a: widget.a,
-      ct: widget.ct,
+      t: widget.options.t,
+      ca: widget.options.ca,
+      a: widget.options.a,
+      ct: widget.options.ct,
     ),
     onSuccess: (data, _) {
       Log.i("Fetch comics success", data.toString());
@@ -100,13 +131,13 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
     try {
       await handler.run(
         ComicsPayload(
-          c: widget.c,
+          c: widget.options.c,
           s: sortType,
           page: page,
-          t: widget.t,
-          ca: widget.ca,
-          a: widget.a,
-          ct: widget.ct,
+          t: widget.options.t,
+          ca: widget.options.ca,
+          a: widget.options.a,
+          ct: widget.options.ct,
         ),
       );
       if (!mounted) return;
@@ -124,20 +155,8 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
 
   @override
   Widget build(BuildContext context) {
-    final category = widget.c?.trim();
-    final categoryTitle = category == null || category.isEmpty
-        ? null
-        : category;
-    final title =
-        categoryTitle ??
-        widget.navigationTitle ??
-        widget.t ??
-        widget.a ??
-        widget.ct ??
-        widget.ca ??
-        '最近更新';
     return IosPageScaffold(
-      title: title,
+      title: widget.options.title,
       trailing: IosMenuButton(
         tooltip: '排序',
         // 原生按钮以符号显示当前选中的排序方式。
@@ -161,7 +180,7 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
       body: switch (handler.state) {
         RequestState(:final data) when data != null => _buildComicList(
           data,
-          category: categoryTitle,
+          category: widget.options.categoryTitle,
         ),
         Error() => ErrorPage(
           errorMessage: '漫画加载失败，请检查网络连接',
@@ -204,13 +223,13 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
     unawaited(
       handler.run(
         ComicsPayload(
-          c: widget.c,
+          c: widget.options.c,
           s: type,
           page: 1,
-          t: widget.t,
-          ca: widget.ca,
-          a: widget.a,
-          ct: widget.ct,
+          t: widget.options.t,
+          ca: widget.options.ca,
+          a: widget.options.a,
+          ct: widget.options.ct,
         ),
       ),
     );

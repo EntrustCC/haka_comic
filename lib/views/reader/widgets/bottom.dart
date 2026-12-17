@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:cc_comic/theme/app_theme.dart';
@@ -5,6 +7,7 @@ import 'package:cc_comic/utils/extension.dart';
 import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
 import 'package:cc_comic/views/reader/providers/reader_provider.dart';
 import 'package:cc_comic/views/reader/widgets/reader_sheets.dart';
+import 'package:cc_comic/views/reader/widgets/ios_reader_bottom.dart';
 import 'package:cc_comic/widgets/deferred_blur.dart';
 import 'package:provider/provider.dart';
 
@@ -38,7 +41,8 @@ class _ReaderBottomState extends State<ReaderBottom>
 
   @override
   Widget build(BuildContext context) {
-    final visible = context.selector((p) => p.showToolbar && p.pageCount > 0);
+    final count = context.selector((p) => p.pageCount);
+    final visible = context.selector((p) => p.showToolbar) && count > 0;
     final auto = context.selector((p) => p.isPageTurning);
     final sheetPresented = context.stateSelector((p) => p.readerPanelPresented);
     if ((!visible || auto) && _preview.value != null) {
@@ -52,29 +56,59 @@ class _ReaderBottomState extends State<ReaderBottom>
     final compact = context.height < 460;
     final bottomInset = context.bottom;
     final font = MediaQuery.textScalerOf(context).scale(13);
-    final height = (compact ? 108.0 : 148.0) + (font - 13).clamp(0.0, 18.0) * 2;
+    final native = Platform.isIOS && !auto;
+    final geometry = ReaderBottomGeometry(
+      width: wide
+          ? 540
+          : context.width - context.left - context.right - inset * 2,
+      textScale: MediaQuery.textScalerOf(context).scale(17) / 17,
+      pages: count,
+    );
+    final height = native
+        ? geometry.height
+        : (compact ? 108.0 : 148.0) + (font - 13).clamp(0.0, 18.0) * 2;
     final shown = floating ? bottomInset + 8 : 0.0;
     final total = height + (floating ? 0 : bottomInset);
     final colors = context.colorScheme;
-    final bar = DeferredBlur(
-      active: visible,
-      suppressPlatformView: sheetPresented,
-      borderRadius: floating ? BorderRadius.circular(26) : BorderRadius.zero,
-      child: Container(
-        padding: EdgeInsets.fromLTRB(12, 4, 12, floating ? 4 : bottomInset + 4),
-        decoration: usesIosReaderMaterial
-            ? null
-            : BoxDecoration(
-                border: Border(
-                  top: BorderSide(
-                    color: colors.outlineVariant,
-                    width: AppTheme.hairline,
-                  ),
-                ),
+    // Swift views do not stay mounted under reader sheets (either Flutter or UIKit).
+    final ready =
+        visible && !sheetPresented && ModalRoute.isCurrentOf(context) != false;
+    final bar = native
+        ? (ready
+              ? IosReaderBottom(
+                  geometry: geometry,
+                  vsync: this,
+                  actionContext: context,
+                )
+              : const SizedBox.expand())
+        : DeferredBlur(
+            active: visible,
+            suppressPlatformView: sheetPresented,
+            borderRadius: floating
+                ? BorderRadius.circular(26)
+                : BorderRadius.zero,
+            child: Container(
+              padding: EdgeInsets.fromLTRB(
+                12,
+                4,
+                12,
+                floating ? 4 : bottomInset + 4,
               ),
-        child: auto ? _autoControls(context) : _controls(context, compact),
-      ),
-    );
+              decoration: usesIosReaderMaterial
+                  ? null
+                  : BoxDecoration(
+                      border: Border(
+                        top: BorderSide(
+                          color: colors.outlineVariant,
+                          width: AppTheme.hairline,
+                        ),
+                      ),
+                    ),
+              child: auto
+                  ? _autoControls(context)
+                  : _controls(context, compact),
+            ),
+          );
     return TweenAnimationBuilder<double>(
       tween: Tween(end: visible ? shown : -total),
       duration: MediaQuery.disableAnimationsOf(context)
@@ -182,7 +216,6 @@ class _ReaderBottomState extends State<ReaderBottom>
               _Tool(
                 icon: CupertinoIcons.list_bullet,
                 label: '目录',
-                primary: true,
                 onTap: () => showChapters(context),
               ),
               _Tool(
@@ -264,19 +297,16 @@ class _Tool extends StatelessWidget {
     required this.onTap,
     this.hint,
     this.horizontal = false,
-    this.primary = false,
   });
   final IconData icon;
   final String label;
   final String? hint;
   final VoidCallback onTap;
   final bool horizontal;
-  final bool primary;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
-    final foreground = primary ? colors.onPrimaryContainer : colors.onSurface;
     final radius = BorderRadius.circular(14);
     return Expanded(
       child: Padding(
@@ -287,7 +317,7 @@ class _Tool extends StatelessWidget {
           onTap: onTap,
           excludeSemantics: true,
           child: Material(
-            color: primary ? colors.primaryContainer : Colors.transparent,
+            color: Colors.transparent,
             shape: RoundedRectangleBorder(borderRadius: radius),
             child: InkWell(
               borderRadius: radius,
@@ -297,11 +327,7 @@ class _Tool extends StatelessWidget {
                   direction: horizontal ? Axis.horizontal : Axis.vertical,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      icon,
-                      size: 21,
-                      color: primary ? foreground : colors.onSurfaceVariant,
-                    ),
+                    Icon(icon, size: 21, color: colors.onSurfaceVariant),
                     SizedBox(width: horizontal ? 8 : 0, height: 3),
                     Flexible(
                       child: Text(
@@ -310,10 +336,7 @@ class _Tool extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTheme.subhead.copyWith(
                           fontSize: horizontal ? 16 : 13,
-                          fontWeight: primary
-                              ? FontWeight.w600
-                              : FontWeight.w400,
-                          color: foreground,
+                          color: colors.onSurface,
                         ),
                       ),
                     ),

@@ -100,7 +100,7 @@ class _AppState extends State<App> with RequestMixin {
           await auth.canCheckBiometrics || await auth.isDeviceSupported();
       isAuthorized =
           !supported ||
-          await auth.authenticate(localizedReason: '验证身份以打开 cc Comic');
+          await auth.authenticate(localizedReason: '验证身份以打开 CC Comic');
     } catch (e, st) {
       Log.w('LocalAuthentication', error: e, stackTrace: st);
       isAuthorized = false;
@@ -204,7 +204,7 @@ class _AppState extends State<App> with RequestMixin {
     final themeColor = context.themeColorSelector((p) => p.themeColor);
     final accent = _resolveAccent(themeColor);
     return MaterialApp.router(
-      title: "cc Comic",
+      title: "CC Comic",
       routerConfig: appRouter,
       theme: AppTheme.material(Brightness.light, accent: accent),
       darkTheme: AppTheme.material(Brightness.dark, accent: accent),
@@ -250,7 +250,7 @@ class _AppState extends State<App> with RequestMixin {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Text(
-                              '请验证身份以打开 cc Comic',
+                              '请验证身份以打开 CC Comic',
                               style: TextStyle(fontSize: 17),
                             ),
                             Button.filled(

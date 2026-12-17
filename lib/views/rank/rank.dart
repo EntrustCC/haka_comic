@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:cc_comic/views/rank/ios_rank_page.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
@@ -23,6 +26,7 @@ class Rank extends StatefulWidget {
 class _RankState extends State<Rank> {
   @override
   Widget build(BuildContext context) {
+    if (Platform.isIOS) return const IosRankPage();
     return RouteAwarePageWrapper(
       builder: (context, completed) {
         return DefaultTabController(

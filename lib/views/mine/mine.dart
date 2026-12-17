@@ -104,7 +104,7 @@ class _MineState extends State<Mine> {
                       route: '/settings',
                     ),
                     MineMenuRow(
-                      title: '关于 cc comic',
+                      title: '关于 CC Comic',
                       icon: CupertinoIcons.info_circle,
                       route: '/about',
                     ),

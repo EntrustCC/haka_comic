@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/utils/common.dart' show isIOS;
 import 'package:cc_comic/utils/extension.dart';
 import 'package:cc_comic/utils/request/request.dart';
 import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
@@ -9,6 +10,7 @@ import 'package:cc_comic/views/reader/widgets/bottom.dart';
 import 'package:cc_comic/views/reader/widgets/menu_lock.dart';
 import 'package:cc_comic/views/reader/widgets/next_chapter.dart';
 import 'package:cc_comic/views/reader/widgets/page_no_tag.dart';
+import 'package:cc_comic/views/reader/widgets/reader_menu_feedback.dart';
 import 'package:cc_comic/views/reader/providers/reader_provider.dart';
 import 'package:cc_comic/views/reader/widgets/reader_keyboard_listener.dart';
 import 'package:cc_comic/views/reader/widgets/horizontal_list/horizontal_list.dart';
@@ -180,6 +182,7 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
           if (locked && hasPages) const MenuLock(),
           if (hasPages) const ReaderAppBar(),
           const ReaderBottom(),
+          if (isIOS) ReaderMenuFeedback(locked: locked),
         ],
       ),
     );

@@ -24,6 +24,18 @@ void main() {
 
     expect(find.text('保存'), findsNothing);
 
+    for (final label in ['主机', '端口', '用户名', '密码']) {
+      expect(
+        tester.getTopLeft(find.text(label)).dx,
+        tester.getTopLeft(find.text('启用 SOCKS5 代理')).dx,
+        reason: '代理字段和开关标题应对齐',
+      );
+      expect(
+        tester.getSize(find.byKey(ValueKey('proxy-field-$label'))).height,
+        greaterThanOrEqualTo(44),
+      );
+    }
+
     final hostField = find.byKey(const ValueKey('proxy-field-主机'));
     final portField = find.byKey(const ValueKey('proxy-field-端口'));
     final switchTile = find.byType(CupertinoSwitch);

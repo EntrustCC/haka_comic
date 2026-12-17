@@ -191,7 +191,7 @@ private final class CcMineTable: NSObject, FlutterPlatformView, UITableViewDataS
       case .comments: return ("我的评论", "text.bubble.fill", .systemTeal, .black)
       case .notifications: return ("通知", "bell.fill", .systemRed, .white)
       case .settings: return ("设置", "gearshape.fill", .systemGray, .white)
-      case .about: return ("关于 cc comic", "info.circle", .systemIndigo, .white)
+      case .about: return ("关于 CC Comic", "info.circle", .systemIndigo, .white)
       }
     }
   }
@@ -202,6 +202,7 @@ private final class CcMineTable: NSObject, FlutterPlatformView, UITableViewDataS
     ("我的活动", [.comments, .notifications]),
     ("应用", [.settings, .about]),
   ]
+  private static let activityRowHeight: CGFloat = 60
   private let table: UITableView
   private let channel: FlutterMethodChannel
   private var snapshot: [String: Any] = [:]
@@ -217,6 +218,7 @@ private final class CcMineTable: NSObject, FlutterPlatformView, UITableViewDataS
     table.contentInsetAdjustmentBehavior = .never
     table.backgroundColor = .systemGroupedBackground
     table.register(CcMineCell.self, forCellReuseIdentifier: "mineRow")
+    table.register(CcMineCell.self, forCellReuseIdentifier: "mineProfile")
     table.dataSource = self
     table.delegate = self
     let refresh = UIRefreshControl()
@@ -276,6 +278,18 @@ private final class CcMineTable: NSObject, FlutterPlatformView, UITableViewDataS
     sectionRows[section].0
   }
 
+  func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+    let row = sectionRows[indexPath.section].1[indexPath.row]
+    let type = tableView.traitCollection.preferredContentSizeCategory
+    // Same single-line commands, same height. Let UIKit grow the rows for
+    // especially large text rather than clipping the label or hit area.
+    if (row == .comments || row == .notifications),
+       !type.isAccessibilityCategory, type != .extraExtraExtraLarge {
+      return Self.activityRowHeight
+    }
+    return UITableView.automaticDimension
+  }
+
   private func count(_ name: String) -> String? {
     if let count = snapshot[name] as? NSNumber { return count.intValue.formatted() }
     if snapshot[name + "Failed"] as? Bool == true { return "暂不可用" }
@@ -314,7 +328,9 @@ private final class CcMineTable: NSObject, FlutterPlatformView, UITableViewDataS
 
   func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let row = sectionRows[indexPath.section].1[indexPath.row]
-    let cell = tableView.dequeueReusableCell(withIdentifier: "mineRow", for: indexPath)
+    // The taller avatar layout must never share its reusable sizing with menu rows.
+    let identifier = row == .profile ? "mineProfile" : "mineRow"
+    let cell = tableView.dequeueReusableCell(withIdentifier: identifier, for: indexPath)
     let action = action(for: row)
     var content = row == .profile ? cell.defaultContentConfiguration() : UIListContentConfiguration.valueCell()
     if row == .profile {
@@ -335,7 +351,7 @@ private final class CcMineTable: NSObject, FlutterPlatformView, UITableViewDataS
         content.text = snapshot["name"] as? String ?? row.appearance.title
         content.secondaryText = snapshot["profileDetail"] as? String
       case "guest":
-        content.text = "登录 cc comic"
+        content.text = "登录 CC Comic"
         content.secondaryText = "查看你的收藏、评论与通知"
       case "failed":
         content.text = "个人资料暂不可用"

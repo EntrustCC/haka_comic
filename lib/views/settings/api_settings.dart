@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:cc_comic/widgets/ios/ios_settings_page.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:cc_comic/config/app_config.dart';
 import 'package:cc_comic/network/client.dart';
@@ -6,7 +9,9 @@ import 'package:cc_comic/views/settings/widgets/block.dart';
 import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
 
 class ApiSettings extends StatefulWidget {
-  const ApiSettings({super.key});
+  const ApiSettings({super.key, this.nativeBuilder});
+  @visibleForTesting
+  final NativeSettingBuilder? nativeBuilder;
 
   @override
   State<ApiSettings> createState() => _ApiSettingsState();
@@ -17,6 +22,22 @@ class _ApiSettingsState extends State<ApiSettings> {
 
   @override
   Widget build(BuildContext context) {
+    if (Platform.isIOS || widget.nativeBuilder != null) {
+      return IosSettingsPage(
+        nativeBuilder: widget.nativeBuilder,
+        state: {
+          'page': 'api',
+          'title': 'API 服务器',
+          'servers': Api.values.map((api) => api.name).toList(),
+          'selection': _api.name,
+        },
+        select: (id, value) {
+          if (id != 'server') return;
+          final api = Api.values.where((api) => api.name == value).firstOrNull;
+          if (api != null && api != _api) _selectApi(api);
+        },
+      );
+    }
     return IosPageScaffold(
       title: 'API 服务器',
       body: ListView(

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
@@ -18,9 +19,12 @@ import 'package:cc_comic/views/download/download_storage.dart';
 import 'package:cc_comic/views/download/local_comic_importer.dart';
 import 'package:cc_comic/views/reader/state/comic_state.dart';
 import 'package:cc_comic/widgets/empty.dart';
+import 'package:cc_comic/widgets/ios/ios_cached_artwork.dart';
 import 'package:cc_comic/widgets/slide_transition_x.dart';
 import 'package:cc_comic/widgets/toast.dart';
 import 'package:cc_comic/widgets/ui_image.dart';
+
+part 'ios_downloads.dart';
 
 typedef _DownloadTaskAction = ({
   IconData icon,
@@ -83,6 +87,8 @@ class _DownloadsState extends State<Downloads> {
   late final StreamSubscription<int> _speedSubscription;
   late final StreamSubscription<void> _storageSubscription;
   bool _isSelecting = false;
+  Timer? _taskTimeout;
+  String _iosLoadStatus = 'loading';
   Set<String> _selectedTaskIds = {};
   int _downloadSpeed = 0;
   DownloadStorage? _storage;
@@ -94,7 +100,14 @@ class _DownloadsState extends State<Downloads> {
     _resolveStorage();
     _subscription =
         (widget.taskStream ?? BackgroundDownloader.streamController.stream)
-            .listen((event) => setState(() => tasks = event));
+            .listen((event) {
+              _taskTimeout?.cancel();
+              if (!mounted) return;
+              setState(() {
+                tasks = event;
+                _iosLoadStatus = 'ready';
+              });
+            });
     _speedSubscription =
         (widget.speedStream ??
                 BackgroundDownloader.speedStreamController.stream)
@@ -102,11 +115,16 @@ class _DownloadsState extends State<Downloads> {
     _storageSubscription = BackgroundDownloader.storageChangeStream.listen(
       (_) => _resolveStorage(),
     );
-    (widget.onRequestTasks ?? BackgroundDownloader.getTasks).call();
+    if (isIOS) {
+      _requestIosTasks();
+    } else {
+      (widget.onRequestTasks ?? BackgroundDownloader.getTasks).call();
+    }
   }
 
   @override
   void dispose() {
+    _taskTimeout?.cancel();
     _subscription.cancel();
     _speedSubscription.cancel();
     _storageSubscription.cancel();
@@ -216,12 +234,12 @@ class _DownloadsState extends State<Downloads> {
   }
 
   Future<({List<ComicExportItem> items, List<String> cleanupPaths})>
-  _getSelectedExportItems() async {
+  _getSelectedExportItems(List<ComicDownloadTask> selection) async {
     final storage = _storage ?? await DownloadStorage.load();
     final cleanupPaths = <String>[];
     final items = <ComicExportItem>[];
     try {
-      for (final task in _selectedTasks) {
+      for (final task in selection) {
         final relativePath = task.comic.title.legalized;
         final sourcePath =
             storage.absoluteFilePath(relativePath) ??
@@ -236,16 +254,21 @@ class _DownloadsState extends State<Downloads> {
     }
   }
 
-  Future<void> _exportSelectedTasks({required ExportFileType type}) async {
+  Future<void> _exportSelectedTasks({
+    required ExportFileType type,
+    List<ComicDownloadTask>? selection,
+  }) async {
     ({List<ComicExportItem> items, List<String> cleanupPaths})? prepared;
     try {
-      prepared = await _getSelectedExportItems();
+      prepared = await _getSelectedExportItems(selection ?? _selectedTasks);
       if (!mounted) return;
       await ComicExporter.export(
         context: context,
         items: prepared.items,
         type: type,
-        onComplete: close,
+        onComplete: () {
+          if (mounted && selection == null) close();
+        },
       );
     } catch (error, stackTrace) {
       Log.e(
@@ -345,13 +368,17 @@ class _DownloadsState extends State<Downloads> {
     }
   }
 
-  void _startReader(ComicDownloadTask task) async {
+  Future<void> _startReader(ComicDownloadTask task) async {
     if (task.status != DownloadTaskStatus.completed) {
       Toast.show(message: '任务未完成');
       return;
     }
     final chapters = task.chapters.map((e) => e.toChapter()).toList();
 
+    if (chapters.isEmpty) {
+      Toast.show(message: '没有可离线阅读的章节');
+      return;
+    }
     chapters.sort((a, b) => a.order.compareTo(b.order));
 
     final helper = ReadRecordHelper();
@@ -366,7 +393,7 @@ class _DownloadsState extends State<Downloads> {
     }
 
     if (!mounted) return;
-    context.push(
+    await context.push(
       '/reader',
       extra: ComicState(
         id: task.comic.id,
@@ -379,8 +406,103 @@ class _DownloadsState extends State<Downloads> {
     );
   }
 
+  Future<Object?> _handleIosCommand(MethodCall call) async {
+    if (!mounted) return null;
+    final snapshot = IosDownloadSnapshot(tasks, _sortOrder);
+    final id = call.arguments;
+    final task = snapshot.task(id);
+    switch (call.method) {
+      case 'back':
+        context.pop();
+      case 'reload':
+        _requestIosTasks();
+      case 'sort':
+        if (id == DownloadTaskSortOrder.oldestFirst.name ||
+            id == DownloadTaskSortOrder.newestFirst.name) {
+          _setSortOrder(DownloadTaskSortOrder.fromName(id as String));
+        }
+      case 'import':
+        await _importLocalComic();
+      case 'pause':
+        if (snapshot.accepts('pause', id)) {
+          BackgroundDownloader.pauseTask(task!.comic.id);
+        }
+      case 'resume':
+        if (snapshot.accepts('resume', id)) {
+          BackgroundDownloader.resumeTask(task!.comic.id);
+        }
+      case 'read':
+        if (snapshot.accepts('read', id)) await _startReader(task!);
+      case 'details':
+        if (snapshot.accepts('details', id)) {
+          await context.push('/details/${task!.comic.id}');
+        }
+      case 'artwork':
+        if (task == null) return null;
+        final comic = task.comic;
+        if (task.source == DownloadTaskSource.import) {
+          if (comic.cover.isEmpty) return null;
+          try {
+            final storage = _storage ?? await DownloadStorage.load();
+            return storage.absoluteFilePath(comic.cover);
+          } catch (_) {
+            return null;
+          }
+        }
+        final coverUri = Uri.tryParse(comic.cover);
+        return comic.image != null
+            ? cachedArtworkPath(comic.image)
+            : coverUri != null &&
+                  (coverUri.scheme == 'https' || coverUri.scheme == 'http') &&
+                  coverUri.host.isNotEmpty
+            ? cachedArtworkPathForUrl(comic.cover)
+            : null;
+      case 'delete':
+      case 'exportPDF':
+      case 'exportZIP':
+        final export = call.method != 'delete';
+        final ids = snapshot.selection(id, export: export);
+        if (ids == null) {
+          throw PlatformException(
+            code: 'changed_downloads',
+            message: '下载任务已变更，请重新选择。',
+          );
+        }
+        if (export) {
+          await _exportSelectedTasks(
+            type: call.method == 'exportPDF'
+                ? ExportFileType.pdf
+                : ExportFileType.zip,
+            selection: ids.map((id) => snapshot.task(id)!).toList(),
+          );
+        } else {
+          BackgroundDownloader.deleteTasks(ids.toList());
+        }
+    }
+    return null;
+  }
+
+  void _requestIosTasks() {
+    _taskTimeout?.cancel();
+    setState(() => _iosLoadStatus = 'loading');
+    (widget.onRequestTasks ?? BackgroundDownloader.getTasks).call();
+    _taskTimeout = Timer(const Duration(seconds: 8), () {
+      if (mounted && _iosLoadStatus == 'loading') {
+        setState(() => _iosLoadStatus = 'failed');
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (isIOS) {
+      return _IosDownloads(
+        snapshot: IosDownloadSnapshot(tasks, _sortOrder),
+        speed: _formatSpeed(_downloadSpeed),
+        status: _iosLoadStatus,
+        onCommand: _handleIosCommand,
+      );
+    }
     final width = context.width;
     final displayTasks = _displayTasks;
     return PopScope(
@@ -635,13 +757,10 @@ class _DownloadTaskItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
           decoration: isSelected
               ? BoxDecoration(
-                  color:
-                      context.brightness == Brightness.dark
+                  color: context.brightness == Brightness.dark
                       ? AppTheme.darkFill
                       : AppTheme.fill,
-                  borderRadius: BorderRadius.circular(
-                    AppTheme.coverRadius + 2,
-                  ),
+                  borderRadius: BorderRadius.circular(AppTheme.coverRadius + 2),
                 )
               : null,
           child: Row(

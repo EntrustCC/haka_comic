@@ -10,18 +10,27 @@ import 'package:cc_comic/utils/log.dart';
 import 'package:cc_comic/utils/request/request.dart';
 import 'package:cc_comic/utils/ui.dart';
 import 'package:cc_comic/views/local_favorites/folder_comics.dart';
+import 'package:cc_comic/views/local_favorites/ios_local_favorites.dart';
 import 'package:cc_comic/views/local_favorites/sort_folders.dart';
 import 'package:cc_comic/widgets/error_page.dart';
 import 'package:cc_comic/widgets/toast.dart';
 
-class LocalFavorites extends StatefulWidget {
+class LocalFavorites extends StatelessWidget {
   const LocalFavorites({super.key});
 
   @override
-  State<LocalFavorites> createState() => _LocalFavoritesState();
+  Widget build(BuildContext context) =>
+      isIOS ? const IosLocalFavorites() : const _LegacyLocalFavorites();
 }
 
-class _LocalFavoritesState extends State<LocalFavorites> with RequestMixin {
+class _LegacyLocalFavorites extends StatefulWidget {
+  const _LegacyLocalFavorites();
+
+  @override
+  State<_LegacyLocalFavorites> createState() => _LocalFavoritesState();
+}
+
+class _LocalFavoritesState extends State<_LegacyLocalFavorites> with RequestMixin {
   LocalFolder? selectedFolder;
   bool isSearchingComic = false;
   late final _helper = LocalFavoritesHelper();

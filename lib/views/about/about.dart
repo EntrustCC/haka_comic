@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:cc_comic/widgets/ios/ios_settings_page.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show
         CupertinoActivityIndicator,
@@ -34,7 +38,14 @@ Future<void> _open(BuildContext context, Uri uri, OpenLink open) async {
 }
 
 class About extends StatefulWidget {
-  const About({super.key, this.check = checkForUpdate, this.open = launchUrl});
+  const About({
+    super.key,
+    this.check = checkForUpdate,
+    this.open = launchUrl,
+    this.nativeBuilder,
+  });
+  @visibleForTesting
+  final NativeSettingBuilder? nativeBuilder;
   final Future<Version?> Function() check;
   final OpenLink open;
 
@@ -77,6 +88,32 @@ class _AboutState extends State<About> {
 
   @override
   Widget build(BuildContext context) {
+    if (Platform.isIOS || widget.nativeBuilder != null) {
+      return IosSettingsPage(
+        nativeBuilder: widget.nativeBuilder,
+        state: {
+          'page': 'about',
+          'title': '关于',
+          'version': SetupConf.appVersion.toString(),
+          'repository': Project.repository,
+          'automatic': AppConf().checkUpdate,
+          'checking': _checking,
+          'status': _status,
+        },
+        select: (id, value) {
+          switch (id) {
+            case 'automatic' when value is bool:
+              setState(() => AppConf().checkUpdate = value);
+            case 'check':
+              unawaited(_check());
+            case 'repository':
+              unawaited(_open(context, Project.home, widget.open));
+            case 'builds':
+              unawaited(_open(context, Project.iosBuilds, widget.open));
+          }
+        },
+      );
+    }
     final colors = Theme.of(context).colorScheme;
     return IosPageScaffold(
       title: '关于',
@@ -100,7 +137,7 @@ class _AboutState extends State<About> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'cc Comic',
+                  'CC Comic',
                   textAlign: TextAlign.center,
                   style: AppTheme.title.copyWith(
                     fontSize: 24,

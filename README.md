@@ -1,53 +1,51 @@
-# HaKa Comic
+# CC Comic · iOS
 
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPL%203.0-blue.svg?logo=gnu)](https://opensource.org/licenses/GPL-3.0)
-[![GitHub Stars](https://img.shields.io/github/stars/raoxwup/haka_comic.svg?style=flat&logo=github)](https://github.com/raoxwup/haka_comic/stargazers)
+[![iOS 18+](https://img.shields.io/badge/iOS-18%2B-000000?logo=apple)](#兼容性)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL%203.0-blue.svg?logo=gnu)](./LICENSE)
 
-## 📖 项目简介
+CC Comic 是从 [HaKa Comic（raoxwup/haka_comic）](https://github.com/raoxwup/haka_comic) fork 而来的第三方哔咔漫画客户端。本仓库着重改造 iOS 体验，**iOS 版重构由 Codex 6.3 辅助开发**。感谢 HaKa Comic 的原作者与贡献者。
 
-第三方哗咔漫画跨平台客户端。**学习 flutter 的练习项目**，支持 Android、iOS、Mac、Windows、Linux平台，目前仍在持续完善中。如果觉得项目有帮助，欢迎给个 star ⭐ 支持一下
+iOS 界面按模块迁移到 Swift、UIKit 和 SwiftUI。Flutter 仍负责路由及部分页面，原有阅读逻辑、数据和 Rust 组件继续保留，并非全项目改写为 Swift。
 
----
+## iOS 版亮点
 
-## 🖼️ 项目截图
+- **阅读**：iOS 原生阅读进度滑块，点轨道即可跳页；保留精确跳页、章节目录、阅读设置和自动阅读。底部工具栏收紧为两行，窄屏或大字号给滑块单独留出一行；菜单锁定状态使用简短、非模态的原生提示。
+- **分类与排行**：分类支持封面书架与详细列表，滚动到末尾自动续载，也可从菜单直接跳页。排行榜用系统分段按钮切换日榜、周榜、月榜和骑士榜。
+- **本地资料库**：本地收藏夹和下载页面使用原生界面，可整理收藏、管理下载，并导入支持格式的本地漫画离线阅读。
+- **设置与通知**：设置分组、部分开关与选择器用系统控件；通知明确区分有消息、暂无通知与加载失败，深浅色都可正常查看。
 
-| 分类浏览                                          | 漫画列表                                              | 漫画详情                                              | 阅读界面                                          |
-| ------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------- |
-| <img src="./screenshots/分类.png" width="200">    | <img src="./screenshots/漫画列表.png" width="200">    | <img src="./screenshots/漫画详情.png" width="200">    | <img src="./screenshots/阅读.png" width="200">    |
-| <img src="./screenshots/pc-分类.png" width="200"> | <img src="./screenshots/pc-漫画列表.png" width="200"> | <img src="./screenshots/pc-漫画详情.png" width="200"> | <img src="./screenshots/pc-阅读.png" width="200"> |
+## 界面截图
 
-**截图已经过时，以实际项目界面为主**
+截图来自 iOS 26.3 模拟器。封面、漫画、通知和下载进度均为演示数据。
 
----
+| 分类书架 | 阅读工具栏 | 排行榜 |
+| :---: | :---: | :---: |
+| <img src="./screenshots/ios/bookshelf.png" alt="iOS 分类页的三列封面书架" width="220"> | <img src="./screenshots/ios/reader.png" alt="漫画阅读页上的两行原生玻璃工具栏" width="220"> | <img src="./screenshots/ios/ranking.png" alt="带日榜、周榜、月榜和骑士榜的原生排行榜" width="220"> |
 
-## ⬇️ 下载
+| 我的下载 | 通知 | 设置 |
+| :---: | :---: | :---: |
+| <img src="./screenshots/ios/downloads.png" alt="深色模式下的下载任务和离线阅读状态" width="220"> | <img src="./screenshots/ios/notifications.png" alt="深色模式下的系统通知与回复示例" width="220"> | <img src="./screenshots/ios/settings.png" alt="按外观、浏览与阅读、网络与存储分组的设置" width="220"> |
 
-所有平台安装包都在 GitHub [Releases](https://github.com/raoxwup/haka_comic/releases)。
+## 兼容性
 
-| 平台    | 资源类型                                        | 选择建议 / 备注                                                                                                                                                                                                                                                                |
-| ------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Android | `APK`（`arm64` 推荐 / `universal` 通用 / 可选） | 大多数真机选 `arm64`；不确定就选 `universal`（体积更大）。`x86_64` 通常用于模拟器。                                                                                                                                                                                            |
-| iOS     | `IPA`（未签名）                                 | 需要自签/侧载后才能安装。推荐用 SideStore/AltStore：添加源 `alt_store.json`（`https://raw.githubusercontent.com/raoxwup/haka_comic/main/alt_store.json`），并按官方文档完成前置配置（如 [SideStore 安装前置](https://docs.sidestore.io/zh/docs/installation/prerequisites)）。 |
-| macOS   | `DMG`                                           | 首次打开可能需要在系统安全设置里手动允许。                                                                                                                                                                                                                                     |
-| Windows | `EXE`                                           | Inno Setup 安装器，可能触发 SmartScreen 提示，按需放行。                                                                                                                                                                                                                       |
-| Linux   | `DEB`（`amd64` / `arm64`）                      | Debian/Ubuntu 系：`sudo apt install ./xxx.deb`。目前仅提供 `.deb`。                                                                                                                                                                                                            |
+- **最低 iOS 18.0。** iOS 26 及以上的原生导航与部分阅读控件采用系统 [Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)。漫画内容不加玻璃；旧系统使用兼容外观。阅读工具栏在开启「降低透明度」时使用实色背景。
+- 界面与交互已在 iOS 26.3 模拟器检查，并编译验证了 arm64 真机 Release 包；这不等同于已在 iOS 18 真机上安装和跑完所有功能。
 
-> 提示：具体资产文件名会随版本变化，按 Release 页面展示为准。
+## 下载与构建
 
----
+- 有可用构建时，请从本 fork 的 [iOS Actions](https://github.com/EntrustCC/haka_comic/actions/workflows/ios.yml) 获取产物。流程生成的 IPA **未签名**，不会直接安装到真机；可用 AltStore 等工具自签后侧载。
+- 若要找上游的 Android、macOS、Windows 或 Linux 版本，见 [HaKa Comic Releases](https://github.com/raoxwup/haka_comic/releases)。上游构建不包含本 fork 的 iOS 改动。
 
-## 🛠️ 开发环境
+在 macOS 上构建需要包含 iOS 26 SDK 的 Xcode（用于编译 Liquid Glass API，**不改变 iOS 18 的最低运行版本**）、Flutter 3.50.1 或更新兼容版本、Rust stable 和 CocoaPods。Dart 与依赖约束见 [pubspec.yaml](./pubspec.yaml)。
 
-| 组件           | 版本要求                                             | 官网安装指南                                                       | 验证命令                                  |
-| -------------- | ---------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------- |
-| Flutter SDK    | `3.50.1`（见 `pubspec.yaml`）                        | [Flutter 安装文档](https://docs.flutter.dev/get-started/install)   | `flutter --version` / `flutter doctor -v` |
-| Dart SDK       | `>= 3.14.0 < 4.0.0`（见 `pubspec.yaml`）             | [Dart SDK 安装文档](https://dart.dev/get-dart)                     | `dart --version`                          |
-| Rust toolchain | 建议使用 stable（本项目 Rust crate 为 edition 2021） | [Rust 安装文档（rustup）](https://www.rust-lang.org/tools/install) | `rustc --version` / `cargo --version`     |
-| Android JDK    | `>= 17`（本机 Android Studio JBR 21 可用）         | [Android JDK 配置](https://developer.android.com/build/jdks)       | `flutter doctor -v`                       |
-| Gradle         | `9.5.0`（见 Android Gradle Wrapper）              | [Gradle 安装指南](https://docs.gradle.org/current/userguide/installation.html) | `cd android && gradlew --version` |
-| AGP / KGP      | `9.3.1` / `2.4.20`（见 `android/settings.gradle.kts`） | [AGP 发布说明](https://developer.android.com/build/releases/gradle-plugin) | 查看 Android 构建配置 |
+```sh
+flutter pub get
+flutter test
+flutter build ios --release --no-codesign
+```
 
-> 说明：Flutter SDK 自带 Dart SDK；如果你已经安装了 Flutter，一般无需再单独安装 Dart。
-> 项目的 Apple 平台最低部署版本为 iOS 18.0 / macOS 12.0。
-> Linux 构建需要 `libgtk-3-dev`、`libx11-dev` 和 `libxi-dev`。
-> Android 暂时保留 `android.builtInKotlin=false` / `android.newDsl=false`，以兼容尚未迁移至 AGP 9 内建 Kotlin 的插件；未来升级 Flutter 时需重新评估。
+完整 IPA 打包流程见本仓库的 [iOS CI 配置](./.github/workflows/ios.yml)。
+
+## 许可证
+
+遵循上游 [GPL-3.0](./LICENSE)，保留原项目许可证。本项目不是哔咔漫画的官方客户端。

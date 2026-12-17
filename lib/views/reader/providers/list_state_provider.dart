@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/utils/common.dart' show isIOS;
 import 'package:cc_comic/widgets/toast.dart';
 import 'package:provider/provider.dart';
 
@@ -60,7 +61,9 @@ class ListStateProvider extends ChangeNotifier {
     _lockMenu = !_lockMenu;
     AppConf().menuLocked = _lockMenu;
     notifyListeners();
-    Toast.show(message: _lockMenu ? '菜单已锁定' : '菜单已解锁');
+    if (!isIOS) {
+      Toast.show(message: _lockMenu ? '菜单已锁定' : '菜单已解锁');
+    }
   }
 
   /// 切换页码显隐

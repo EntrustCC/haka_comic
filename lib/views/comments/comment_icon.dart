@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
+import 'package:cc_comic/theme/app_theme.dart';
 
 class CommentIcon extends StatelessWidget {
   const CommentIcon({
@@ -27,6 +27,8 @@ class CommentIcon extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: !loading && onTap != null,
+      onTap: loading ? null : onTap,
+      selected: selected ? true : null,
       label: semanticsLabel ?? label,
       child: ExcludeSemantics(
         child: InkWell(

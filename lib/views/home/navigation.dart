@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:haka_comic/widgets/ios/ios_home_bar.dart';
+import 'package:cc_comic/widgets/ios/ios_home_bar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show
@@ -9,16 +9,23 @@ import 'package:cupertino_ui/cupertino_ui.dart'
         CupertinoIcons,
         CupertinoSliverNavigationBar;
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/widgets/ios/transparency.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/widgets/ios/transparency.dart';
 
 /// 旋转手机时保持原来的标签栏，避免切换布局挤压内容。
 bool usesHomeTabs(BuildContext context) =>
     MediaQuery.sizeOf(context).shortestSide <= 600;
 
-/// 底部标签栏。iOS 原生风格：无药丸指示器、无背景色块，
-/// 仅靠图标填充/描边与主色区分选中态。
+bool useIosHomeOverlay(BuildContext context) =>
+    Platform.isIOS && usesHomeTabs(context);
+
+/// UIKit owns the bar and its appearance. Only its compact height plus the
+/// physical home-indicator area is interactive; the list remains edge to edge.
+double iosHomeTabOverlayHeight(BuildContext context) =>
+    50 + MediaQuery.viewPaddingOf(context).bottom;
+
+/// 底部标签栏：iOS 由 UIKit 渲染，其他平台保留既有适配。
 class AppNavigationBar extends StatelessWidget {
   const AppNavigationBar({
     super.key,
@@ -34,7 +41,7 @@ class AppNavigationBar extends StatelessWidget {
   Widget _buildMobileNavigationBar(BuildContext context) {
     if (Platform.isIOS) {
       return SizedBox(
-        height: 64 + MediaQuery.paddingOf(context).bottom,
+        height: iosHomeTabOverlayHeight(context),
         child: IosHomeBar(
           kind: IosHomeBarKind.tabs,
           selectedIndex: selectedIndex,
@@ -220,9 +227,18 @@ class _SideMenuItem extends StatelessWidget {
   }
 }
 
-/// 两个主页面各自保留滚动位置，大标题跟随内容收起。
+enum HomeTab { categories, mine }
+
+/// 两个主页面各自保留滚动位置，原生菜单跟随页面而非按钮可见性。
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key, required this.title, this.showSettings = false});
+  const HomeHeader({
+    super.key,
+    required this.title,
+    this.showSettings = false,
+    this.tab = HomeTab.categories,
+  });
+
+  final HomeTab tab;
 
   final String title;
   final bool showSettings;
@@ -251,15 +267,7 @@ class HomeHeader extends StatelessWidget {
         automaticallyImplyLeading: false,
         toolbarHeight: 44,
         titleSpacing: 0,
-        title: SizedBox(
-          height: 44,
-          child: IosHomeBar(
-            kind: IosHomeBarKind.navigation,
-            selectedIndex: showSettings ? 0 : 1,
-            onSelected: (_) {},
-            onAction: (route) => context.push(route),
-          ),
-        ),
+        title: IosHomeNavigationHeader(tab: tab),
       );
     }
     Widget action(IconData icon, String label, String path) => IconButton(
@@ -291,6 +299,41 @@ class HomeHeader extends StatelessWidget {
             if (showSettings) action(CupertinoIcons.gear, '设置', '/settings'),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class IosHomeNavigationHeader extends StatelessWidget {
+  const IosHomeNavigationHeader({super.key, required this.tab});
+  final HomeTab tab;
+
+  @override
+  Widget build(BuildContext context) {
+    final allowed = switch (tab) {
+      HomeTab.categories => const {
+        '/search',
+        '/notifications',
+        '/visible_categories',
+        '/settings',
+      },
+      HomeTab.mine => const {
+        '/search',
+        '/notifications',
+        '/history',
+        '/downloads',
+        '/settings',
+      },
+    };
+    return SizedBox(
+      height: 44,
+      child: IosHomeBar(
+        kind: IosHomeBarKind.navigation,
+        selectedIndex: tab.index,
+        onSelected: (_) {},
+        onAction: (route) {
+          if (allowed.contains(route)) context.push(route);
+        },
       ),
     );
   }

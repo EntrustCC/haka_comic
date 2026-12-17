@@ -4,10 +4,10 @@ import 'dart:io';
 
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/database/images_helper.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/reader/utils/utils.dart';
-import 'package:haka_comic/widgets/retry_for_image.dart';
+import 'package:cc_comic/database/images_helper.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/reader/utils/utils.dart';
+import 'package:cc_comic/widgets/retry_for_image.dart';
 
 class ReaderImage extends StatefulWidget {
   const ReaderImage({
@@ -85,11 +85,23 @@ class _ReaderImageState extends State<ReaderImage> {
   }
 
   Widget _buildProgressIndicator(double? value) {
+    final color = context.colorScheme.primary;
+    final progress = value != null && value > 0 ? value : null;
     return _buildPlaceholder(
-      CupertinoActivityIndicator.partiallyRevealed(
-        radius: 14,
-        progress: value ?? 0.0,
-        color: context.colorScheme.primary,
+      Semantics(
+        label: '正在加载漫画图片',
+        value: progress == null ? null : '${(progress * 100).round()}%',
+        child: progress == null
+            ? CupertinoActivityIndicator(
+                radius: 14,
+                color: color,
+                animating: !MediaQuery.disableAnimationsOf(context),
+              )
+            : CupertinoActivityIndicator.partiallyRevealed(
+                radius: 14,
+                progress: progress,
+                color: color,
+              ),
       ),
     );
   }
@@ -109,7 +121,9 @@ class _ReaderImageState extends State<ReaderImage> {
     return RetryForImage(
       imageProvider: _buildProvider(),
       retryDelay: widget.timeRetry,
-      fadeDuration: const Duration(milliseconds: 200),
+      fadeDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
       onImageResolved: (info) {
         widget.onImageSizeChanged(info.image.width, info.image.height);
       },
@@ -126,6 +140,7 @@ class _ReaderImageState extends State<ReaderImage> {
           return _buildPlaceholder(
             IconButton(
               onPressed: status.retry,
+              tooltip: '重新加载这一页',
               icon: const Icon(Icons.refresh),
             ),
           );

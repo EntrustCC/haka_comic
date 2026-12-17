@@ -2,17 +2,17 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/shared_preferences_util.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/views/reader/reader.dart';
-import 'package:haka_comic/views/reader/state/comic_state.dart';
-import 'package:haka_comic/views/reader/state/read_mode.dart';
-import 'package:haka_comic/views/reader/widgets/horizontal_list/horizontal_list.dart';
-import 'package:haka_comic/views/reader/widgets/menu_lock.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/shared_preferences_util.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/views/reader/reader.dart';
+import 'package:cc_comic/views/reader/state/comic_state.dart';
+import 'package:cc_comic/views/reader/state/read_mode.dart';
+import 'package:cc_comic/views/reader/widgets/horizontal_list/horizontal_list.dart';
+import 'package:cc_comic/views/reader/widgets/menu_lock.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages

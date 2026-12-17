@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/views/comic_details/chapters_list.dart';
-import 'package:haka_comic/views/comic_details/description_box.dart';
-import 'package:haka_comic/views/comic_details/read_buttons.dart';
-import 'package:haka_comic/views/reader/widgets/reader_sheets.dart';
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/views/comic_details/chapters_list.dart';
+import 'package:cc_comic/views/comic_details/description_box.dart';
+import 'package:cc_comic/views/comic_details/read_buttons.dart';
+import 'package:cc_comic/views/reader/widgets/reader_sheets.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -65,7 +65,14 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.text('第72章'), findsOneWidget);
-        expect(find.text('第23章'), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(ChaptersList),
+            matching: find.text('第23章'),
+          ),
+          findsNothing,
+        );
+        expect(find.text('第 13 页'), findsOneWidget);
         await tester.tap(find.text('第72章'));
         expect(calls.single, ('id72', null));
         await tester.ensureVisible(find.text('查看全部 72 章'));
@@ -73,10 +80,14 @@ void main() {
         await tester.tap(find.text('查看全部 72 章'));
         await tester.pumpAndSettle();
         expect(find.byType(ChapterSheet), findsOneWidget);
-        expect(find.text('第23章').hitTestable(), findsOneWidget);
+        final savedChapter = find.descendant(
+          of: find.byType(ChapterSheet),
+          matching: find.text('第23章'),
+        );
+        expect(savedChapter.hitTestable(), findsOneWidget);
         await tester.enterText(find.byType(EditableText), '23');
         await tester.pumpAndSettle();
-        await tester.tap(find.text('第23章'));
+        await tester.tap(savedChapter);
         await tester.pumpAndSettle();
         expect(calls.last, ('id23', 12));
         await tester.ensureVisible(find.text('展开全文'));

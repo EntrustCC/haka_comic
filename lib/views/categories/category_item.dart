@@ -1,4 +1,4 @@
-import 'package:haka_comic/network/models.dart';
+import 'package:cc_comic/network/models.dart';
 
 /// 分类页展示数据；isWeb 项继续显示，但标记为不可打开。
 class CategoryDisplayItem {

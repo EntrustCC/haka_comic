@@ -1,14 +1,14 @@
 import 'dart:io';
 
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/views/comic_details/details_chapters_sheet.dart';
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/views/comic_details/details_chapters_sheet.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/views/reader/widgets/reader_sheets.dart'
+import 'package:cc_comic/views/reader/widgets/reader_sheets.dart'
     show pickChapter;
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/views/comic_details/title_box.dart';
-import 'package:haka_comic/views/comic_details/types.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/views/comic_details/title_box.dart';
+import 'package:cc_comic/views/comic_details/types.dart';
 
 class ChaptersList extends StatefulWidget {
   const ChaptersList({

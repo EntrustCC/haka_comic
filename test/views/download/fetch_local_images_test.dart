@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/database/download_task_helper.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/common.dart' as platform;
-import 'package:haka_comic/views/download/background_downloader.dart';
-import 'package:haka_comic/views/download/download_storage.dart';
-import 'package:haka_comic/views/download/download_storage_migration.dart';
-import 'package:haka_comic/views/download/fetch_local_images.dart';
+import 'package:cc_comic/database/download_task_helper.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/common.dart' as platform;
+import 'package:cc_comic/views/download/background_downloader.dart';
+import 'package:cc_comic/views/download/download_storage.dart';
+import 'package:cc_comic/views/download/download_storage_migration.dart';
+import 'package:cc_comic/views/download/fetch_local_images.dart';
 import 'package:path/path.dart' as p;
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -28,7 +28,10 @@ class _DownloadTasks extends Fake implements DownloadTaskHelper {
       DownloadComic(id: id, title: '漫画', cover: '');
 
   @override
-  Future<List<DownloadChapter>> getDownloadChapters(String id) async => [
+  Future<List<DownloadChapter>> getDownloadChapters(
+    String id, {
+    bool completedOnly = false,
+  }) async => [
     DownloadChapter(id: '1', title: '第一话', order: 1),
     DownloadChapter(id: '2', title: '第二话', order: 2),
   ];

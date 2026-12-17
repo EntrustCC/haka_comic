@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
 
 void main() {
   testWidgets('a titleless page keeps its navigation action accessible', (

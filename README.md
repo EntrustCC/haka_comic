@@ -48,6 +48,6 @@
 | AGP / KGP      | `9.3.1` / `2.4.20`（见 `android/settings.gradle.kts`） | [AGP 发布说明](https://developer.android.com/build/releases/gradle-plugin) | 查看 Android 构建配置 |
 
 > 说明：Flutter SDK 自带 Dart SDK；如果你已经安装了 Flutter，一般无需再单独安装 Dart。
-> 项目的 Apple 平台最低部署版本为 iOS 15.0 / macOS 12.0。
+> 项目的 Apple 平台最低部署版本为 iOS 18.0 / macOS 12.0。
 > Linux 构建需要 `libgtk-3-dev`、`libx11-dev` 和 `libxi-dev`。
 > Android 暂时保留 `android.builtInKotlin=false` / `android.newDsl=false`，以兼容尚未迁移至 AGP 9 内建 Kotlin 的插件；未来升级 Flutter 时需重新评估。

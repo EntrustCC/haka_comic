@@ -1,19 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
-import 'package:haka_comic/views/reader/widgets/app_bar.dart';
-import 'package:haka_comic/views/reader/widgets/bottom.dart';
-import 'package:haka_comic/views/reader/widgets/menu_lock.dart';
-import 'package:haka_comic/views/reader/widgets/next_chapter.dart';
-import 'package:haka_comic/views/reader/widgets/page_no_tag.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/views/reader/widgets/reader_keyboard_listener.dart';
-import 'package:haka_comic/views/reader/widgets/horizontal_list/horizontal_list.dart';
-import 'package:haka_comic/views/reader/widgets/vertical_list/vertical_list.dart';
-import 'package:haka_comic/widgets/error_page.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/widgets/app_bar.dart';
+import 'package:cc_comic/views/reader/widgets/bottom.dart';
+import 'package:cc_comic/views/reader/widgets/menu_lock.dart';
+import 'package:cc_comic/views/reader/widgets/next_chapter.dart';
+import 'package:cc_comic/views/reader/widgets/page_no_tag.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/views/reader/widgets/reader_keyboard_listener.dart';
+import 'package:cc_comic/views/reader/widgets/horizontal_list/horizontal_list.dart';
+import 'package:cc_comic/views/reader/widgets/vertical_list/vertical_list.dart';
+import 'package:cc_comic/widgets/error_page.dart';
 
 class Reader extends StatefulWidget {
   const Reader({super.key});
@@ -118,6 +118,8 @@ class _ReaderState extends State<Reader> with WidgetsBindingObserver {
     return Scaffold(
       backgroundColor: context.colorScheme.surfaceContainerLowest,
       body: Stack(
+        // A hidden overlay can return SizedBox.shrink; chrome must not size the page.
+        fit: StackFit.expand,
         children: [
           Positioned.fill(
             child: switch (state) {

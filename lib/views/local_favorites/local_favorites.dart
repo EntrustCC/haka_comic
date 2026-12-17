@@ -2,17 +2,17 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/database/local_favorites_helper.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/utils/ui.dart';
-import 'package:haka_comic/views/local_favorites/folder_comics.dart';
-import 'package:haka_comic/views/local_favorites/sort_folders.dart';
-import 'package:haka_comic/widgets/error_page.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/database/local_favorites_helper.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/utils/ui.dart';
+import 'package:cc_comic/views/local_favorites/folder_comics.dart';
+import 'package:cc_comic/views/local_favorites/sort_folders.dart';
+import 'package:cc_comic/widgets/error_page.dart';
+import 'package:cc_comic/widgets/toast.dart';
 
 class LocalFavorites extends StatefulWidget {
   const LocalFavorites({super.key});

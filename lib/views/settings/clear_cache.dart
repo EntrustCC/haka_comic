@@ -4,11 +4,11 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:haka_comic/widgets/ios/confirm_action.dart';
-import 'package:haka_comic/utils/comic_exporter.dart';
-import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
-import 'package:haka_comic/widgets/retry_for_image.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/widgets/ios/confirm_action.dart';
+import 'package:cc_comic/utils/comic_exporter.dart';
+import 'package:cc_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:cc_comic/widgets/retry_for_image.dart';
+import 'package:cc_comic/widgets/toast.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
@@ -16,7 +16,9 @@ const _cachedNetworkImageCeCacheFolderName = 'cached_network_image_ce';
 const _cachedNetworkImageCeHiveName = 'hive';
 
 class ClearCache extends StatefulWidget {
-  const ClearCache({super.key});
+  const ClearCache({super.key, this.rowBuilder});
+
+  final Widget Function(BuildContext, String, VoidCallback?)? rowBuilder;
 
   @override
   State<ClearCache> createState() => _ClearCacheState();
@@ -143,17 +145,20 @@ class _ClearCacheState extends State<ClearCache> {
 
   @override
   Widget build(BuildContext context) {
-    return MenuListTile.withAction(
-      icon: CupertinoIcons.trash,
-      title: '清理缓存',
-      value: _isClearing
-          ? '清理中…'
-          : _isCalculating
-          ? '计算中…'
-          : _cacheSize == null
-          ? '大小未知'
-          : formatSize(_cacheSize!),
-      onTap: _isClearing ? null : _confirm,
-    );
+    final value = _isClearing
+        ? '清理中…'
+        : _isCalculating
+        ? '计算中…'
+        : _cacheSize == null
+        ? '大小未知'
+        : formatSize(_cacheSize!);
+    final onTap = _isClearing ? null : _confirm;
+    return widget.rowBuilder?.call(context, value, onTap) ??
+        MenuListTile.withAction(
+          icon: CupertinoIcons.trash,
+          title: '清理缓存',
+          value: value,
+          onTap: onTap,
+        );
   }
 }

@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:haka_comic/network/cache.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/network/utils.dart';
-import 'package:haka_comic/network/client.dart';
+import 'package:cc_comic/network/cache.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/network/utils.dart';
+import 'package:cc_comic/network/client.dart';
 
 /// 登录
 Future<LoginResponse> login(LoginPayload payload) async {

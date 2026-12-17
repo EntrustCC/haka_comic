@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/router/build_side_sheet_route.dart';
-import 'package:haka_comic/views/comic_details/comment_preview.dart';
-import 'package:haka_comic/network/models.dart' as net;
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/views/comments/comment_list.dart';
-import 'package:haka_comic/views/comments/comment_tile.dart';
-import 'package:haka_comic/views/comments/comments.dart';
-import 'package:haka_comic/views/comments/sub_comments.dart';
-import 'package:haka_comic/views/comments/thumb_up.dart';
+import 'package:cc_comic/router/build_side_sheet_route.dart';
+import 'package:cc_comic/views/comic_details/comment_preview.dart';
+import 'package:cc_comic/network/models.dart' as net;
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/views/comments/comment_list.dart';
+import 'package:cc_comic/views/comments/comment_tile.dart';
+import 'package:cc_comic/views/comments/comments.dart';
+import 'package:cc_comic/views/comments/sub_comments.dart';
+import 'package:cc_comic/views/comments/thumb_up.dart';
 import 'package:material_ui/material_ui.dart';
 
 net.Comment comment(String id, {String? text, bool pinned = false}) =>
@@ -72,6 +72,77 @@ Future<void> pump(
 }
 
 void main() {
+  testWidgets(
+    'empty discussion opens composer and keyboard dismissal preserves draft',
+    (tester) async {
+      await pump(
+        tester,
+        CommentsPage(id: 'comic', fetch: (_) async => feed([])),
+        size: const Size(320, 568),
+        scale: 2,
+      );
+      expect(find.text('全部评论'), findsNothing);
+      await tester.tap(find.text('写第一条评论'));
+      await tester.pumpAndSettle();
+      final field = find.byType(EditableText);
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isTrue);
+      await tester.enterText(field, '未发送的草稿');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 250);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('收起键盘'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(field).focusNode.hasFocus, isFalse);
+      expect(tester.widget<EditableText>(field).controller.text, '未发送的草稿');
+    },
+  );
+
+  testWidgets('VoiceOver can activate likes without tapping the whole thread', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    await pump(
+      tester,
+      CommentList(
+        title: '评论',
+        noun: '评论',
+        threadPath: '/sub_comments',
+        load: (_) async => commentBatch(feed([comment('1')])),
+        like: (id) async {
+          calls.add(id);
+          return net.ActionResponse(action: 'like');
+        },
+      ),
+    );
+    tester.semantics.tap(find.semantics.byLabel('点赞，0 个赞'));
+    await tester.pumpAndSettle();
+    expect(calls, ['uid1']);
+    expect(find.semantics.byLabel('取消点赞，1 个赞'), findsOne);
+  });
+
+  testWidgets('read-only discussions retry without offering to write', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await pump(
+      tester,
+      CommentList(
+        title: '我的评论',
+        noun: '评论',
+        load: (page) async {
+          if (++attempts == 1) throw StateError('offline');
+          return (items: <CommentEntry>[], total: 0, pages: 0);
+        },
+      ),
+    );
+    expect(find.text('评论加载失败'), findsOneWidget);
+    await tester.tap(find.text('重新加载'));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(find.text('暂时没有评论'), findsOneWidget);
+    expect(find.text('写第一条评论'), findsNothing);
+    expect(find.byType(EditableText), findsNothing);
+  });
+
   testWidgets(
     'board keeps separate drafts and clears only the submitted reply',
     (tester) async {

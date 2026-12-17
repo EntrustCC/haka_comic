@@ -2,11 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoIcons, CupertinoListTile;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/utils.dart';
-import 'package:haka_comic/utils/shared_preferences_util.dart';
-import 'package:haka_comic/views/settings/api_settings.dart';
-import 'package:haka_comic/views/settings/widgets/block.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/utils.dart';
+import 'package:cc_comic/utils/shared_preferences_util.dart';
+import 'package:cc_comic/views/settings/api_settings.dart';
+import 'package:cc_comic/views/settings/widgets/block.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';

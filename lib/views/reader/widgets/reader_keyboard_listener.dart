@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
 
 typedef KeyHandler = VoidCallback?;
 

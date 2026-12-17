@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/widgets/ios/ios_glass_button.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/widgets/ios/ios_glass_button.dart';
 
 /// iOS 次级操作按钮：低对比填充，选中时使用主题色。
 class IosPillButton extends StatelessWidget {

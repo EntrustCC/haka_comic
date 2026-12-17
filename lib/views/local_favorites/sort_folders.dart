@@ -1,8 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/database/local_favorites_helper.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/database/local_favorites_helper.dart';
+import 'package:cc_comic/widgets/toast.dart';
 
 class SortFolders extends StatefulWidget {
   const SortFolders({super.key, required this.folders});

@@ -1,17 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/views/comics/list_item.dart';
-import 'package:haka_comic/views/comics/simple_list_item.dart';
-import 'package:haka_comic/views/comics/tmi_list.dart';
-import 'package:haka_comic/views/settings/browse_mode.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/views/comics/comics_list_item.dart';
+import 'package:cc_comic/views/comics/simple_list_item.dart';
+import 'package:cc_comic/views/comics/tmi_list.dart';
+import 'package:cc_comic/views/settings/browse_mode.dart';
 
 class CommonTMIList extends StatelessWidget {
   const CommonTMIList({
     super.key,
     required this.comics,
-    this.pageSelectorBuilder,
+    this.heading,
+    this.summary,
+    this.paging,
+    this.emptyTitle = '暂无内容',
+    this.emptyDetail,
+    this.emptyAction,
+    this.showEmpty = true,
     this.controller,
     this.footerBuilder,
     this.contextMenu,
@@ -23,7 +29,13 @@ class CommonTMIList extends StatelessWidget {
 
   final List<ComicBase> comics;
 
-  final Widget Function(BuildContext)? pageSelectorBuilder;
+  final String? heading;
+  final String? summary;
+  final Widget? paging;
+  final String emptyTitle;
+  final String? emptyDetail;
+  final Widget? emptyAction;
+  final bool showEmpty;
 
   final Widget Function(BuildContext)? footerBuilder;
 
@@ -46,7 +58,13 @@ class CommonTMIList extends StatelessWidget {
     return TMIList(
       controller: controller,
       itemCount: comics.length,
-      pageSelectorBuilder: pageSelectorBuilder,
+      heading: heading,
+      summary: summary,
+      paging: paging,
+      emptyTitle: emptyTitle,
+      emptyDetail: emptyDetail,
+      emptyAction: emptyAction,
+      showEmpty: showEmpty,
       footerBuilder: footerBuilder,
       itemBuilder: (context, index) {
         final item = comics[index];
@@ -62,16 +80,20 @@ class CommonTMIList extends StatelessWidget {
                 doc: item,
                 key: key,
                 onItemSelected: itemSelected,
-                enableDefaultGestures: onItemLongPress == null ? enableDefaultGestures : false,
+                enableDefaultGestures: onItemLongPress == null
+                    ? enableDefaultGestures
+                    : false,
                 contextMenu: contextMenu,
                 isSelected: isSelected,
                 isSelecting: isSelecting,
               )
-            : ListItem(
+            : ComicsListItem(
                 doc: item,
                 key: key,
                 onItemSelected: itemSelected,
-                enableDefaultGestures: onItemLongPress == null ? enableDefaultGestures : false,
+                enableDefaultGestures: onItemLongPress == null
+                    ? enableDefaultGestures
+                    : false,
                 contextMenu: contextMenu,
                 isSelected: isSelected,
                 isSelecting: isSelecting,
@@ -83,12 +105,13 @@ class CommonTMIList extends StatelessWidget {
             onLongPress: () => onItemLongPress!(item),
             onSecondaryTapUp: contextMenu != null
                 ? (details) => showContextMenu(
-                      context,
-                      contextMenu: contextMenu!.copyWith(
-                        position: contextMenu!.position ?? details.globalPosition,
-                      ),
-                      onItemSelected: (value) => onItemSelected?.call(value, item),
-                    )
+                    context,
+                    contextMenu: contextMenu!.copyWith(
+                      position: contextMenu!.position ?? details.globalPosition,
+                    ),
+                    onItemSelected: (value) =>
+                        onItemSelected?.call(value, item),
+                  )
                 : null,
             child: child,
           );

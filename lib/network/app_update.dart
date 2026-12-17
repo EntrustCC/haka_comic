@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:haka_comic/config/project.dart';
-import 'package:haka_comic/config/setup_config.dart';
+import 'package:cc_comic/config/project.dart';
+import 'package:cc_comic/config/setup_config.dart';
 import 'package:version/version.dart';
 
 /// 主分支版本只表示代码更新，IPA 构建状态需在 Actions 确认。

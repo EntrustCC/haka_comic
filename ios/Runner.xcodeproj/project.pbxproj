@@ -23,6 +23,11 @@
 		CC01002030405060708090B1 /* CcSliderFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC01002030405060708090B2 /* CcSliderFactory.swift */; };
 		CC01002030405060708090C1 /* CcGlassButtonFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC01002030405060708090C2 /* CcGlassButtonFactory.swift */; };
 		CC01002030405060708090D1 /* CcHomeBarFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC01002030405060708090D2 /* CcHomeBarFactory.swift */; };
+		CC01002030405060708090E1 /* CcCredentialsFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC01002030405060708090E2 /* CcCredentialsFactory.swift */; };
+		CC01002030405060708090F1 /* CcReaderSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC01002030405060708090F2 /* CcReaderSettings.swift */; };
+		CC02002030405060708090A1 /* CcReaderChapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC02002030405060708090A2 /* CcReaderChapters.swift */; };
+		CC0100203040506070809101 /* CcAppSettingsFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0100203040506070809102 /* CcAppSettingsFactory.swift */; };
+		CC0100203040506070809131 /* CcProfileEditorFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0100203040506070809132 /* CcProfileEditorFactory.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -79,6 +84,11 @@
 		CC01002030405060708090B2 /* CcSliderFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcSliderFactory.swift; sourceTree = "<group>"; };
 		CC01002030405060708090C2 /* CcGlassButtonFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcGlassButtonFactory.swift; sourceTree = "<group>"; };
 		CC01002030405060708090D2 /* CcHomeBarFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcHomeBarFactory.swift; sourceTree = "<group>"; };
+		CC01002030405060708090E2 /* CcCredentialsFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcCredentialsFactory.swift; sourceTree = "<group>"; };
+		CC01002030405060708090F2 /* CcReaderSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcReaderSettings.swift; sourceTree = "<group>"; };
+		CC02002030405060708090A2 /* CcReaderChapters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcReaderChapters.swift; sourceTree = "<group>"; };
+		CC0100203040506070809102 /* CcAppSettingsFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcAppSettingsFactory.swift; sourceTree = "<group>"; };
+		CC0100203040506070809132 /* CcProfileEditorFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CcProfileEditorFactory.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -166,6 +176,11 @@
 				CC01002030405060708090B2 /* CcSliderFactory.swift */,
 				CC01002030405060708090C2 /* CcGlassButtonFactory.swift */,
 				CC01002030405060708090D2 /* CcHomeBarFactory.swift */,
+				CC01002030405060708090E2 /* CcCredentialsFactory.swift */,
+				CC01002030405060708090F2 /* CcReaderSettings.swift */,
+				CC02002030405060708090A2 /* CcReaderChapters.swift */,
+				CC0100203040506070809102 /* CcAppSettingsFactory.swift */,
+				CC0100203040506070809132 /* CcProfileEditorFactory.swift */,
 				A1B2C3D4E5F60718293A4B5D /* HakaFolderPickerPlugin.swift */,
 				B8343D1F20F046DCCBA32B2D /* FolderSnapshot.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -263,7 +278,7 @@
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
 			packageReferences = (
-				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */,
+				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */,
 			);
 			productRefGroup = 97C146EF1CF9000F007C117D /* Products */;
 			projectDirPath = "";
@@ -358,13 +373,9 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			inputPaths = (
-			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Runner/Pods-Runner-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -413,6 +424,11 @@
 				CC01002030405060708090B1 /* CcSliderFactory.swift in Sources */,
 				CC01002030405060708090C1 /* CcGlassButtonFactory.swift in Sources */,
 				CC01002030405060708090D1 /* CcHomeBarFactory.swift in Sources */,
+				CC01002030405060708090E1 /* CcCredentialsFactory.swift in Sources */,
+				CC01002030405060708090F1 /* CcReaderSettings.swift in Sources */,
+				CC02002030405060708090A1 /* CcReaderChapters.swift in Sources */,
+				CC0100203040506070809101 /* CcAppSettingsFactory.swift in Sources */,
+				CC0100203040506070809131 /* CcProfileEditorFactory.swift in Sources */,
 				A1B2C3D4E5F60718293A4B5C /* HakaFolderPickerPlugin.swift in Sources */,
 				B8343D1F20F046DCCBA32B2C /* FolderSnapshot.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
@@ -493,7 +509,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -513,7 +529,7 @@
 				DEVELOPMENT_TEAM = 2SPZ69N29M;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -534,7 +550,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.github.raoxwup.hakacomic.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -553,7 +569,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.github.raoxwup.hakacomic.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -570,7 +586,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.github.raoxwup.hakacomic.RunnerTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -629,7 +645,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -682,7 +698,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -704,7 +720,7 @@
 				DEVELOPMENT_TEAM = 2SPZ69N29M;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -728,7 +744,7 @@
 				DEVELOPMENT_TEAM = 2SPZ69N29M;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -777,7 +793,7 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */ = {
+		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage;
 		};

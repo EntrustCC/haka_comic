@@ -19,20 +19,31 @@ class MineMenuRow extends StatelessWidget {
   final Widget? accessory;
 
   @override
-  Widget build(BuildContext context) => CupertinoListTile(
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-    leading: ExcludeSemantics(
-      child: Icon(
-        icon,
-        size: 23,
-        color: CupertinoColors.label.resolveFrom(context),
+  Widget build(BuildContext context) {
+    final info = accessory ?? (value == null ? null : Text(value!));
+    final stacked =
+        MediaQuery.textScalerOf(context).scale(17) >= 22 ||
+        (value?.length ?? 0) > 5;
+    return CupertinoListTile(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      leading: ExcludeSemantics(
+        child: Icon(
+          icon,
+          size: 22,
+          color: CupertinoColors.label.resolveFrom(context),
+        ),
       ),
-    ),
-    leadingSize: 26,
-    leadingToTitle: 14,
-    title: Text(title, style: const TextStyle(fontSize: 17)),
-    additionalInfo: accessory ?? (value == null ? null : Text(value!)),
-    trailing: const CupertinoListTileChevron(),
-    onTap: () => context.push(route),
-  );
+      leadingSize: 24,
+      leadingToTitle: 12,
+      title: Text(
+        title,
+        maxLines: stacked ? 3 : 1,
+        style: const TextStyle(fontSize: 17),
+      ),
+      subtitle: stacked ? info : null,
+      additionalInfo: stacked ? null : info,
+      trailing: const CupertinoListTileChevron(),
+      onTap: () => context.push(route),
+    );
+  }
 }

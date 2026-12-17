@@ -1,10 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:haka_comic/network/proxy_config.dart';
-import 'package:haka_comic/network/proxy_controller.dart';
-import 'package:haka_comic/views/settings/widgets/block.dart';
-import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
-import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
+import 'package:cc_comic/network/proxy_config.dart';
+import 'package:cc_comic/network/proxy_controller.dart';
+import 'package:cc_comic/views/settings/widgets/block.dart';
+import 'package:cc_comic/widgets/ios/ios_list_tile.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
 
 class ProxySettings extends StatefulWidget {
   ProxySettings({super.key, ProxyController? controller})

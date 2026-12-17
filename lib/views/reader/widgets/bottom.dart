@@ -1,10 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/views/reader/widgets/reader_sheets.dart';
-import 'package:haka_comic/widgets/deferred_blur.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/views/reader/widgets/reader_sheets.dart';
+import 'package:cc_comic/widgets/deferred_blur.dart';
 import 'package:provider/provider.dart';
 
 enum _SliderVisibility { hidden, visible }
@@ -39,32 +40,38 @@ class _ReaderBottomState extends State<ReaderBottom>
   Widget build(BuildContext context) {
     final visible = context.selector((p) => p.showToolbar && p.pageCount > 0);
     final auto = context.selector((p) => p.isPageTurning);
+    final sheetPresented = context.stateSelector((p) => p.readerPanelPresented);
     if ((!visible || auto) && _preview.value != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _preview.value = null;
       });
     }
     final wide = context.width > 600;
+    final floating = wide || usesIosReaderMaterial;
+    final inset = usesIosReaderMaterial ? 12.0 : 0.0;
     final compact = context.height < 460;
     final bottomInset = context.bottom;
     final font = MediaQuery.textScalerOf(context).scale(13);
     final height = (compact ? 108.0 : 148.0) + (font - 13).clamp(0.0, 18.0) * 2;
-    final shown = wide ? bottomInset + 8 : 0.0;
-    final total = height + (wide ? 0 : bottomInset);
+    final shown = floating ? bottomInset + 8 : 0.0;
+    final total = height + (floating ? 0 : bottomInset);
     final colors = context.colorScheme;
     final bar = DeferredBlur(
       active: visible,
-      borderRadius: wide ? BorderRadius.circular(26) : BorderRadius.zero,
+      suppressPlatformView: sheetPresented,
+      borderRadius: floating ? BorderRadius.circular(26) : BorderRadius.zero,
       child: Container(
-        padding: EdgeInsets.fromLTRB(12, 4, 12, wide ? 4 : bottomInset + 4),
-        decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: colors.outlineVariant,
-              width: AppTheme.hairline,
-            ),
-          ),
-        ),
+        padding: EdgeInsets.fromLTRB(12, 4, 12, floating ? 4 : bottomInset + 4),
+        decoration: usesIosReaderMaterial
+            ? null
+            : BoxDecoration(
+                border: Border(
+                  top: BorderSide(
+                    color: colors.outlineVariant,
+                    width: AppTheme.hairline,
+                  ),
+                ),
+              ),
         child: auto ? _autoControls(context) : _controls(context, compact),
       ),
     );
@@ -81,8 +88,8 @@ class _ReaderBottomState extends State<ReaderBottom>
           : bar,
       builder: (context, bottom, child) => Positioned(
         bottom: bottom,
-        left: context.left,
-        right: context.right,
+        left: context.left + inset,
+        right: context.right + inset,
         height: total,
         child: IgnorePointer(
           ignoring: !visible,
@@ -126,7 +133,8 @@ class _ReaderBottomState extends State<ReaderBottom>
       }
 
       if (compact ||
-          context.width < 355 ||
+          context.width - context.left - context.right <
+              (usesIosReaderMaterial ? 379 : 355) ||
           MediaQuery.textScalerOf(context).scale(14) > 18) {
         return IconButton(
           tooltip: title,
@@ -174,26 +182,20 @@ class _ReaderBottomState extends State<ReaderBottom>
               _Tool(
                 icon: CupertinoIcons.list_bullet,
                 label: '目录',
+                primary: true,
                 onTap: () => showChapters(context),
-              ),
-              _Tool(
-                icon: CupertinoIcons.book,
-                label: '模式',
-                hint:
-                    '阅读模式，当前${context.selector((p) => p.readMode.displayName)}',
-                onTap: () => chooseReadingMode(context),
-              ),
-              _Tool(
-                icon: CupertinoIcons.play_circle,
-                label: '自动',
-                hint: '自动阅读',
-                onTap: () => chooseAutoRead(context, this),
               ),
               _Tool(
                 icon: CupertinoIcons.slider_horizontal_3,
                 label: '设置',
                 hint: '阅读设置',
                 onTap: () => showReaderSettings(context),
+              ),
+              _Tool(
+                icon: CupertinoIcons.ellipsis,
+                label: '更多',
+                hint: '更多阅读工具',
+                onTap: () => showReaderTools(context, this),
               ),
             ],
           ),
@@ -262,43 +264,61 @@ class _Tool extends StatelessWidget {
     required this.onTap,
     this.hint,
     this.horizontal = false,
+    this.primary = false,
   });
   final IconData icon;
   final String label;
   final String? hint;
   final VoidCallback onTap;
   final bool horizontal;
+  final bool primary;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
+    final foreground = primary ? colors.onPrimaryContainer : colors.onSurface;
+    final radius = BorderRadius.circular(14);
     return Expanded(
-      child: Semantics(
-        button: true,
-        label: hint ?? label,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+        child: Semantics(
+          button: true,
+          label: hint ?? label,
           onTap: onTap,
-          child: ExcludeSemantics(
-            child: SizedBox.expand(
-              child: Flex(
-                direction: horizontal ? Axis.horizontal : Axis.vertical,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 22, color: colors.primary),
-                  SizedBox(width: horizontal ? 8 : 0, height: 3),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.subhead.copyWith(
-                        fontSize: horizontal ? 16 : 13,
-                        color: colors.onSurface,
+          excludeSemantics: true,
+          child: Material(
+            color: primary ? colors.primaryContainer : Colors.transparent,
+            shape: RoundedRectangleBorder(borderRadius: radius),
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onTap,
+              child: SizedBox.expand(
+                child: Flex(
+                  direction: horizontal ? Axis.horizontal : Axis.vertical,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 21,
+                      color: primary ? foreground : colors.onSurfaceVariant,
+                    ),
+                    SizedBox(width: horizontal ? 8 : 0, height: 3),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.subhead.copyWith(
+                          fontSize: horizontal ? 16 : 13,
+                          fontWeight: primary
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                          color: foreground,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -323,6 +343,10 @@ class _PageLabel extends StatelessWidget {
         final range = context.reader.pageRange(pending ?? index);
         return TextButton(
           onPressed: total > 1 ? () => jumpToReaderPage(context) : null,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(44, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+          ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(

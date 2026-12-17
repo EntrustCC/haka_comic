@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/settings/widgets/menu_list_tile.dart';
 import 'package:dynamic_app_icon_flutter_plus/dynamic_app_icon_flutter_plus.dart';
 
 class AppIcon extends StatefulWidget {

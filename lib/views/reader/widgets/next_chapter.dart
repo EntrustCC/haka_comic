@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
 import 'package:flutter/services.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ReaderNextChapter extends StatefulWidget {

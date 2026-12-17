@@ -1,12 +1,51 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:go_router/go_router.dart';
-import 'package:haka_comic/database/local_favorites_helper.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/widgets/error_page.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/database/local_favorites_helper.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/widgets/error_page.dart';
+import 'package:cc_comic/widgets/toast.dart';
+
+/// 让输入框管理控制器，避免弹窗退场动画尚未结束就提前销毁控制器。
+Future<String?> promptFolderName(BuildContext context) {
+  var name = '';
+  return showCupertinoDialog<String>(
+    context: context,
+    builder: (dialogContext) {
+      void close([String? value]) {
+        if (ModalRoute.isCurrentOf(dialogContext) == true) {
+          Navigator.of(dialogContext).pop(value?.trim());
+        }
+      }
+
+      return CupertinoAlertDialog(
+        title: const Text('新建收藏夹'),
+        content: Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: CupertinoTextField(
+            autofocus: true,
+            placeholder: '输入收藏夹名称',
+            textInputAction: TextInputAction.done,
+            onChanged: (value) => name = value,
+            onSubmitted: close,
+          ),
+        ),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => close(),
+            child: const Text('取消'),
+          ),
+          CupertinoDialogAction(
+            isDefaultAction: true,
+            onPressed: () => close(name),
+            child: const Text('新建'),
+          ),
+        ],
+      );
+    },
+  );
+}
 
 class LocalFolders extends StatefulWidget {
   const LocalFolders({super.key, required this.comic, this.scrollController});
@@ -90,38 +129,9 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
   ];
 
   Future<void> _createFolder() async {
-    final controller = TextEditingController();
-    final name = await showCupertinoDialog<String>(
-      context: context,
-      builder: (dialogContext) => CupertinoAlertDialog(
-        title: const Text('新建收藏夹'),
-        content: Padding(
-          padding: const EdgeInsets.only(top: 14),
-          child: CupertinoTextField(
-            autofocus: true,
-            placeholder: '输入收藏夹名称',
-            controller: controller,
-            onSubmitted: (value) => dialogContext.pop(value),
-          ),
-        ),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => dialogContext.pop(),
-            child: const Text('取消'),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () => dialogContext.pop(controller.text),
-            child: const Text('新建'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-
-    if (name == null || name.trim().isEmpty) return;
-
-    _createFolderHandler.run(name.trim());
+    final name = await promptFolderName(context);
+    if (!mounted || name == null || name.isEmpty) return;
+    _createFolderHandler.run(name);
   }
 
   void _retry() {
@@ -129,15 +139,27 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
   }
 
   Widget _header() {
-    final busy = _createFolderHandler.state.loading;
+    final busy =
+        _createFolderHandler.state.loading ||
+        _getFoldersHandler.state.loading ||
+        _toggleFolderHandler.state.loading;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         children: [
           const SizedBox(width: 8),
-          Text('收藏夹', style: context.textTheme.titleMedium),
-          const Spacer(),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                '收藏夹',
+                style: context.textTheme.titleLarge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
           CupertinoButton(
             padding: EdgeInsets.zero,
             onPressed: busy ? null : _retry,
@@ -162,7 +184,10 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
     required LocalFolderWithFavorited folder,
     required VoidCallback onTap,
   }) {
-    final enabled = !_toggleFolderHandler.state.loading;
+    final enabled =
+        !_toggleFolderHandler.state.loading &&
+        !_getFoldersHandler.state.loading &&
+        !_createFolderHandler.state.loading;
     return CupertinoButton(
       padding: EdgeInsets.zero,
       onPressed: enabled ? onTap : null,
@@ -215,19 +240,27 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
   Widget _buildFolders(List<LocalFolderWithFavorited> folders) {
     if (folders.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 10,
-          children: [
-            const Text('没有收藏夹，新建一个？'),
-            CupertinoButton(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              onPressed: _createFolderHandler.state.loading
-                  ? null
-                  : _createFolder,
-              child: const Text('新建'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          controller: widget.scrollController,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 10,
+            children: [
+              const Icon(CupertinoIcons.folder, size: 36),
+              const Text('还没有收藏夹', textAlign: TextAlign.center),
+              CupertinoButton(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                onPressed: _createFolderHandler.state.loading
+                    ? null
+                    : _createFolder,
+                child: const Text('新建收藏夹'),
+              ),
+            ],
+          ),
         ),
       );
     }
@@ -263,15 +296,27 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
-      child: switch (_getFoldersHandler.state) {
-        Success(:final data) => Column(
-          children: [
-            _header(),
-            Container(
-              height: 0.5,
-              color: CupertinoColors.separator.resolveFrom(context),
-            ),
-            Expanded(child: _buildFolders(data)),
+      child: Column(
+        children: [
+          _header(),
+          Container(
+            height: 0.5,
+            color: CupertinoColors.separator.resolveFrom(context),
+          ),
+          Expanded(
+            child: switch (_getFoldersHandler.state) {
+              Success(:final data) => _buildFolders(data),
+              Error(:final error) => SingleChildScrollView(
+                child: ErrorPage(
+                  errorMessage: error.toString(),
+                  onRetry: _retry,
+                ),
+              ),
+              _ => const Center(child: CupertinoActivityIndicator()),
+            },
+          ),
+          if (_getFoldersHandler.state is Success &&
+              MediaQuery.sizeOf(context).height >= 430)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
               child: Text(
@@ -283,14 +328,8 @@ class _LocalFoldersState extends State<LocalFolders> with RequestMixin {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-          ],
-        ),
-        Error(:final error) => ErrorPage(
-          errorMessage: error.toString(),
-          onRetry: _retry,
-        ),
-        _ => const Center(child: CupertinoActivityIndicator()),
-      },
+        ],
+      ),
     );
   }
 }

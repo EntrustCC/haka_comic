@@ -1,4 +1,4 @@
-import 'package:haka_comic/network/models.dart';
+import 'package:cc_comic/network/models.dart';
 
 enum ReaderType { network, local }
 

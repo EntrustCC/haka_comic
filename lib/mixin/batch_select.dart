@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/views/download/background_downloader.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/views/download/background_downloader.dart';
+import 'package:cc_comic/widgets/toast.dart';
 
 mixin BatchSelectMixin<T extends StatefulWidget> on State<T> {
   bool isSelecting = false;

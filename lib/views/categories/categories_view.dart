@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/views/home/navigation.dart';
-import 'package:haka_comic/views/categories/category_item.dart';
-import 'package:haka_comic/views/categories/category_navigation.dart';
-import 'package:haka_comic/widgets/ui_image.dart';
+import 'package:cc_comic/views/home/navigation.dart';
+import 'package:cc_comic/views/categories/category_item.dart';
+import 'package:cc_comic/views/categories/category_navigation.dart';
+import 'package:cc_comic/widgets/ui_image.dart';
 
 /// 分类页展示视图。
 class CategoriesView extends StatelessWidget {
@@ -15,6 +15,7 @@ class CategoriesView extends StatelessWidget {
     required this.onOpenShortcut,
     required this.onOpenCategory,
     this.scrollController,
+    this.leadingContent,
     required this.onRefresh,
     required this.onEdit,
     this.loading = false,
@@ -27,6 +28,7 @@ class CategoriesView extends StatelessWidget {
   final List<CategoryShortcut> shortcuts;
   final List<CategoryDisplayItem> categories;
   final ScrollController? scrollController;
+  final Widget? leadingContent;
   final Future<void> Function() onRefresh;
   final VoidCallback onEdit;
   final ValueChanged<CategoryShortcut> onOpenShortcut;
@@ -50,6 +52,8 @@ class CategoriesView extends StatelessWidget {
         const HomeHeader(title: '分类', showSettings: true),
         CupertinoSliverRefreshControl(onRefresh: onRefresh),
         const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        if (leadingContent case final Widget content)
+          SliverToBoxAdapter(child: content),
         if (shortcuts.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
@@ -73,7 +77,7 @@ class CategoriesView extends StatelessWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _InlineError(error: error!, onRetry: onRetry),
+              child: _InlineError(onRetry: onRetry),
             ),
           ),
         if (loadingFirstPage)
@@ -90,7 +94,7 @@ class CategoriesView extends StatelessWidget {
   }
 }
 
-/// 两列快捷入口；Dynamic Type 放大时增加行高并切换为两列。
+/// 隐藏部分入口时铺满剩余空间；大字和窄屏减少列数，不裁切标签。
 class _ShortcutGrid extends StatelessWidget {
   const _ShortcutGrid({super.key, required this.items, required this.onTap});
 
@@ -99,18 +103,17 @@ class _ShortcutGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const baseTextSize = 17.0;
-    final scaledTextSize = MediaQuery.textScalerOf(context).scale(baseTextSize);
-    final textScale = scaledTextSize / baseTextSize;
-    final buttonHeight = math.max(52.0, scaledTextSize + 22);
+    final labelSize = MediaQuery.textScalerOf(context).scale(14);
     final tint = CupertinoDynamicColor.resolve(
       CupertinoTheme.of(context).primaryColor,
       context,
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < 344 || textScale >= 1.2;
-        final columnCount = compact ? 2 : 4;
+        final slots = ((constraints.maxWidth + 8) / (labelSize * 4 + 22))
+            .floor()
+            .clamp(1, items.length);
+        final columnCount = items.length == 4 && slots == 3 ? 2 : slots;
         final itemWidth =
             (constraints.maxWidth - 8 * (columnCount - 1)) / columnCount;
         return Column(
@@ -126,8 +129,6 @@ class _ShortcutGrid extends StatelessWidget {
                     width: itemWidth,
                     child: _ShortcutButton(
                       item: item,
-                      height: buttonHeight,
-                      compact: compact,
                       tint: tint,
                       onTap: onTap,
                     ),
@@ -144,15 +145,11 @@ class _ShortcutGrid extends StatelessWidget {
 class _ShortcutButton extends StatelessWidget {
   const _ShortcutButton({
     required this.item,
-    required this.height,
-    required this.compact,
     required this.tint,
     required this.onTap,
   });
 
   final CategoryShortcut item;
-  final double height;
-  final bool compact;
   final Color tint;
   final ValueChanged<CategoryShortcut> onTap;
 
@@ -161,37 +158,35 @@ class _ShortcutButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: item.title,
+      onTap: () => onTap(item),
       excludeSemantics: true,
       child: CupertinoButton(
         key: ValueKey<String>('shortcut-${item.title}'),
-        padding: EdgeInsets.zero,
-        minimumSize: Size(44, height),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        minimumSize: const Size(44, 64),
         pressedOpacity: 0.55,
-        borderRadius: BorderRadius.circular(10),
-        color: CupertinoDynamicColor.resolve(
-          CupertinoColors.tertiarySystemFill,
+        borderRadius: BorderRadius.circular(16),
+        color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(
           context,
         ),
         onPressed: () => onTap(item),
-        child: SizedBox(
-          height: height,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(item.icon, size: 20, color: tint),
-              const SizedBox(height: 2),
-              Text(
-                item.title,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: CupertinoTheme.of(context).textTheme.textStyle.copyWith(
-                  fontSize: compact ? null : 13,
-                  fontWeight: FontWeight.w500,
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(item.icon, size: 23, color: tint),
+            const SizedBox(height: 6),
+            Text(
+              item.title,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: CupertinoTheme.of(context).textTheme.textStyle.copyWith(
+                fontSize: 14,
+                color: CupertinoColors.label.resolveFrom(context),
+                fontWeight: FontWeight.w500,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -266,7 +261,7 @@ class _CategoryHeader extends StatelessWidget {
   }
 }
 
-/// 两列卡片保留可辨认的缩略图和较长的标题阅读宽度。
+/// 以可用宽度与文字大小决定列数，避免大字时每行只剩一个汉字。
 class _CategoryRows extends StatelessWidget {
   const _CategoryRows({required this.items, required this.onTap});
 
@@ -275,36 +270,25 @@ class _CategoryRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rowCount = (items.length + 1) ~/ 2;
-    final scaledTextSize = MediaQuery.textScalerOf(context).scale(16);
-    final rowHeight = math.max(84.0, math.max(52.0, scaledTextSize) + 24);
+    final font = MediaQuery.textScalerOf(context).scale(16);
     return SliverPadding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-      sliver: SliverVariedExtentList.builder(
-        itemCount: rowCount,
-        itemExtentBuilder: (_, _) => rowHeight + 8,
-        itemBuilder: (context, rowIndex) {
-          final firstIndex = rowIndex * 2;
-          final secondIndex = firstIndex + 1;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: SizedBox(
-              height: rowHeight,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _CategoryCard(item: items[firstIndex], onTap: onTap),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: secondIndex < items.length
-                        ? _CategoryCard(item: items[secondIndex], onTap: onTap)
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ),
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final columns =
+              ((constraints.crossAxisExtent + 10) / (104 + font * 4))
+                  .floor()
+                  .clamp(1, 6);
+          return SliverGrid.builder(
+            itemCount: items.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              mainAxisExtent: math.max(76.0, 20 + font * 3.0),
             ),
+            itemBuilder: (_, index) =>
+                _CategoryCard(item: items[index], onTap: onTap),
           );
         },
       ),
@@ -322,7 +306,7 @@ class _CategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = CupertinoTheme.of(context).textTheme;
     final tile = Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+      padding: const EdgeInsets.fromLTRB(10, 10, 8, 10),
       child: Row(
         children: [
           _CategoryThumbnail(item: item),
@@ -342,9 +326,7 @@ class _CategoryCard extends StatelessWidget {
                   ? CupertinoIcons.chevron_forward
                   : CupertinoIcons.lock,
               size: item.enabled ? 15 : 13,
-              color: item.enabled
-                  ? CupertinoColors.tertiaryLabel.resolveFrom(context)
-                  : CupertinoColors.tertiaryLabel.resolveFrom(context),
+              color: CupertinoColors.secondaryLabel.resolveFrom(context),
             ),
           ),
         ],
@@ -352,7 +334,9 @@ class _CategoryCard extends StatelessWidget {
     );
 
     return Semantics(
-      button: item.enabled,
+      button: true,
+      enabled: item.enabled,
+      onTap: item.enabled ? () => onTap(item) : null,
       label: item.title,
       hint: item.enabled ? null : '网页分类，当前不可打开',
       excludeSemantics: true,
@@ -361,7 +345,7 @@ class _CategoryCard extends StatelessWidget {
         padding: EdgeInsets.zero,
         minimumSize: const Size(44, 44),
         pressedOpacity: 0.58,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         color: CupertinoColors.secondarySystemGroupedBackground.resolveFrom(
           context,
         ),
@@ -420,6 +404,8 @@ class _CategoryTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
       style: textStyle.copyWith(
         fontSize: 16,
         fontWeight: FontWeight.w500,
@@ -430,9 +416,7 @@ class _CategoryTitle extends StatelessWidget {
 }
 
 class _InlineError extends StatelessWidget {
-  const _InlineError({required this.error, this.onRetry});
-
-  final Object error;
+  const _InlineError({this.onRetry});
   final VoidCallback? onRetry;
 
   @override
@@ -442,7 +426,8 @@ class _InlineError extends StatelessWidget {
       child: Semantics(
         button: onRetry != null,
         liveRegion: true,
-        label: '分类加载失败。${error.toString()}',
+        label: '分类加载失败',
+        onTap: onRetry,
         hint: onRetry == null ? null : '重新加载分类',
         excludeSemantics: true,
         child: CupertinoButton(

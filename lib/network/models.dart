@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/utils.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/utils.dart';
 
 part 'models.g.dart';
 part 'models.freezed.dart';

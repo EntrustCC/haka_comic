@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/views/settings/widgets/category_selection_grid.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/views/settings/widgets/category_selection_grid.dart';
 
 /// 哔咔所有分类
 const List<String> categories = [
@@ -54,9 +54,13 @@ class _BlacklistState extends State<Blacklist> {
 
   @override
   Widget build(BuildContext context) {
-    return CategorySelectionGrid(
+    return CategorySelectionList(
+      title: '选择要屏蔽的分类',
+      summary: selectedCategories.isEmpty
+          ? '未屏蔽分类'
+          : '已屏蔽 ${selectedCategories.length} 项',
       categories: categories,
-      selected: selectedCategories,
+      selected: selectedCategories.toSet(),
       onChanged: _toggleCategory,
     );
   }

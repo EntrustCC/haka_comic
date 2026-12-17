@@ -7,14 +7,14 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/views/comments/comment_icon.dart';
-import 'package:haka_comic/views/comments/thumb_up.dart';
-import 'package:haka_comic/widgets/ios/expandable_text.dart';
-import 'package:haka_comic/widgets/toast.dart';
-import 'package:haka_comic/widgets/ui_avatar.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/views/comments/comment_icon.dart';
+import 'package:cc_comic/views/comments/thumb_up.dart';
+import 'package:cc_comic/widgets/ios/expandable_text.dart';
+import 'package:cc_comic/widgets/toast.dart';
+import 'package:cc_comic/widgets/ui_avatar.dart';
 
 class CommentEntry {
   CommentEntry.fromComment(
@@ -154,43 +154,8 @@ class CommentTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.user.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTheme.rowTitle.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: colors.onSurface,
-                            ),
-                          ),
-                        ),
-                        if (item.pinned) ...[
-                          const SizedBox(width: 6),
-                          Icon(
-                            CupertinoIcons.pin_fill,
-                            size: 14,
-                            color: colors.primary,
-                          ),
-                          Text(
-                            '置顶',
-                            style: AppTheme.caption.copyWith(
-                              color: colors.primary,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      commentTime(item.created),
-                      style: AppTheme.sectionHeader.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 7),
+                    _CommentByline(item: item),
+                    const SizedBox(height: 6),
                     ExpandableText(item.text, lines: original ? 6 : 5),
                     if (source != null)
                       Padding(
@@ -267,6 +232,68 @@ class CommentTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CommentByline extends StatelessWidget {
+  const _CommentByline({required this.item});
+
+  final CommentEntry item;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final date = Text(
+      commentTime(item.created),
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      style: AppTheme.sectionHeader.copyWith(color: colors.onSurfaceVariant),
+    );
+    final author = Row(
+      children: [
+        if (item.pinned) ...[
+          Icon(CupertinoIcons.pin_fill, size: 14, color: colors.primary),
+          const SizedBox(width: 2),
+          Text('置顶', style: AppTheme.caption.copyWith(color: colors.primary)),
+          const SizedBox(width: 6),
+        ],
+        Expanded(
+          child: Text(
+            item.user.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.rowTitle.copyWith(
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
+            ),
+          ),
+        ),
+      ],
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Keep a readable author column in narrow side sheets and at large type.
+        final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        if (constraints.maxWidth < (item.pinned ? 300 : 250) * scale) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [author, const SizedBox(height: 2), date],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: author),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: date,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

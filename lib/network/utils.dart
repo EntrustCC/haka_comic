@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
-import 'package:haka_comic/config/app_config.dart';
+import 'package:cc_comic/config/app_config.dart';
 
 const apiKey = 'C69BAF41DA5ABD1FFEDC6D2FEA56B';
 const secretKey =

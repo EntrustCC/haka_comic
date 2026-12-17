@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/providers/user_provider.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
+import 'package:cc_comic/providers/user_provider.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:haka_comic/views/comic_details/action_button.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/views/comic_details/action_button.dart';
+import 'package:cc_comic/widgets/toast.dart';
 
 class CollectAction extends StatefulWidget {
   const CollectAction({super.key, required this.id, required this.isFavorite});

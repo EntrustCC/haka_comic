@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 /// 目录以系统样式的 sheet 展示，继续使用虚拟列表定位当前章节。

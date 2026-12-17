@@ -1,5 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/widgets/error_page.dart';
+import 'package:cc_comic/widgets/error_page.dart';
 
 class BasePage extends StatelessWidget {
   const BasePage({

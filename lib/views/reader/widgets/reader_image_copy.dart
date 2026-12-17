@@ -1,10 +1,10 @@
 // import 'dart:io';
 // import 'package:extended_image/extended_image.dart';
 // import 'package:flutter/material.dart';
-// import 'package:haka_comic/config/app_config.dart';
-// import 'package:haka_comic/database/images_helper.dart';
-// import 'package:haka_comic/utils/extension.dart';
-// import 'package:haka_comic/views/reader/utils/utils.dart';
+// import 'package:cc_comic/config/app_config.dart';
+// import 'package:cc_comic/database/images_helper.dart';
+// import 'package:cc_comic/utils/extension.dart';
+// import 'package:cc_comic/views/reader/utils/utils.dart';
 
 // class ReaderImage extends StatefulWidget {
 //   const ReaderImage({

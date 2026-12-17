@@ -1,4 +1,4 @@
-import 'package:haka_comic/utils/request/request_handler.dart';
+import 'package:cc_comic/utils/request/request_handler.dart';
 
 typedef OnSuccessWithoutParam<T> = void Function(T data);
 typedef OnErrorWithoutParam = void Function(Object error);

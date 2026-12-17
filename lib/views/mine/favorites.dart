@@ -1,20 +1,27 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/mixin/batch_select.dart';
-import 'package:haka_comic/mixin/pagination.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/router/aware_page_wrapper.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/comics/common_pagination_footer.dart';
-import 'package:haka_comic/views/comics/common_tmi_list.dart';
-import 'package:haka_comic/views/comics/page_selector.dart';
-import 'package:haka_comic/widgets/error_page.dart';
+
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart' show Tooltip;
+import 'package:cc_comic/mixin/batch_select.dart';
+import 'package:cc_comic/mixin/pagination.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/router/aware_page_wrapper.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/views/comics/common_pagination_footer.dart';
+import 'package:cc_comic/views/comics/common_tmi_list.dart';
+import 'package:cc_comic/views/comics/comics_paging.dart';
+import 'package:cc_comic/widgets/ios/ios_menu_button.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
+import 'package:cc_comic/widgets/error_page.dart';
 
 class Favorites extends StatefulWidget {
-  const Favorites({super.key});
+  const Favorites({super.key, this.fetch = fetchFavoriteComics});
+
+  final Future<ComicsResponse> Function(UserFavoritePayload) fetch;
 
   @override
   State<Favorites> createState() => _FavoritesState();
@@ -23,9 +30,10 @@ class Favorites extends StatefulWidget {
 class _FavoritesState extends State<Favorites>
     with RequestMixin, PaginationMixin, BatchSelectMixin {
   int _page = 1;
+  int? _failedAppend;
   ComicSortType _sortType = ComicSortType.dd;
 
-  late final _handler = fetchFavoriteComics.useRequest(
+  late final _handler = widget.fetch.useRequest(
     defaultParams: UserFavoritePayload(page: _page, sort: _sortType),
     onSuccess: (data, _) {
       Log.i('Fetch favorite comics success', data.toString());
@@ -49,24 +57,36 @@ class _FavoritesState extends State<Favorites>
   @override
   Future<void> loadMore() async {
     final pages = _handler.state.data?.comics.pages ?? 1;
-    if (_page >= pages) return;
+    if (_page >= pages || _failedAppend != null || isSelecting) return;
     await _onPageChange(_page + 1);
   }
 
   Future<void> _onPageChange(int page) async {
+    if (_handler.state.loading || isDownloading) return;
+    final previous = _handler.state.data;
     setState(() {
-      _page = page;
+      _failedAppend = null;
       isSelecting = false;
       selectedCids = {};
     });
     await _handler.run(UserFavoritePayload(page: page, sort: _sortType));
+    if (!mounted) return;
+    if (_handler.state.hasError && !pagination && previous != null) {
+      _failedAppend = page;
+      _handler.mutate(previous);
+      return;
+    }
+    setState(() => _page = page);
   }
 
   void _onSortChange(ComicSortType sortType) {
-    if (sortType == _sortType) return;
+    if (sortType == _sortType || _handler.state.loading || isDownloading) {
+      return;
+    }
     setState(() {
       _page = 1;
       _sortType = sortType;
+      _failedAppend = null;
       isSelecting = false;
       selectedCids = {};
     });
@@ -80,74 +100,118 @@ class _FavoritesState extends State<Favorites>
       builder: (context, completed) {
         final data = _handler.state.data;
         final comics = data?.comics.docs ?? [];
-
-        return Scaffold(
-          appBar: isSelecting
-              ? _SelectionAppBar(
-                  count: selectedCids.length,
-                  onExit: exitSelectionMode,
-                  onSelectAll: () => selectAll(comics),
-                  onInvert: () => invertSelection(comics),
+        final retryPage = _failedAppend;
+        final loading = _handler.state.loading;
+        return IosPageScaffold(
+          title: isSelecting ? '已选 ${selectedCids.length} 项' : '收藏漫画',
+          automaticallyImplyLeading: !isSelecting,
+          leading: isSelecting
+              ? _SelectionButton(
+                  icon: CupertinoIcons.xmark,
+                  label: '退出选择',
+                  onPressed: exitSelectionMode,
                 )
-              : _NormalAppBar(
-                  sortType: _sortType,
-                  isDownloading: isDownloading,
-                  onSortChange: _onSortChange,
+              : null,
+          trailing: isSelecting
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _SelectionButton(
+                      icon: CupertinoIcons.checkmark_alt_circle,
+                      label: '全选',
+                      onPressed: () => selectAll(comics),
+                    ),
+                    _SelectionButton(
+                      icon: CupertinoIcons.arrow_right_arrow_left,
+                      label: '反选',
+                      onPressed: () => invertSelection(comics),
+                    ),
+                  ],
+                )
+              : IosMenuButton(
+                  tooltip: '排序',
+                  systemImage: 'arrow.up.arrow.down',
+                  icon: CupertinoIcons.arrow_up_arrow_down,
+                  semanticValue: _sortType.title,
+                  items: [
+                    for (final type in [ComicSortType.dd, ComicSortType.da])
+                      IosMenuItem(
+                        id: type.name,
+                        title: type.title,
+                        selected: type == _sortType,
+                        enabled: !loading && !isDownloading,
+                      ),
+                  ],
+                  onSelected: (id) =>
+                      _onSortChange(ComicSortType.values.byName(id)),
                 ),
-          body: Stack(
+          body: Column(
             children: [
-              switch (_handler.state) {
-                RequestState(:final data) when data != null => CommonTMIList(
-                  comics: data.comics.docs,
-                  selectedCids: isSelecting ? selectedCids : null,
-                  onItemLongPress: (comic) {
-                    if (!isSelecting) enterSelectionMode(comic.uid);
-                  },
-                  onItemSelected: isSelecting
-                      ? (_, comic) => toggleItem(comic.uid)
-                      : null,
-                  enableDefaultGestures: !isSelecting,
-                  pageSelectorBuilder: pagination
-                      ? (context) {
-                          return PageSelector(
+              Expanded(
+                child: switch (_handler.state) {
+                  RequestState(:final data) when data != null => CommonTMIList(
+                    comics: data.comics.docs,
+                    heading: '共 ${formatNumber(data.comics.total)} 部漫画',
+                    summary: isSelecting ? '点按书目选择' : '排序：${_sortType.title}',
+                    emptyTitle: '还没有收藏漫画',
+                    emptyDetail: '在漫画详情收藏后，会在这里看到它。',
+                    showEmpty: !loading,
+                    selectedCids: isSelecting ? selectedCids : null,
+                    onItemLongPress: (comic) {
+                      if (!isSelecting) enterSelectionMode(comic.uid);
+                    },
+                    onItemSelected: isSelecting
+                        ? (_, comic) => toggleItem(comic.uid)
+                        : null,
+                    enableDefaultGestures: !isSelecting,
+                    paging: pagination && data.comics.pages > 1
+                        ? ComicsPagingBar(
                             currentPage: _page,
                             pages: data.comics.pages,
-                            onPageChange: isDownloading
-                                ? (_) async {}
-                                : _onPageChange,
-                          );
-                        }
-                      : null,
-                  controller: pagination ? null : scrollController,
-                  footerBuilder: pagination
-                      ? null
-                      : (context) {
-                          final loading = _handler.state.loading;
-                          return CommonPaginationFooter(loading: loading);
-                        },
-                ),
-                Error(:final error) => ErrorPage(
-                  errorMessage: error.toString(),
-                  onRetry: _handler.refresh,
-                ),
-                _ => const Center(child: CupertinoActivityIndicator()),
-              },
-              if (isSelecting && selectedCids.isNotEmpty)
-                Positioned(
-                  bottom: 16,
-                  left: 16,
-                  right: 16,
-                  child: FilledButton(
-                    onPressed: isDownloading
-                        ? null
-                        : () => batchDownload(comics),
-                    child: isDownloading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CupertinoActivityIndicator(radius: 10),
+                            enabled: !isDownloading && !loading,
+                            onPageChange: (page) =>
+                                unawaited(_onPageChange(page)),
+                            inset: true,
                           )
-                        : Text('批量下载(${selectedCids.length})'),
+                        : null,
+                    controller: pagination ? null : scrollController,
+                    footerBuilder: (_) => CommonPaginationFooter(
+                      loading: loading,
+                      onLoadMore:
+                          !pagination &&
+                              !isSelecting &&
+                              _page < data.comics.pages
+                          ? loadMore
+                          : null,
+                      onRetry: retryPage == null || isSelecting
+                          ? null
+                          : () => _onPageChange(retryPage),
+                      showEnd:
+                          !pagination &&
+                          data.comics.pages > 1 &&
+                          _page >= data.comics.pages,
+                    ),
+                  ),
+                  Error() => ErrorPage(
+                    errorMessage: '收藏加载失败，请重试',
+                    onRetry: _handler.refresh,
+                  ),
+                  _ => const Center(child: CupertinoActivityIndicator()),
+                },
+              ),
+              if (isSelecting && selectedCids.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: CupertinoButton.filled(
+                      onPressed: isDownloading
+                          ? null
+                          : () => batchDownload(comics),
+                      child: isDownloading
+                          ? const CupertinoActivityIndicator()
+                          : Text('批量下载(${selectedCids.length})'),
+                    ),
                   ),
                 ),
             ],
@@ -158,101 +222,27 @@ class _FavoritesState extends State<Favorites>
   }
 }
 
-class _SelectionAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const _SelectionAppBar({
-    required this.count,
-    required this.onExit,
-    required this.onSelectAll,
-    required this.onInvert,
+class _SelectionButton extends StatelessWidget {
+  const _SelectionButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
   });
 
-  final int count;
-  final VoidCallback onExit;
-  final VoidCallback onSelectAll;
-  final VoidCallback onInvert;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return AppBar(
-      title: Text('已选 $count 项'),
-      leading: IconButton(
-        icon: const Icon(Icons.close),
-        tooltip: '退出选择',
-        onPressed: onExit,
+    return Tooltip(
+      message: label,
+      child: CupertinoButton(
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(44, 44),
+        onPressed: onPressed,
+        child: Icon(icon, size: 20),
       ),
-      automaticallyImplyLeading: false,
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.select_all),
-          tooltip: '全选',
-          onPressed: onSelectAll,
-        ),
-        IconButton(
-          icon: const Icon(Icons.repeat),
-          tooltip: '反选',
-          onPressed: onInvert,
-        ),
-      ],
-    );
-  }
-}
-
-class _NormalAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const _NormalAppBar({
-    required this.sortType,
-    required this.isDownloading,
-    required this.onSortChange,
-  });
-
-  final ComicSortType sortType;
-  final bool isDownloading;
-  final void Function(ComicSortType) onSortChange;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
-  Widget build(BuildContext context) {
-    return AppBar(
-      title: const Text('收藏漫画'),
-      actions: [
-        MenuAnchor(
-          menuChildren:
-              [
-                    {'label': '新到旧', 'type': ComicSortType.dd},
-                    {'label': '旧到新', 'type': ComicSortType.da},
-                  ]
-                  .map(
-                    (e) => MenuItemButton(
-                      onPressed: isDownloading
-                          ? null
-                          : () => onSortChange(e['type'] as ComicSortType),
-                      child: Row(
-                        spacing: 5,
-                        children: [
-                          Text(e['label'] as String),
-                          if (sortType == e['type'])
-                            Icon(
-                              Icons.done,
-                              size: 16,
-                              color: context.colorScheme.primary,
-                            ),
-                        ],
-                      ),
-                    ),
-                  )
-                  .toList(),
-          builder: (_, controller, _) => IconButton(
-            icon: const Icon(Icons.sort),
-            tooltip: '排序',
-            onPressed: () =>
-                controller.isOpen ? controller.close() : controller.open(),
-          ),
-        ),
-      ],
     );
   }
 }

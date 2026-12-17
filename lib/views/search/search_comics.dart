@@ -1,18 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoActivityIndicator, CupertinoIcons;
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/mixin/pagination.dart';
-import 'package:haka_comic/providers/block_provider.dart';
-import 'package:haka_comic/providers/search_provider.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/views/search/search_bar.dart';
-import 'package:haka_comic/views/comics/common_pagination_footer.dart';
-import 'package:haka_comic/views/comics/common_tmi_list.dart';
-import 'package:haka_comic/views/comics/page_selector.dart';
-import 'package:haka_comic/widgets/error_page.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
+import 'package:cc_comic/mixin/pagination.dart';
+import 'package:cc_comic/providers/block_provider.dart';
+import 'package:cc_comic/providers/search_provider.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/views/search/search_bar.dart';
+import 'package:cc_comic/views/comics/comics_page.dart';
+import 'package:cc_comic/widgets/error_page.dart';
 import 'package:provider/provider.dart';
 
 class SearchComics extends StatefulWidget {
@@ -109,7 +105,11 @@ class _SearchComicsState extends State<SearchComics> with PaginationMixin {
   void _submit(String value) {
     final keyword = value.trim();
     if (keyword.isEmpty) return;
-    _searchController.text = keyword;
+    FocusScope.of(context).unfocus();
+    _searchController.value = TextEditingValue(
+      text: keyword,
+      selection: TextSelection.collapsed(offset: keyword.length),
+    );
     _keyword = keyword;
     context.read<SearchProvider>().add(keyword);
     _load(1);
@@ -143,74 +143,57 @@ class _SearchComicsState extends State<SearchComics> with PaginationMixin {
   Widget _body(BuildContext context) {
     final data = _result?.comics;
     if (data == null) {
-      if (_loading) return const Center(child: CupertinoActivityIndicator());
+      if (_loading) {
+        return Center(
+          child: Semantics(
+            label: '正在搜索漫画',
+            liveRegion: true,
+            child: const CupertinoActivityIndicator(),
+          ),
+        );
+      }
       return ErrorPage(
         errorMessage: '搜索失败，请检查网络连接',
         onRetry: () => _load(_requestedPage),
       );
     }
     final comics = context.filtered(data.docs);
-    if (comics.isEmpty && data.pages <= 1) {
-      return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                CupertinoIcons.search,
-                size: 40,
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                '没有找到“$_keyword”',
-                style: context.textTheme.titleLarge,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                data.docs.isEmpty ? '换个关键词或调整筛选条件' : '当前结果已被屏蔽',
-                textAlign: TextAlign.center,
-              ),
-              if (_categories.isNotEmpty)
-                TextButton(
-                  onPressed: () {
-                    _categories = {};
-                    _load(1);
-                  },
-                  child: const Text('清除分类筛选'),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
-    return CommonTMIList(
-      controller: pagination ? null : scrollController,
-      comics: comics,
-      pageSelectorBuilder: pagination
-          ? (context) => PageSelector(
-              currentPage: data.page,
-              pages: data.pages,
-              onPageChange: _load,
-            )
-          : null,
-      footerBuilder: pagination
-          ? null
-          : (context) {
-              if (_error != null || (!_loading && data.page < data.pages)) {
-                return SliverToBoxAdapter(
-                  child: Center(
-                    child: TextButton(
-                      onPressed: () => _load(data.page + 1),
-                      child: Text(_error == null ? '加载更多' : '加载失败，点按重试'),
-                    ),
-                  ),
-                );
-              }
-              return CommonPaginationFooter(loading: _loading);
-            },
+    final emptyQuery = comics.isEmpty && data.pages <= 1;
+    final summary = [
+      '共 ${data.total} 部',
+      _sortType.title,
+      if (_categories.isNotEmpty)
+        _categories.length == 1
+            ? _categories.first
+            : '${_categories.length} 个分类',
+    ].join(' · ');
+    return SafeArea(
+      top: false,
+      child: ComicsPage(
+        comics: comics,
+        loading: _loading,
+        currentPage: data.page,
+        pages: data.pages,
+        pagination: pagination,
+        summary: emptyQuery ? null : summary,
+        emptyTitle: emptyQuery ? '没有找到“$_keyword”' : '暂无内容',
+        emptyDetail: emptyQuery
+            ? (data.docs.isEmpty ? '换个关键词或调整筛选条件' : '当前结果已被屏蔽')
+            : null,
+        emptyAction: emptyQuery && _categories.isNotEmpty
+            ? TextButton(
+                onPressed: () {
+                  _categories = {};
+                  _load(1);
+                },
+                child: const Text('清除分类筛选'),
+              )
+            : null,
+        onPageChange: _load,
+        onLoadMore: loadMore,
+        onRetry: _error == null ? null : () => _load(_requestedPage),
+        scrollController: pagination ? null : scrollController,
+      ),
     );
   }
 }

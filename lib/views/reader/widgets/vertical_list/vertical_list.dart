@@ -1,14 +1,14 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/database/images_helper.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
-import 'package:haka_comic/views/reader/utils/utils.dart';
-import 'package:haka_comic/views/reader/widgets/comic_list_mixin.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/views/reader/widgets/reader_image.dart';
-// import 'package:haka_comic/views/reader/widgets/vertical_list/chapter_swipe_detector.dart';
-import 'package:haka_comic/views/reader/widgets/vertical_list/gesture.dart';
-import 'package:haka_comic/views/reader/widgets/vertical_list/page_index.dart';
+import 'package:cc_comic/database/images_helper.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/utils/utils.dart';
+import 'package:cc_comic/views/reader/widgets/comic_list_mixin.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/views/reader/widgets/reader_image.dart';
+// import 'package:cc_comic/views/reader/widgets/vertical_list/chapter_swipe_detector.dart';
+import 'package:cc_comic/views/reader/widgets/vertical_list/gesture.dart';
+import 'package:cc_comic/views/reader/widgets/vertical_list/page_index.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 /// 条漫模式

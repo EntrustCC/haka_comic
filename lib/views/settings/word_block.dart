@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/providers/block_provider.dart';
-import 'package:haka_comic/views/settings/block_list_page.dart';
+import 'package:cc_comic/providers/block_provider.dart';
+import 'package:cc_comic/views/settings/block_list_page.dart';
 import 'package:provider/provider.dart';
 
 class WordBlock extends StatelessWidget {

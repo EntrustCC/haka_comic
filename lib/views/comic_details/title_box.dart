@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cc_comic/utils/extension.dart';
 
 class TitleBox extends StatelessWidget {
   const TitleBox({

@@ -1,10 +1,11 @@
 import 'dart:convert';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/views/download/background_downloader.dart';
+
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/views/download/background_downloader.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite_async/sqlite_async.dart';
 import 'package:path/path.dart' as p;
-import 'package:haka_comic/database/utils.dart';
+import 'package:cc_comic/database/utils.dart';
 
 final migrations = SqliteMigrations()
   ..add(
@@ -303,11 +304,27 @@ class DownloadTaskHelper {
   }
 
   /// 根据comicId查询下载章节
-  Future<List<DownloadChapter>> getDownloadChapters(String id) async {
+  Future<List<DownloadChapter>> getDownloadChapters(
+    String id, {
+    bool completedOnly = false,
+  }) async {
     final result = await _db.readTransaction((tx) async {
-      return await tx.getAll(
-        'SELECT id, title, chapter_order FROM download_chapter WHERE task_id = ?',
-        [id],
+      if (!completedOnly) {
+        return tx.getAll(
+          'SELECT id, title, chapter_order FROM download_chapter WHERE task_id = ?',
+          [id],
+        );
+      }
+      return tx.getAll(
+        '''
+        SELECT c.id, c.title, c.chapter_order
+        FROM download_chapter c
+        JOIN download_task t ON t.id = c.task_id
+        WHERE c.task_id = ? AND t.status = ?
+          AND EXISTS (SELECT 1 FROM chapter_image i WHERE i.chapter_id = c.id)
+        ORDER BY c.chapter_order
+        ''',
+        [id, DownloadTaskStatus.completed.name],
       );
     });
     return result.map((row) {

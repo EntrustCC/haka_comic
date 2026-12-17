@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/request/request_state.dart';
+import 'package:cc_comic/utils/request/request_state.dart';
 
 abstract class RequestHandler<T, P> {
   RequestState<T> _state = const Initial();

@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:haka_comic/config/setup_config.dart';
+import 'package:cc_comic/config/setup_config.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite_async/native.dart';
 import 'package:sqlite_async/sqlite_async.dart';

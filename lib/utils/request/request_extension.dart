@@ -1,5 +1,5 @@
-import 'package:haka_comic/utils/request/request_handler_with_params.dart';
-import 'package:haka_comic/utils/request/request_handler_without_params.dart';
+import 'package:cc_comic/utils/request/request_handler_with_params.dart';
+import 'package:cc_comic/utils/request/request_handler_without_params.dart';
 
 extension RequestHandlerWithoutParamsExtensions<T> on Future<T> Function() {
   RequestHandlerWithoutParams<T> useRequest({

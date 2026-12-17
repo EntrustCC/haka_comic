@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
+import 'package:cc_comic/theme/app_theme.dart';
 
 class DetailAction extends StatelessWidget {
   const DetailAction({
@@ -26,6 +26,7 @@ class DetailAction extends StatelessWidget {
         : colors.onSurface;
     return Semantics(
       button: true,
+      onTap: onPressed,
       enabled: onPressed != null,
       selected: selected,
       label: hint ?? label,
@@ -34,12 +35,12 @@ class DetailAction extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           onTap: onPressed,
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 3),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconTheme(
-                  data: IconThemeData(color: color, size: 22),
+                  data: IconThemeData(color: color, size: 23),
                   child: icon,
                 ),
                 const SizedBox(height: 5),
@@ -48,7 +49,7 @@ class DetailAction extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: AppTheme.sectionHeader.copyWith(
                     color: color,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
               ],

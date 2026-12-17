@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/macos_security_scoped_bookmark.dart';
-import 'package:haka_comic/utils/native_folder_picker.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/macos_security_scoped_bookmark.dart';
+import 'package:cc_comic/utils/native_folder_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 

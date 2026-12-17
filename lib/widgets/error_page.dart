@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cc_comic/utils/extension.dart';
 
 class ErrorPage extends StatefulWidget {
   const ErrorPage({

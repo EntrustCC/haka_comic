@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/widgets/retry_for_image.dart';
+import 'package:cc_comic/widgets/retry_for_image.dart';
 
 class _Frames extends ImageStreamCompleter {
   void send(ImageInfo info) => setImage(info);

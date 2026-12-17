@@ -5,8 +5,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/network/proxy_config.dart';
-import 'package:haka_comic/network/proxy_overrides.dart';
+import 'package:cc_comic/network/proxy_config.dart';
+import 'package:cc_comic/network/proxy_overrides.dart';
 
 void main() {
   tearDown(() {

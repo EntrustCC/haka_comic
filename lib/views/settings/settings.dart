@@ -1,27 +1,30 @@
+import 'dart:io';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoIcons, CupertinoSliverNavigationBar;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/proxy_config.dart';
-import 'package:haka_comic/network/utils.dart' show Api;
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/proxy_config.dart';
+import 'package:cc_comic/network/utils.dart' show Api;
 import 'package:go_router/go_router.dart' hide Block;
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/settings/app_icon.dart';
-import 'package:haka_comic/views/settings/auth.dart';
-import 'package:haka_comic/views/settings/browse_mode.dart';
-import 'package:haka_comic/views/settings/change_image_quality.dart';
-import 'package:haka_comic/views/settings/change_password.dart';
-import 'package:haka_comic/views/settings/clear_cache.dart';
-import 'package:haka_comic/views/settings/comic_block_scale.dart';
-import 'package:haka_comic/views/settings/download_path.dart';
-import 'package:haka_comic/views/settings/logout.dart';
-import 'package:haka_comic/views/settings/pager.dart';
-import 'package:haka_comic/views/settings/theme.dart' as t;
-import 'package:haka_comic/views/settings/theme_color.dart';
-import 'package:haka_comic/views/settings/widgets/block.dart';
-import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/settings/app_icon.dart';
+import 'package:cc_comic/views/settings/auth.dart';
+import 'package:cc_comic/views/settings/browse_mode.dart';
+import 'package:cc_comic/views/settings/change_image_quality.dart';
+import 'package:cc_comic/views/settings/change_password.dart';
+import 'package:cc_comic/views/settings/clear_cache.dart';
+import 'package:cc_comic/views/settings/comic_block_scale.dart';
+import 'package:cc_comic/views/settings/download_path.dart';
+import 'package:cc_comic/views/settings/logout.dart';
+import 'package:cc_comic/views/settings/ios_app_settings.dart';
+import 'package:cc_comic/views/settings/pager.dart';
+import 'package:cc_comic/views/settings/theme.dart' as t;
+import 'package:cc_comic/views/settings/theme_color.dart';
+import 'package:cc_comic/views/settings/widgets/block.dart';
+import 'package:cc_comic/views/settings/widgets/menu_list_tile.dart';
 
 class Settings extends StatefulWidget {
   const Settings({super.key});
@@ -40,6 +43,12 @@ class _SettingsState extends State<Settings> {
   Widget build(BuildContext context) {
     final conf = AppConf();
     final background = Theme.of(context).scaffoldBackgroundColor;
+    if (Platform.isIOS) {
+      return Scaffold(
+        backgroundColor: background,
+        body: SafeArea(child: IosAppSettings(onOpen: _open)),
+      );
+    }
     final visible = conf.visibleCategories;
     return Scaffold(
       backgroundColor: background,

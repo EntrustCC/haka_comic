@@ -5,22 +5,22 @@ import 'package:cupertino_ui/cupertino_ui.dart'
         CupertinoSlider,
         CupertinoTabBar;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/models.dart' as net;
-import 'package:haka_comic/network/utils.dart' show ImageQuality;
-import 'package:haka_comic/providers/theme_color_provider.dart';
-import 'package:haka_comic/providers/theme_mode_provider.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/common.dart' as platform;
-import 'package:haka_comic/utils/shared_preferences_util.dart';
-import 'package:haka_comic/views/categories/categories.dart';
-import 'package:haka_comic/views/categories/categories_view.dart';
-import 'package:haka_comic/views/categories/category_navigation.dart';
-import 'package:haka_comic/views/home/navigation.dart';
-import 'package:haka_comic/views/settings/browse_mode.dart';
-import 'package:haka_comic/views/settings/settings.dart';
-import 'package:haka_comic/views/settings/visible_categories.dart';
-import 'package:haka_comic/views/settings/webdav.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/models.dart' as net;
+import 'package:cc_comic/network/utils.dart' show ImageQuality;
+import 'package:cc_comic/providers/theme_color_provider.dart';
+import 'package:cc_comic/providers/theme_mode_provider.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/common.dart' as platform;
+import 'package:cc_comic/utils/shared_preferences_util.dart';
+import 'package:cc_comic/views/categories/categories.dart';
+import 'package:cc_comic/views/categories/categories_view.dart';
+import 'package:cc_comic/views/categories/category_navigation.dart';
+import 'package:cc_comic/views/home/navigation.dart';
+import 'package:cc_comic/views/settings/browse_mode.dart';
+import 'package:cc_comic/views/settings/settings.dart';
+import 'package:cc_comic/views/settings/visible_categories.dart';
+import 'package:cc_comic/views/settings/webdav.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -282,10 +282,11 @@ void main() {
         brightness: Brightness.dark,
       );
       await tap(tester, '修改密码');
-      expect(
-        tester.widget<EditableText>(find.byType(EditableText)).obscureText,
-        isTrue,
-      );
+      final fields = tester.widgetList<EditableText>(find.byType(EditableText));
+      expect(fields, hasLength(2));
+      expect(fields.every((field) => field.obscureText), isTrue);
+      expect(find.text('当前密码'), findsOneWidget);
+      expect(find.text('新密码'), findsOneWidget);
       await tap(tester, '取消');
       for (final label in ['清理缓存', '退出登录']) {
         await tap(tester, label);

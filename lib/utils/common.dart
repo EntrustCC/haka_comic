@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/config/setup_config.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/widgets/ui_image.dart';
+import 'package:cc_comic/config/setup_config.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/widgets/ui_image.dart';
 import 'package:jiffy/jiffy.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;

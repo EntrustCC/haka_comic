@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/widgets/ios/ios_glass_button.dart';
-import 'package:haka_comic/widgets/ios/ios_menu_button.dart';
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/widgets/ios/ios_glass_button.dart';
+import 'package:cc_comic/widgets/ios/ios_menu_button.dart';
 
 Future<Chapter?> showDetailsChaptersSheet(
   BuildContext context, {

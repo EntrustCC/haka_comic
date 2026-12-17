@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/setup_config.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cc_comic/config/setup_config.dart';
+import 'package:cc_comic/utils/extension.dart';
 
 enum ToastPosition { top, center, bottom }
 

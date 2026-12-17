@@ -1,9 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/widgets/ui_avatar.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/widgets/ui_avatar.dart';
 
 class ComicCreator extends StatelessWidget {
   const ComicCreator({

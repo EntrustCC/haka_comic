@@ -1,8 +1,8 @@
 import 'package:flutter/widgets.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/database/tag_block_helper.dart';
-import 'package:haka_comic/database/word_block_helper.dart';
-import 'package:haka_comic/network/models.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/database/tag_block_helper.dart';
+import 'package:cc_comic/database/word_block_helper.dart';
+import 'package:cc_comic/network/models.dart';
 import 'package:provider/provider.dart';
 
 class BlockProvider extends ChangeNotifier {

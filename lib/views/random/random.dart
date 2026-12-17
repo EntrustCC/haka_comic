@@ -1,11 +1,11 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/providers/block_provider.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/comics/common_tmi_list.dart';
-import 'package:haka_comic/widgets/error_page.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/providers/block_provider.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/views/comics/common_tmi_list.dart';
+import 'package:cc_comic/widgets/error_page.dart';
 
 class Random extends StatefulWidget {
   const Random({super.key});

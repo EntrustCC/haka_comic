@@ -1,9 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/client.dart';
-import 'package:haka_comic/network/utils.dart';
-import 'package:haka_comic/views/settings/widgets/block.dart';
-import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/client.dart';
+import 'package:cc_comic/network/utils.dart';
+import 'package:cc_comic/views/settings/widgets/block.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
 
 class ApiSettings extends StatefulWidget {
   const ApiSettings({super.key});

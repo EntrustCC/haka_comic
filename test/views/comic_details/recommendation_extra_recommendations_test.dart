@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/views/comic_details/recommendation.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/views/comic_details/recommendation.dart';
 
 void main() {
   test(

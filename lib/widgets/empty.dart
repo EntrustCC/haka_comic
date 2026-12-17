@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cc_comic/utils/extension.dart';
 
 class Empty extends StatelessWidget {
   const Empty({

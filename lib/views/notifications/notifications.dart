@@ -1,14 +1,14 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/mixin/pagination.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/widgets/error_page.dart';
-import 'package:haka_comic/widgets/ui_avatar.dart';
+import 'package:cc_comic/mixin/pagination.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/widgets/error_page.dart';
+import 'package:cc_comic/widgets/ui_avatar.dart';
 
 class Notifications extends StatefulWidget {
   const Notifications({super.key});

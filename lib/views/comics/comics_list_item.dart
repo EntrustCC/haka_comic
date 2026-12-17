@@ -1,11 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_context_menu/flutter_context_menu.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/widgets/ui_image.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/widgets/ui_image.dart';
 
 /// 分类列表沿用 Apple Books 的紧凑行距；内容变化由自适应高度承载。
 class ComicsListItem extends StatelessWidget {
@@ -19,6 +17,11 @@ class ComicsListItem extends StatelessWidget {
     this.isSelecting = false,
   });
 
+  static const _coverWidth = 64.0;
+  static const _horizontalPadding = 12.0;
+  static const _coverGap = 12.0;
+  static const textInset = _horizontalPadding + _coverWidth + _coverGap;
+
   final ComicBase doc;
   final ContextMenu? contextMenu;
   final void Function(dynamic, ComicBase)? onItemSelected;
@@ -28,12 +31,20 @@ class ComicsListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget child = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: isSelecting
-          ? () => onItemSelected?.call(null, doc)
-          : () => context.push('/details/${doc.uid}'),
-      child: _ComicRow(doc: doc, isSelected: isSelected),
+    Widget child = Semantics(
+      selected: isSelecting ? isSelected : null,
+      child: CupertinoButton(
+        padding: EdgeInsets.zero,
+        pressedOpacity: 0.68,
+        onPressed: isSelecting
+            ? () => onItemSelected?.call(null, doc)
+            : () => context.push('/details/${doc.uid}'),
+        child: _ShelfRow(
+          doc: doc,
+          isSelected: isSelected,
+          isSelecting: isSelecting,
+        ),
+      ),
     );
 
     if (contextMenu != null) {
@@ -48,168 +59,113 @@ class ComicsListItem extends StatelessWidget {
   }
 }
 
-class _ComicRow extends StatelessWidget {
-  const _ComicRow({required this.doc, required this.isSelected});
+class _ShelfRow extends StatelessWidget {
+  const _ShelfRow({
+    required this.doc,
+    required this.isSelected,
+    required this.isSelecting,
+  });
 
   final ComicBase doc;
   final bool isSelected;
-
-  static const double _coverWidth = 64;
+  final bool isSelecting;
 
   @override
   Widget build(BuildContext context) {
+    final largeText = MediaQuery.textScalerOf(context).scale(16) >= 23;
+    final label = CupertinoColors.label.resolveFrom(context);
     final secondary = CupertinoColors.secondaryLabel.resolveFrom(context);
-    final tertiary = CupertinoColors.tertiaryLabel.resolveFrom(context);
-    final category = doc.categories.isEmpty ? null : doc.categories.join(' · ');
-    final likes = formatNumber(doc.totalLikes ?? doc.likesCount);
-    final views = doc.totalViews == null
-        ? null
-        : formatNumber(doc.totalViews!);
-
+    final metadata = [
+      if (doc.finished) '完结',
+      if (doc case Doc(:final pagesCount) when pagesCount > 0) '$pagesCount 页',
+      '${formatNumber(doc.totalLikes ?? doc.likesCount)} 喜欢',
+    ].join(' · ');
+    final spokenDetails = [
+      metadata,
+      if (doc.totalViews case final views?) '${formatNumber(views)} 浏览',
+    ].join(' · ');
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: ComicsListItem._horizontalPadding,
+        vertical: 10,
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Cover(doc: doc, selected: isSelected, width: _coverWidth),
-          const SizedBox(width: 12),
+          ExcludeSemantics(
+            child: SizedBox(
+              width: ComicsListItem._coverWidth,
+              height: 90,
+              child: UiImage(
+                url: doc.thumb.url,
+                cacheKey: doc.thumb.cacheKey,
+                cacheWidth: 128,
+                borderRadius: BorderRadius.circular(9),
+              ),
+            ),
+          ),
+          const SizedBox(width: ComicsListItem._coverGap),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _displayTitle(doc),
-                  maxLines: 3,
+                  doc.title,
+                  maxLines: largeText ? 3 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: CupertinoColors.label.resolveFrom(context),
+                    color: label,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: -0.32,
                     height: 1.25,
+                    letterSpacing: -0.25,
                   ),
                 ),
-                if (doc.author.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                if (doc.author.trim().isNotEmpty) ...[
+                  const SizedBox(height: 5),
                   Text(
-                    doc.author,
-                    maxLines: 1,
+                    doc.author.trim(),
+                    maxLines: largeText ? 2 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: secondary,
                       fontSize: 14,
-                      height: 1.3,
+                      height: 1.25,
                     ),
                   ),
                 ],
-                if (category != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    category,
-                    maxLines: 1,
+                const SizedBox(height: 5),
+                Semantics(
+                  label: spokenDetails,
+                  excludeSemantics: true,
+                  child: Text(
+                    metadata,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: secondary,
-                      fontSize: 13,
-                      height: 1.3,
+                      fontSize: 12,
+                      height: 1.35,
                     ),
-                  ),
-                ],
-                const SizedBox(height: 4),
-                Text(
-                  views == null ? '$likes 喜欢' : '$likes 喜欢 · $views 浏览',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: tertiary,
-                    fontSize: 12,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    height: 1.3,
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  String _displayTitle(ComicBase item) => item is Doc
-      ? '[${item.pagesCount}P]${item.title}'
-      : item.title;
-}
-
-class _Cover extends StatelessWidget {
-  const _Cover({
-    required this.doc,
-    required this.selected,
-    required this.width,
-  });
-
-  final ComicBase doc;
-  final bool selected;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    // 根据字体放大程度增加封面高度，避免长标题被封面高度限制。
-    final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-    final height = math.max(
-      width * 1.42,
-      92.0 * math.min(textScale, 1.35),
-    );
-    return Semantics(
-      image: true,
-      label: '${doc.title}封面',
-      child: SizedBox(
-        width: width,
-        height: height,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            UiImage(
-              url: doc.thumb.url,
-              cacheKey: doc.thumb.cacheKey,
-              cacheWidth: 128,
-              shape: .rectangle,
-              borderRadius: BorderRadius.circular(6),
-              border: selected
-                  ? Border.all(
-                      color: CupertinoTheme.of(context).primaryColor,
-                      width: 2,
-                    )
-                  : null,
+          const SizedBox(width: 8),
+          ExcludeSemantics(
+            child: Icon(
+              isSelecting
+                  ? (isSelected
+                        ? CupertinoIcons.check_mark_circled_solid
+                        : CupertinoIcons.circle)
+                  : CupertinoIcons.chevron_forward,
+              size: isSelecting ? 22 : 14,
+              color: isSelecting && isSelected
+                  ? CupertinoTheme.of(context).primaryColor
+                  : secondary,
             ),
-            if (doc.finished)
-              Positioned(
-                left: 0,
-                bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 2,
-                  ),
-                  decoration: const BoxDecoration(
-                    color: Color(0xB3000000),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(6),
-                      bottomLeft: Radius.circular(6),
-                      topRight: Radius.circular(4),
-                    ),
-                  ),
-                  child: const Text(
-                    '完结',
-                    style: TextStyle(
-                      color: CupertinoColors.white,
-                      fontSize: 10,
-                      height: 1.2,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

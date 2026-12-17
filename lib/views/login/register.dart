@@ -1,16 +1,16 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/common.dart' show showSnackBar;
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/login/widgets/login_form_field.dart';
-import 'package:haka_comic/views/login/widgets/login_route_button.dart';
-import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
-import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/common.dart' show showSnackBar;
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/views/login/widgets/login_form_field.dart';
+import 'package:cc_comic/views/login/widgets/login_route_button.dart';
+import 'package:cc_comic/widgets/ios/ios_grouped_section.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
+import 'package:cc_comic/widgets/toast.dart';
 
 class Register extends StatefulWidget {
   const Register({super.key});

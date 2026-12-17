@@ -2,7 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 
 import 'dart:ui' show BoxHeightStyle, BoxWidthStyle;
 
-import 'package:haka_comic/theme/app_theme.dart';
+import 'package:cc_comic/theme/app_theme.dart';
 
 /// 分组表单的行内输入框，保留 44pt 触控高度与系统明暗配色。
 class LoginFormField extends StatelessWidget {

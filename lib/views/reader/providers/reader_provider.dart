@@ -3,19 +3,20 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/network/http.dart' hide register;
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/download/fetch_local_images.dart';
-import 'package:haka_comic/views/reader/state/comic_state.dart';
-import 'package:haka_comic/views/reader/state/read_mode.dart';
-import 'package:haka_comic/views/reader/utils/image_preload_controller.dart';
-import 'package:haka_comic/views/reader/utils/utils.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/network/http.dart' hide register;
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/views/download/fetch_local_images.dart';
+import 'package:cc_comic/views/reader/state/comic_state.dart';
+import 'package:cc_comic/views/reader/state/read_mode.dart';
+import 'package:cc_comic/views/reader/utils/image_preload_controller.dart';
+import 'package:cc_comic/views/reader/utils/reader_volume_buttons.dart';
+import 'package:cc_comic/views/reader/utils/utils.dart';
+import 'package:cc_comic/widgets/toast.dart';
 import 'package:provider/provider.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:volume_button_override/volume_button_override.dart';
@@ -592,7 +593,7 @@ class ReaderProvider extends RequestProvider {
     preloadController.invalidatePreloaded();
   }
 
-  final volumeController = VolumeButtonController();
+  final volumeController = ReaderVolumeButtons();
 
   /// 音量+事件
   late final volumeUpAction = ButtonAction(

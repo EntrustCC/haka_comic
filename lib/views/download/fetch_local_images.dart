@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:haka_comic/database/download_task_helper.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/download/download_storage.dart';
-import 'package:haka_comic/views/download/local_comic_files.dart';
+import 'package:cc_comic/database/download_task_helper.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/download/download_storage.dart';
+import 'package:cc_comic/views/download/local_comic_files.dart';
 import 'package:path/path.dart' as p;
 
 Future<List<ImageBase>> fetchLocalImages(

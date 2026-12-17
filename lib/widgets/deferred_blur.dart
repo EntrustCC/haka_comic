@@ -1,10 +1,16 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/services.dart' show StandardMessageCodec;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/widgets/with_blur.dart';
-import 'package:haka_comic/widgets/ios/transparency.dart';
+import 'package:cc_comic/widgets/with_blur.dart';
+import 'package:cc_comic/widgets/ios/transparency.dart';
 
-/// 按需启用毛玻璃的包装组件。
+/// 原生背景与悬浮布局必须使用同一平台判断。
+bool get usesIosReaderMaterial =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+/// 按需挂载阅读器工具栏背景，收起动画结束后释放平台视图或模糊层。
 ///
 /// - [active] 为 true 时立即启用 [WithBlur]；
 /// - [active] 从 true 变为 false 后，等待 [retainDuration]（通常等于外层隐藏
@@ -19,6 +25,7 @@ class DeferredBlur extends StatefulWidget {
     this.blur = 15.0,
     this.borderRadius = BorderRadius.zero,
     this.retainDuration = const Duration(milliseconds: 250),
+    this.suppressPlatformView = false,
   });
 
   final bool active;
@@ -26,6 +33,7 @@ class DeferredBlur extends StatefulWidget {
   final double blur;
   final BorderRadius borderRadius;
   final Duration retainDuration;
+  final bool suppressPlatformView;
 
   @override
   State<DeferredBlur> createState() => _DeferredBlurState();
@@ -63,10 +71,33 @@ class _DeferredBlurState extends State<DeferredBlur> {
   Widget build(BuildContext context) {
     if (!_blurActive) return widget.child;
     final surface = Theme.of(context).colorScheme.surface;
-    if (ReduceTransparency.of(context)) {
+    final obscured =
+        usesIosReaderMaterial &&
+        (widget.suppressPlatformView ||
+            ModalRoute.isCurrentOf(context) == false);
+    if (ReduceTransparency.of(context) || obscured) {
       return ClipRRect(
         borderRadius: widget.borderRadius,
         child: ColoredBox(color: surface, child: widget.child),
+      );
+    }
+    if (usesIosReaderMaterial) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      final radius = widget.borderRadius.topLeft.x;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          ExcludeSemantics(
+            child: IgnorePointer(
+              child: _ReaderMaterial(
+                key: ValueKey((dark, radius)),
+                dark: dark,
+                radius: radius,
+              ),
+            ),
+          ),
+          widget.child,
+        ],
       );
     }
     return WithBlur(
@@ -78,4 +109,41 @@ class _DeferredBlurState extends State<DeferredBlur> {
       ),
     );
   }
+}
+
+/// 在原生背景准备好之前先显示实色，避免标题直接叠在漫画上。
+class _ReaderMaterial extends StatefulWidget {
+  const _ReaderMaterial({super.key, required this.dark, required this.radius});
+
+  final bool dark;
+  final double radius;
+
+  @override
+  State<_ReaderMaterial> createState() => _ReaderMaterialState();
+}
+
+class _ReaderMaterialState extends State<_ReaderMaterial> {
+  bool _ready = false;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      UiKitView(
+        viewType: 'cc_comic/reader_material',
+        creationParams: {'dark': widget.dark, 'radius': widget.radius},
+        creationParamsCodec: const StandardMessageCodec(),
+        onPlatformViewCreated: (_) {
+          if (mounted) setState(() => _ready = true);
+        },
+      ),
+      if (!_ready)
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(widget.radius),
+          ),
+        ),
+    ],
+  );
 }

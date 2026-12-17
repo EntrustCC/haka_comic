@@ -1,5 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
+import 'package:cc_comic/theme/app_theme.dart';
 
 /// 登录相关页面的主操作按钮。加载时接收触控以阻止重复提交。
 class LoginRouteButton extends StatelessWidget {

@@ -1,10 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/settings/blacklist.dart' as blacklist;
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/settings/blacklist.dart' as blacklist;
 
 final allCategories = blacklist.categories;
 

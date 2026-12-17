@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/widgets/ios/transparency.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/widgets/ios/transparency.dart';
 
 class ReaderPageNoTag extends StatelessWidget {
   const ReaderPageNoTag({super.key});

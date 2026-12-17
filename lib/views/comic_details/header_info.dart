@@ -2,13 +2,13 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/comic_details/icon_text.dart';
-import 'package:haka_comic/widgets/toast.dart';
-import 'package:haka_comic/widgets/ui_image.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/comic_details/icon_text.dart';
+import 'package:cc_comic/widgets/toast.dart';
+import 'package:cc_comic/widgets/ui_image.dart';
 
 class ComicHeaderInfo extends StatelessWidget {
   const ComicHeaderInfo({super.key, required this.data, this.likes});
@@ -24,36 +24,42 @@ class ComicHeaderInfo extends StatelessWidget {
         : AppTheme.secondaryLabel;
 
     final cover = UiImage(
-      borderRadius: BorderRadius.circular(AppTheme.coverRadius),
+      borderRadius: BorderRadius.circular(12),
       shape: BoxShape.rectangle,
       url: data.thumb.url,
       cacheKey: data.thumb.cacheKey,
-      height: 170,
-      width: 115,
-      cacheWidth: 115,
+      height: 186,
+      width: 126,
+      cacheWidth: 126,
       filterQuality: FilterQuality.medium,
     );
     final metadata = Column(
       spacing: 6,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Semantics(
+          header: true,
+          child: SelectionArea(
+            child: Text(
+              data.title,
+              style: AppTheme.title.copyWith(
+                color: context.colorScheme.onSurface,
+                fontSize: 22,
+                height: 1.25,
+                fontWeight: FontWeight.w700,
+              ),
+              maxLines: MediaQuery.textScalerOf(context).scale(17) > 24
+                  ? null
+                  : 4,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
         Text(
           '${data.finished ? "已完结" : "连载中"}  ·  ${data.epsCount} 章',
           style: AppTheme.sectionHeader.copyWith(
             color: context.colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w500,
-          ),
-        ),
-        SelectionArea(
-          child: Text(
-            data.title,
-            style: AppTheme.title.copyWith(
-              color: isDark ? AppTheme.darkLabel : AppTheme.label,
-              fontSize: 19,
-              height: 1.3,
-            ),
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
           ),
         ),
         if (data.author?.isNotEmpty == true)
@@ -76,22 +82,37 @@ class ComicHeaderInfo extends StatelessWidget {
               ).toString(),
             ),
             data: data.chineseTeam,
-            icon: Icons.translate,
+            icon: CupertinoIcons.globe,
           ),
         Wrap(
           spacing: 10,
           runSpacing: 4,
           children: [
             IconText(
-              icon: Icon(CupertinoIcons.heart, size: 15, color: secondary),
+              icon: Icon(
+                CupertinoIcons.heart,
+                size: 15,
+                color: secondary,
+                semanticLabel: '点赞',
+              ),
               text: formatNumber(likes ?? data.totalLikes, decimalDigits: 1),
             ),
             IconText(
-              icon: Icon(CupertinoIcons.eye, size: 15, color: secondary),
+              icon: Icon(
+                CupertinoIcons.eye,
+                size: 15,
+                color: secondary,
+                semanticLabel: '浏览',
+              ),
               text: formatNumber(data.totalViews, decimalDigits: 1),
             ),
             IconText(
-              icon: Icon(CupertinoIcons.photo, size: 15, color: secondary),
+              icon: Icon(
+                CupertinoIcons.photo,
+                size: 15,
+                color: secondary,
+                semanticLabel: '页数',
+              ),
               text: formatNumber(data.pagesCount),
             ),
           ],
@@ -113,7 +134,7 @@ class ComicHeaderInfo extends StatelessWidget {
         }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 14,
+          spacing: 16,
           children: [
             cover,
             Expanded(child: metadata),

@@ -1,10 +1,212 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
-import 'package:haka_comic/widgets/ios/ios_slider_setting.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/widgets/ios/ios_slider_setting.dart';
 
+enum _Setting {
+  pageNumbers,
+  dimInDarkMode,
+  comicWidth,
+  scrollDistance,
+  pageAnimation,
+  volumePaging,
+  tapPaging,
+  verticalMenuArea,
+  horizontalMenuArea,
+  preloadCount,
+}
+
+class _SliderSpec {
+  const _SliderSpec(
+    this.min,
+    this.max,
+    this.steps,
+    this.unit,
+    this.description,
+  );
+
+  final double min;
+  final double max;
+  final int steps;
+  final String unit;
+  final String description;
+
+  double? normalize(Object? raw) {
+    if (raw is! num || !raw.isFinite) return null;
+    final step = ((raw.clamp(min, max) - min) / (max - min) * steps).round();
+    return min + (max - min) * step / steps;
+  }
+
+  String label(double value, {bool endpoint = false}) => unit == '张'
+      ? '${value.round()} 张'
+      : '${(value * 100).round()}%${endpoint ? '' : ' $unit'}';
+}
+
+class _Field {
+  const _Field(this.id, this.title, [this.slider]);
+  final _Setting id;
+  final String title;
+  final _SliderSpec? slider;
+}
+
+const _groups = <(String, List<_Field>)>[
+  (
+    '显示',
+    [
+      _Field(_Setting.pageNumbers, '显示页码'),
+      _Field(_Setting.dimInDarkMode, '深色模式下调暗漫画'),
+      _Field(
+        _Setting.comicWidth,
+        '漫画宽度',
+        _SliderSpec(.2, 1, 8, '屏宽', '调整连续阅读时漫画的宽度，适合长条漫画和大屏阅读。'),
+      ),
+    ],
+  ),
+  (
+    '翻页',
+    [
+      _Field(
+        _Setting.scrollDistance,
+        '滑动距离',
+        _SliderSpec(.3, 1, 7, '屏高', '连续阅读时，每次翻页移动的距离。'),
+      ),
+      _Field(_Setting.pageAnimation, '翻页动画'),
+      _Field(_Setting.volumePaging, '音量键翻页'),
+    ],
+  ),
+  (
+    '触控区域',
+    [
+      _Field(_Setting.tapPaging, '点击翻页'),
+      _Field(
+        _Setting.verticalMenuArea,
+        '条漫菜单区域',
+        _SliderSpec(.1, .8, 7, '屏高', '屏幕中间区域用于呼出菜单，两侧用于翻页。开启点击翻页后生效。'),
+      ),
+      _Field(
+        _Setting.horizontalMenuArea,
+        '页漫菜单区域',
+        _SliderSpec(.1, .8, 7, '屏宽', '横向阅读时，屏幕中间用于呼出菜单的区域。'),
+      ),
+    ],
+  ),
+  (
+    '性能',
+    [
+      _Field(
+        _Setting.preloadCount,
+        '预加载图片',
+        _SliderSpec(2, 8, 6, '张', '网络较慢时可以适当增加，数量越多占用的内存也越多。'),
+      ),
+    ],
+  ),
+];
+
+final _fields = {
+  for (final (_, fields) in _groups)
+    for (final field in fields) field.id.name: field,
+};
+
+/// Flutter and UIKit share a single definition of the settings and their ranges.
+class ReaderSettingsModel {
+  ReaderSettingsModel(this.reader, this.list);
+
+  final ReaderProvider reader;
+  final ListStateProvider list;
+
+  Object _current(_Setting setting) {
+    final prefs = AppConf();
+    return switch (setting) {
+      _Setting.pageNumbers => list.showPageNumbers,
+      _Setting.dimInDarkMode => list.dimPagesInDarkMode,
+      _Setting.comicWidth => list.verticalListWidthRatio,
+      _Setting.scrollDistance => prefs.slipFactor,
+      _Setting.pageAnimation => prefs.enablePageAnimation,
+      _Setting.volumePaging => prefs.enableVolume,
+      _Setting.tapPaging => prefs.enableGesture,
+      _Setting.verticalMenuArea => prefs.verticalCenterFraction,
+      _Setting.horizontalMenuArea => prefs.horizontalCenterFraction,
+      _Setting.preloadCount => prefs.preloadImageCount,
+    };
+  }
+
+  Object _value(_Field field) {
+    final raw = _current(field.id);
+    final slider = field.slider;
+    return slider == null ? raw : slider.normalize(raw) ?? slider.min;
+  }
+
+  List<Map<String, Object?>> snapshot() => [
+    for (final (title, fields) in _groups)
+      {
+        'title': title,
+        'rows': [
+          for (final field in fields)
+            {
+              'id': field.id.name,
+              'title': field.title,
+              'value': _value(field),
+              if (field.slider case final slider?) ...{
+                'min': slider.min,
+                'max': slider.max,
+                'steps': slider.steps,
+                'unit': slider.unit,
+                'description': slider.description,
+                'minimumLabel': slider.label(slider.min, endpoint: true),
+                'maximumLabel': slider.label(slider.max, endpoint: true),
+              },
+            },
+        ],
+      },
+  ];
+
+  void change(String id, Object? raw) {
+    final field = _fields[id];
+    if (field == null) return;
+    final slider = field.slider;
+    final value = slider == null
+        ? (raw is bool ? raw : null)
+        : slider.normalize(raw);
+    if (value == null || value == _current(field.id)) return;
+    final prefs = AppConf();
+    switch (field.id) {
+      case _Setting.pageNumbers:
+        list.toggleShowPageNumbers();
+      case _Setting.dimInDarkMode:
+        list.dimPagesInDarkMode = value as bool;
+      case _Setting.comicWidth:
+        list.verticalListWidthRatio = value as double;
+      case _Setting.scrollDistance:
+        prefs.slipFactor = value as double;
+      case _Setting.pageAnimation:
+        prefs.enablePageAnimation = value as bool;
+      case _Setting.volumePaging:
+        final enabled = value as bool;
+        prefs.enableVolume = enabled;
+        if (enabled) {
+          reader.volumeController.startListening(
+            volumeUpAction: reader.volumeUpAction,
+            volumeDownAction: reader.volumeDownAction,
+          );
+        } else {
+          reader.volumeController.stopListening();
+        }
+      case _Setting.tapPaging:
+        prefs.enableGesture = value as bool;
+      case _Setting.verticalMenuArea:
+        prefs.verticalCenterFraction = value as double;
+      case _Setting.horizontalMenuArea:
+        prefs.horizontalCenterFraction = value as double;
+      case _Setting.preloadCount:
+        final count = (value as double).round();
+        prefs.preloadImageCount = count;
+        reader.preloadController.maxPreloadCount = count;
+    }
+  }
+}
+
+/// Flutter fallback for platforms other than iOS.
 class ReaderSettings extends StatefulWidget {
   const ReaderSettings({super.key, this.scrollController});
   final ScrollController? scrollController;
@@ -14,229 +216,98 @@ class ReaderSettings extends StatefulWidget {
 }
 
 class _ReaderSettingsState extends State<ReaderSettings> {
-  final slipFactor = ValueNotifier(AppConf().slipFactor);
-  final enableGesture = ValueNotifier(AppConf().enableGesture);
-  final enablePageAnimation = ValueNotifier(AppConf().enablePageAnimation);
-  final enableVolume = ValueNotifier(AppConf().enableVolume);
-  final verticalCenterFraction = ValueNotifier(
-    AppConf().verticalCenterFraction,
-  );
-  final horizontalCenterFraction = ValueNotifier(
-    AppConf().horizontalCenterFraction,
-  );
-  final preloadImageCount = ValueNotifier(AppConf().preloadImageCount);
-
-  @override
-  void dispose() {
-    slipFactor.dispose();
-    enableGesture.dispose();
-    enablePageAnimation.dispose();
-    enableVolume.dispose();
-    verticalCenterFraction.dispose();
-    horizontalCenterFraction.dispose();
-    preloadImageCount.dispose();
-    super.dispose();
-  }
-
-  Widget _toggle(
-    String title,
-    bool value,
-    ValueChanged<bool> onChanged, {
-    String? subtitle,
-  }) {
-    return CupertinoListTile(
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle),
-      trailing: CupertinoSwitch(value: value, onChanged: onChanged),
-    );
-  }
-
-  Widget _slider({
-    required String title,
-    required String description,
-    required String label,
-    required double value,
-    required double min,
-    required double max,
-    required int divisions,
-    required ValueChanged<double> onChanged,
-    bool isCount = false,
-  }) {
-    String endpoint(double value) =>
-        isCount ? '${value.round()} 张' : '${(value * 100).round()}%';
-    return IosSliderSetting(
-      title: title,
-      description: description,
-      valueLabel: label,
-      value: value,
-      min: min,
-      max: max,
-      divisions: divisions,
-      minimumLabel: endpoint(min),
-      maximumLabel: endpoint(max),
-      onChanged: onChanged,
-    );
-  }
-
-  Widget _section(String title, List<Widget> children) =>
-      CupertinoListSection.insetGrouped(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        header: Text(
-          title,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w400,
-            color: CupertinoColors.secondaryLabel.resolveFrom(context),
-          ),
-        ),
-        hasLeading: false,
-        children: children,
+  Widget _field(ReaderSettingsModel model, _Field field) {
+    final slider = field.slider;
+    final value = model._value(field);
+    void changed(Object? value) =>
+        setState(() => model.change(field.id.name, value));
+    if (slider == null) {
+      return CupertinoListTile(
+        title: Text(field.title),
+        trailing: CupertinoSwitch(value: value as bool, onChanged: changed),
       );
+    }
+    final number = value as double;
+    return IosSliderSetting(
+      title: field.title,
+      description: slider.description,
+      valueLabel: slider.label(number),
+      value: number,
+      min: slider.min,
+      max: slider.max,
+      divisions: slider.steps,
+      minimumLabel: slider.label(slider.min, endpoint: true),
+      maximumLabel: slider.label(slider.max, endpoint: true),
+      onChanged: changed,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final showPageNumbers = context.stateSelector((p) => p.showPageNumbers);
-    final dimPages = context.stateSelector((p) => p.dimPagesInDarkMode);
-    final width = context.stateSelector((p) => p.verticalListWidthRatio);
-
-    return IosPageScaffold(
-      title: '阅读设置',
-      automaticallyImplyLeading: false,
-      trailing: CupertinoButton(
-        padding: EdgeInsets.zero,
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('完成'),
-      ),
-      body: ListView(
-        controller: widget.scrollController,
-        padding: const EdgeInsets.only(top: 16, bottom: 8),
-        children: [
-          _section('显示', [
-            _toggle(
-              '显示页码',
-              showPageNumbers,
-              (_) => context.stateReader.toggleShowPageNumbers(),
-            ),
-            _toggle(
-              '深色模式下调暗漫画',
-              dimPages,
-              (v) => context.stateReader.dimPagesInDarkMode = v,
-            ),
-            _slider(
-              title: '漫画宽度',
-              label: '${(width * 100).round()}% 屏宽',
-              description: '调整连续阅读时漫画的宽度，适合长条漫画和大屏阅读。',
-              value: width,
-              min: 0.2,
-              max: 1,
-              divisions: 8,
-              onChanged: (v) => context.stateReader.verticalListWidthRatio = v,
-            ),
-          ]),
-          _section('翻页', [
-            ValueListenableBuilder(
-              valueListenable: slipFactor,
-              builder: (context, value, _) => _slider(
-                title: '滑动距离',
-                label: '${(value * 100).round()}% 屏高',
-                description: '连续阅读时，每次翻页移动的距离。',
-                value: value,
-                min: 0.3,
-                max: 1,
-                divisions: 7,
-                onChanged: (v) {
-                  slipFactor.value = v;
-                  AppConf().slipFactor = v;
-                },
+    final model = ReaderSettingsModel(context.reader, context.stateWatcher);
+    final groupedColor = CupertinoColors.systemGroupedBackground.resolveFrom(
+      context,
+    );
+    return ColoredBox(
+      color: groupedColor,
+      child: SafeArea(
+        top: false,
+        left: false,
+        right: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 0, 10, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        '阅读设置',
+                        style: CupertinoTheme.of(context)
+                            .textTheme
+                            .navTitleTextStyle,
+                      ),
+                    ),
+                  ),
+                  CupertinoButton(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size(44, 44),
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('完成'),
+                  ),
+                ],
               ),
             ),
-            ValueListenableBuilder(
-              valueListenable: enablePageAnimation,
-              builder: (context, value, _) => _toggle('翻页动画', value, (v) {
-                enablePageAnimation.value = v;
-                AppConf().enablePageAnimation = v;
-              }),
-            ),
-            ValueListenableBuilder(
-              valueListenable: enableVolume,
-              builder: (context, value, _) => _toggle('音量键翻页', value, (v) {
-                enableVolume.value = v;
-                AppConf().enableVolume = v;
-                final reader = context.reader;
-                if (v) {
-                  reader.volumeController.startListening(
-                    volumeUpAction: reader.volumeUpAction,
-                    volumeDownAction: reader.volumeDownAction,
-                  );
-                } else {
-                  reader.volumeController.stopListening();
-                }
-              }),
-            ),
-          ]),
-          _section('触控区域', [
-            ValueListenableBuilder(
-              valueListenable: enableGesture,
-              builder: (context, value, _) => _toggle('点击翻页', value, (v) {
-                enableGesture.value = v;
-                AppConf().enableGesture = v;
-              }),
-            ),
-            ValueListenableBuilder(
-              valueListenable: verticalCenterFraction,
-              builder: (context, value, _) => _slider(
-                title: '条漫菜单区域',
-                label: '${(value * 100).round()}% 屏高',
-                description: '屏幕中间区域用于呼出菜单，两侧用于翻页。开启点击翻页后生效。',
-                value: value,
-                min: 0.1,
-                max: 0.8,
-                divisions: 7,
-                onChanged: (v) {
-                  verticalCenterFraction.value = v;
-                  AppConf().verticalCenterFraction = v;
-                },
+            Expanded(
+              child: ListView(
+                controller: widget.scrollController,
+                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                children: [
+                  for (final (title, fields) in _groups)
+                    CupertinoListSection.insetGrouped(
+                      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      header: Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          color: CupertinoColors.secondaryLabel.resolveFrom(
+                            context,
+                          ),
+                        ),
+                      ),
+                      hasLeading: false,
+                      children: [
+                        for (final field in fields) _field(model, field),
+                      ],
+                    ),
+                ],
               ),
             ),
-            ValueListenableBuilder(
-              valueListenable: horizontalCenterFraction,
-              builder: (context, value, _) => _slider(
-                title: '页漫菜单区域',
-                label: '${(value * 100).round()}% 屏宽',
-                description: '横向阅读时，屏幕中间用于呼出菜单的区域。',
-                value: value,
-                min: 0.1,
-                max: 0.8,
-                divisions: 7,
-                onChanged: (v) {
-                  horizontalCenterFraction.value = v;
-                  AppConf().horizontalCenterFraction = v;
-                },
-              ),
-            ),
-          ]),
-          _section('性能', [
-            ValueListenableBuilder(
-              valueListenable: preloadImageCount,
-              builder: (context, value, _) => _slider(
-                title: '预加载图片',
-                isCount: true,
-                label: '$value 张',
-                description: '网络较慢时可以适当增加，数量越多占用的内存也越多。',
-                value: value.toDouble(),
-                min: 2,
-                max: 8,
-                divisions: 6,
-                onChanged: (v) {
-                  final count = v.round();
-                  preloadImageCount.value = count;
-                  AppConf().preloadImageCount = count;
-                  context.reader.preloadController.maxPreloadCount = count;
-                },
-              ),
-            ),
-          ]),
-        ],
+          ],
+        ),
       ),
     );
   }

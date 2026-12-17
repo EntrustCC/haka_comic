@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoDialogAction, CupertinoIcons, CupertinoTextField;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/views/settings/block_list_page.dart';
+import 'package:cc_comic/views/settings/block_list_page.dart';
 
 void main() {
   testWidgets('block list page renders items as responsive cards', (

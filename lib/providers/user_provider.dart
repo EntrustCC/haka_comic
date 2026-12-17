@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/network/http.dart' hide register;
-import 'package:haka_comic/network/models.dart' show ActionResponse;
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/network/http.dart' hide register;
+import 'package:cc_comic/network/models.dart' show ActionResponse;
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/widgets/toast.dart';
 import 'package:provider/provider.dart';
 
 extension BuildContextUserExt on BuildContext {

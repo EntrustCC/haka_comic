@@ -1,44 +1,45 @@
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/config/setup_config.dart';
-import 'package:haka_comic/network/models.dart' show Chapter, ComicSortType;
-import 'package:haka_comic/router/build_side_sheet_route.dart';
-import 'package:haka_comic/router/route_observer.dart';
-import 'package:haka_comic/views/about/about.dart';
-import 'package:haka_comic/views/comic_details/comic_details.dart';
-import 'package:haka_comic/views/comic_details/downloader.dart';
-import 'package:haka_comic/views/comics/comics.dart';
-import 'package:haka_comic/views/download/background_downloader.dart';
-import 'package:haka_comic/views/download/downloads_ui.dart';
-import 'package:haka_comic/views/local_favorites/local_favorites.dart';
-import 'package:haka_comic/views/notifications/notifications.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/views/reader/state/comic_state.dart';
-import 'package:haka_comic/views/search/search_comics.dart';
-import 'package:haka_comic/views/comments/comments.dart';
-import 'package:haka_comic/views/comments/sub_comments.dart';
-import 'package:haka_comic/views/home/home.dart';
-import 'package:haka_comic/views/login/login.dart';
-import 'package:haka_comic/views/login/register.dart';
-import 'package:haka_comic/views/mine/comments.dart';
-import 'package:haka_comic/views/mine/editor.dart';
-import 'package:haka_comic/views/mine/favorites.dart';
-import 'package:haka_comic/views/mine/history.dart';
-import 'package:haka_comic/views/random/random.dart' show Random;
-import 'package:haka_comic/views/rank/rank.dart';
-import 'package:haka_comic/views/reader/reader.dart';
-import 'package:haka_comic/views/search/search.dart';
-import 'package:haka_comic/views/settings/api_settings.dart';
-import 'package:haka_comic/views/settings/blacklist.dart';
-import 'package:haka_comic/views/settings/block_settings.dart';
-import 'package:haka_comic/views/settings/logs.dart';
-import 'package:haka_comic/views/settings/proxy_settings.dart';
-import 'package:haka_comic/views/settings/tag_block.dart';
-import 'package:haka_comic/views/settings/visible_categories.dart';
-import 'package:haka_comic/views/settings/settings.dart';
-import 'package:haka_comic/views/settings/webdav.dart';
-import 'package:haka_comic/views/settings/word_block.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/config/setup_config.dart';
+import 'package:cc_comic/network/client.dart';
+import 'package:cc_comic/network/models.dart' show Chapter, ComicSortType;
+import 'package:cc_comic/router/build_side_sheet_route.dart';
+import 'package:cc_comic/router/route_observer.dart';
+import 'package:cc_comic/views/about/about.dart';
+import 'package:cc_comic/views/comic_details/comic_details.dart';
+import 'package:cc_comic/views/comic_details/downloader.dart';
+import 'package:cc_comic/views/comics/comics.dart';
+import 'package:cc_comic/views/download/background_downloader.dart';
+import 'package:cc_comic/views/download/downloads_ui.dart';
+import 'package:cc_comic/views/local_favorites/local_favorites.dart';
+import 'package:cc_comic/views/notifications/notifications.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/views/reader/state/comic_state.dart';
+import 'package:cc_comic/views/search/search_comics.dart';
+import 'package:cc_comic/views/comments/comments.dart';
+import 'package:cc_comic/views/comments/sub_comments.dart';
+import 'package:cc_comic/views/home/home.dart';
+import 'package:cc_comic/views/login/login.dart';
+import 'package:cc_comic/views/login/register.dart';
+import 'package:cc_comic/views/mine/comments.dart';
+import 'package:cc_comic/views/mine/editor.dart';
+import 'package:cc_comic/views/mine/favorites.dart';
+import 'package:cc_comic/views/mine/history.dart';
+import 'package:cc_comic/views/random/random.dart' show Random;
+import 'package:cc_comic/views/rank/rank.dart';
+import 'package:cc_comic/views/reader/reader.dart';
+import 'package:cc_comic/views/search/search.dart';
+import 'package:cc_comic/views/settings/api_settings.dart';
+import 'package:cc_comic/views/settings/blacklist.dart';
+import 'package:cc_comic/views/settings/block_settings.dart';
+import 'package:cc_comic/views/settings/logs.dart';
+import 'package:cc_comic/views/settings/proxy_settings.dart';
+import 'package:cc_comic/views/settings/tag_block.dart';
+import 'package:cc_comic/views/settings/visible_categories.dart';
+import 'package:cc_comic/views/settings/settings.dart';
+import 'package:cc_comic/views/settings/webdav.dart';
+import 'package:cc_comic/views/settings/word_block.dart';
 import 'package:provider/provider.dart';
 
 // 路由配置
@@ -200,9 +201,13 @@ final GoRouter appRouter = GoRouter(
   ],
 );
 
-void logout() {
-  AppConf.instance.clearAuth();
-  appRouter.go('/login');
+/// 手动退出和并发 401 只处理一次，过期回调不能清除重新登录后的会话。
+void logout({required int expectedRevision, GoRouter? router}) {
+  final conf = AppConf.instance;
+  if (!conf.isLogged || conf.sessionRevision != expectedRevision) return;
+  conf.clearAuth();
+  Client.cancelSessionRequests();
+  (router ?? appRouter).go('/login');
 }
 
 ComicSortType _parseComicSortType(String? name) {

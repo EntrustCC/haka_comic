@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/setup_config.dart';
+import 'package:cc_comic/config/setup_config.dart';
 import 'package:sqlite_async/sqlite_async.dart';
 
 final migrations = SqliteMigrations()

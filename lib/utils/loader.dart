@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/setup_config.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cc_comic/config/setup_config.dart';
+import 'package:cc_comic/utils/extension.dart';
 
 class Loader {
   static bool isShowing = false;

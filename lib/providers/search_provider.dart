@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
+import 'package:cc_comic/config/app_config.dart';
 
 class SearchProvider with ChangeNotifier {
   static const historyLength = 20;

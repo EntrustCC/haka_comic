@@ -1,17 +1,17 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/providers/block_provider.dart';
-import 'package:haka_comic/router/aware_page_wrapper.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/comics/common_tmi_list.dart';
-import 'package:haka_comic/widgets/error_page.dart';
-import 'package:haka_comic/widgets/ui_image.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/providers/block_provider.dart';
+import 'package:cc_comic/router/aware_page_wrapper.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/views/comics/common_tmi_list.dart';
+import 'package:cc_comic/widgets/error_page.dart';
+import 'package:cc_comic/widgets/ui_image.dart';
 
 class Rank extends StatefulWidget {
   const Rank({super.key});

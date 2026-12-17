@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart' show Factory;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
 enum IosHomeBarKind { navigation, tabs }
@@ -90,6 +92,14 @@ class _IosHomeBarState extends State<IosHomeBar> {
   @override
   Widget build(BuildContext context) => UiKitView(
     viewType: 'cc_comic/ios_home_bar',
+    // The tab bar and the native list overlap. The bar owns touches inside
+    // its bounded overlay so UIKit gets touch-down before the glass gesture
+    // ends. This changes hit testing, not the bar's visual transparency.
+    gestureRecognizers: widget.kind == IosHomeBarKind.tabs
+        ? const <Factory<OneSequenceGestureRecognizer>>{
+            Factory<EagerGestureRecognizer>(EagerGestureRecognizer.new),
+          }
+        : null,
     creationParams: _arguments,
     creationParamsCodec: const StandardMessageCodec(),
     onPlatformViewCreated: _onCreated,

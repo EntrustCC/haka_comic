@@ -1,40 +1,37 @@
+import 'dart:io';
 import 'dart:math' show max;
 
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show
-        CupertinoActionSheet,
-        CupertinoActionSheetAction,
-        CupertinoActivityIndicator,
-        CupertinoIcons,
-        showCupertinoModalPopup;
+    show CupertinoActivityIndicator, CupertinoIcons, showCupertinoSheet;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/database/history_helper.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/router/aware_page_wrapper.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/comic_details/chapters_list.dart';
-import 'package:haka_comic/views/comic_details/comic_actions.dart';
-import 'package:haka_comic/views/comic_details/details_info.dart';
-import 'package:haka_comic/views/comic_details/description_box.dart';
-import 'package:haka_comic/views/comic_details/header_info.dart';
-import 'package:haka_comic/views/comic_details/local_folders.dart';
-import 'package:haka_comic/views/comic_details/read_buttons.dart';
-import 'package:haka_comic/views/comic_details/comment_preview.dart';
-import 'package:haka_comic/views/comments/comments.dart';
-import 'package:haka_comic/views/comments/comment_list.dart';
-import 'package:haka_comic/views/comments/comment_tile.dart';
-import 'package:haka_comic/widgets/ios/ios_skeleton.dart';
-import 'package:haka_comic/views/comic_details/recommendation.dart';
-import 'package:haka_comic/views/comic_details/title_box.dart';
-import 'package:haka_comic/views/reader/state/comic_state.dart';
-import 'package:haka_comic/widgets/error_page.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/database/history_helper.dart';
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/router/aware_page_wrapper.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/views/comic_details/chapters_list.dart';
+import 'package:cc_comic/views/comic_details/comic_actions.dart';
+import 'package:cc_comic/views/comic_details/details_info.dart';
+import 'package:cc_comic/views/comic_details/description_box.dart';
+import 'package:cc_comic/views/comic_details/header_info.dart';
+import 'package:cc_comic/views/comic_details/local_folders.dart';
+import 'package:cc_comic/views/comic_details/read_buttons.dart';
+import 'package:cc_comic/views/comic_details/comment_preview.dart';
+import 'package:cc_comic/views/comments/comments.dart';
+import 'package:cc_comic/views/comments/comment_list.dart';
+import 'package:cc_comic/views/comments/comment_tile.dart';
+import 'package:cc_comic/widgets/ios/ios_skeleton.dart';
+import 'package:cc_comic/widgets/ios/ios_dialogs.dart';
+import 'package:cc_comic/views/comic_details/recommendation.dart';
+import 'package:cc_comic/views/comic_details/title_box.dart';
+import 'package:cc_comic/views/reader/state/comic_state.dart';
+import 'package:cc_comic/widgets/error_page.dart';
+import 'package:cc_comic/widgets/toast.dart';
 
 class ComicDetails extends StatefulWidget {
   const ComicDetails({super.key, required this.id});
@@ -121,6 +118,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
   );
 
   List<Chapter> _chapters = [];
+  int _recordRequest = 0;
 
   void _handleScroll() {
     final currentScroll = _scrollController.offset;
@@ -132,8 +130,15 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
   }
 
   Future<void> _updateReadRecord() async {
-    final record = await _helper.query(widget.id);
-    if (mounted) _readRecordNotifier.value = record;
+    final request = ++_recordRequest;
+    try {
+      final record = await _helper.query(widget.id);
+      if (mounted && request == _recordRequest) {
+        _readRecordNotifier.value = record;
+      }
+    } catch (error) {
+      Log.e('Query comic reading position', error: error);
+    }
   }
 
   @override
@@ -162,14 +167,13 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
 
   /// 进入阅读
   void _startRead({String? chapterId, int? pageNo}) {
-    final data = handler.state.data!.comic;
-    // 如果没有章节，直接返回
-    if (_chapters.isEmpty) return;
+    final data = handler.state.data?.comic;
+    if (data == null || _chapters.isEmpty) return;
 
-    final chapter = _chapters.firstWhere(
-      (element) => element.id == chapterId,
-      orElse: () => _chapters.first,
-    );
+    final match = _chapters
+        .where((chapter) => chapter.id == chapterId)
+        .firstOrNull;
+    final chapter = match ?? _chapters.first;
     context.push(
       '/reader',
       extra: ComicState(
@@ -177,7 +181,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
         title: data.title,
         chapters: _chapters,
         chapter: chapter,
-        pageNo: pageNo ?? 0,
+        pageNo: match == null ? 0 : max(0, pageNo ?? 0),
       ),
     );
   }
@@ -241,51 +245,94 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
     context.push('/comment_thread', extra: link);
   }
 
-  Future<void> _more(Comic comic) async {
-    final choice = await showCupertinoModalPopup<String>(
-      context: context,
-      builder: (sheet) => CupertinoActionSheet(
-        title: Text(comic.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-        actions: [
-          CupertinoActionSheetAction(
-            onPressed: () => Navigator.pop(sheet, 'copy'),
-            child: const Text('复制标题'),
-          ),
-          CupertinoActionSheetAction(
-            onPressed: () => Navigator.pop(sheet, 'folder'),
-            child: const Text('放入收藏夹'),
-          ),
-        ],
-        cancelButton: CupertinoActionSheetAction(
-          onPressed: () => Navigator.pop(sheet),
-          child: const Text('取消'),
-        ),
-      ),
-    );
-    if (!mounted || choice == null) return;
-    if (choice == 'copy') {
-      await Clipboard.setData(ClipboardData(text: comic.title));
-      Toast.show(message: '已复制标题');
-      return;
+  Future<void> _copyTitle(String title) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: title));
+      if (mounted) Toast.show(message: '已复制标题');
+    } on PlatformException {
+      if (mounted) Toast.show(message: '复制失败，请重试');
     }
-    await showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 620),
-      builder: (_) => FractionallySizedBox(
-        heightFactor: .75,
-        child: LocalFolders(comic: comic),
-      ),
-    );
   }
 
-  ComicReadRecord? _validRecord(ComicReadRecord? record) =>
-      record != null &&
-          _chapters.any((chapter) => chapter.id == record.chapterId)
-      ? record
-      : null;
+  bool _folderOpen = false;
+
+  Future<void> _chooseFolder(Comic comic) async {
+    if (_folderOpen || !mounted || ModalRoute.isCurrentOf(context) == false) {
+      return;
+    }
+    _folderOpen = true;
+    try {
+      if (Platform.isIOS) {
+        await showCupertinoSheet<void>(
+          context: context,
+          showDragHandle: true,
+          // 详情页包含原生菜单和阅读按钮，转场不能把它们单独截图。
+          hasPlatformViews: true,
+          scrollableBuilder: (sheet, controller) => Material(
+            color: Theme.of(sheet).colorScheme.surface,
+            child: LocalFolders(comic: comic, scrollController: controller),
+          ),
+        );
+      } else {
+        await showModalBottomSheet<void>(
+          context: context,
+          useSafeArea: true,
+          isScrollControlled: true,
+          showDragHandle: true,
+          constraints: const BoxConstraints(maxWidth: 620),
+          builder: (_) => FractionallySizedBox(
+            heightFactor: .75,
+            child: LocalFolders(comic: comic),
+          ),
+        );
+      }
+    } finally {
+      _folderOpen = false;
+    }
+  }
+
+  bool _confirmingRestart = false;
+
+  Future<void> _restartReading() async {
+    if (_confirmingRestart || _validRecord(_readRecordNotifier.value) == null) {
+      return;
+    }
+    _confirmingRestart = true;
+    try {
+      final confirmed = await IosDialogs.confirm(
+        context,
+        title: '从头开始阅读？',
+        message: '从第一章开始，继续读下去会更新原来的阅读进度。',
+        confirmLabel: '从头开始',
+      );
+      if (confirmed && mounted && ModalRoute.isCurrentOf(context) != false) {
+        _startRead();
+      }
+    } on PlatformException {
+      if (mounted) Toast.show(message: '暂时无法打开，请重试');
+    } finally {
+      _confirmingRestart = false;
+    }
+  }
+
+  ComicReadRecord? _validRecord(ComicReadRecord? record) {
+    if (record == null || record.cid != widget.id || record.pageNo < 0) {
+      return null;
+    }
+    final chapter = _chapters
+        .where((chapter) => chapter.id == record.chapterId)
+        .firstOrNull;
+    if (chapter == null) return null;
+    if (chapter.title.isEmpty || chapter.title == record.chapterTitle) {
+      return record;
+    }
+    return ComicReadRecord(
+      cid: record.cid,
+      chapterId: record.chapterId,
+      chapterTitle: chapter.title,
+      pageNo: record.pageNo,
+    );
+  }
 
   Widget _content(Comic comic) {
     final chapterState = chaptersHandler.state;
@@ -309,7 +356,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: Column(
-            spacing: 18,
+            spacing: 22,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ComicHeaderInfo(
@@ -343,7 +390,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
                   builder: (_, record, _) => ChaptersList(
                     chapters: chapterState.data ?? const [],
                     startRead: _startRead,
-                    readRecord: record,
+                    readRecord: _validRecord(record),
                     onRetry: chaptersHandler.refresh,
                   ),
                 ),
@@ -375,6 +422,7 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
         final ready = completed && data != null;
         return Scaffold(
           appBar: AppBar(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             centerTitle: true,
             leading: IconButton(
               tooltip: '返回',
@@ -396,11 +444,22 @@ class _ComicDetailsState extends State<ComicDetails> with RequestMixin {
               ),
             ),
             actions: [
-              IconButton(
-                tooltip: '更多操作',
-                icon: const Icon(CupertinoIcons.ellipsis_circle),
-                onPressed: data == null ? null : () => _more(data),
-              ),
+              if (ready)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 10),
+                  child: Center(
+                    child: ValueListenableBuilder(
+                      valueListenable: _readRecordNotifier,
+                      builder: (_, record, _) => ComicMoreMenu(
+                        onCopyTitle: () => _copyTitle(data.title),
+                        onChooseFolder: () => _chooseFolder(data),
+                        onRestart: _validRecord(record) == null
+                            ? null
+                            : _restartReading,
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
           body: SafeArea(

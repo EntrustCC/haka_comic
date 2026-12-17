@@ -4,12 +4,12 @@ import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/native_folder_picker.dart';
-import 'package:haka_comic/views/download/background_downloader.dart';
-import 'package:haka_comic/views/download/download_storage.dart';
-import 'package:haka_comic/views/download/local_comic_files.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/utils/native_folder_picker.dart';
+import 'package:cc_comic/views/download/background_downloader.dart';
+import 'package:cc_comic/views/download/download_storage.dart';
+import 'package:cc_comic/views/download/local_comic_files.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';

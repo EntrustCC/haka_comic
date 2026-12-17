@@ -1,8 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/utils.dart';
-import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/utils.dart';
+import 'package:cc_comic/views/settings/widgets/menu_list_tile.dart';
 
 class ChangeImageQuality extends StatefulWidget {
   const ChangeImageQuality({super.key});

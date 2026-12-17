@@ -1,6 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/views/comments/comment_icon.dart';
+import 'package:cc_comic/views/comments/comment_icon.dart';
 
 class ThumbUp extends StatelessWidget {
   const ThumbUp({

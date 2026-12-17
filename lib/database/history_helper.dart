@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
-import 'package:haka_comic/database/utils.dart';
-import 'package:haka_comic/network/models.dart';
+import 'package:cc_comic/database/utils.dart';
+import 'package:cc_comic/network/models.dart';
 import 'package:sqlite_async/sqlite_async.dart';
 
 const _historyPageSize = 20;

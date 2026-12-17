@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/search/item.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/views/search/item.dart';
 
 class HotSearchWords extends StatefulWidget {
   const HotSearchWords({super.key, required this.onSearch});

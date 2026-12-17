@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPage;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/utils/ui.dart';
+import 'package:cc_comic/utils/ui.dart';
 
 const _sideSheetTransitionDuration = Duration(milliseconds: 300);
 const _sideSheetDismissGuardDuration = Duration(milliseconds: 350);

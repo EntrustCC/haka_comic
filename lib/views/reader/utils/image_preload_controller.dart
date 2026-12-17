@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/widgets.dart';
-import 'package:haka_comic/views/reader/state/comic_state.dart';
-import 'package:haka_comic/widgets/retry_for_image.dart';
+import 'package:cc_comic/views/reader/state/comic_state.dart';
+import 'package:cc_comic/widgets/retry_for_image.dart';
 
 /// 图片预加载控制器
 class ImagePreloadController<T> {

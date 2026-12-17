@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/views/comic_details/creator.dart';
-import 'package:haka_comic/views/comic_details/tag_group.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/views/comic_details/creator.dart';
+import 'package:cc_comic/views/comic_details/tag_group.dart';
 
 /// 低频的分类、标签与上传者按需展开，不挤占阅读和选章入口。
 class DetailsInfo extends StatefulWidget {

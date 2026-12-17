@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSwitch;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTextField;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/network/proxy_config.dart';
-import 'package:haka_comic/network/proxy_controller.dart';
-import 'package:haka_comic/views/settings/proxy_settings.dart';
+import 'package:cc_comic/network/proxy_config.dart';
+import 'package:cc_comic/network/proxy_controller.dart';
+import 'package:cc_comic/views/settings/proxy_settings.dart';
 
 void main() {
   testWidgets('enables SOCKS5 only after required fields are valid', (

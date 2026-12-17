@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/views/reader/state/comic_state.dart';
-import 'package:haka_comic/views/reader/utils/image_preload_controller.dart';
+import 'package:cc_comic/views/reader/state/comic_state.dart';
+import 'package:cc_comic/views/reader/utils/image_preload_controller.dart';
 
 // 使用可控的图片流，避免依赖真实磁盘 I/O 和墙钟时间。
 class _PendingPage extends ImageStreamCompleter {

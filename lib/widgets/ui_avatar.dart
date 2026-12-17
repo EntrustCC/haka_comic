@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/widgets/ui_image.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/widgets/ui_image.dart';
 
 class UiAvatar extends StatelessWidget {
   const UiAvatar({super.key, this.source, required this.size});

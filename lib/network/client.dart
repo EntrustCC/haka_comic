@@ -1,13 +1,19 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/utils.dart';
-import 'package:haka_comic/router/app_router.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/utils.dart';
+import 'package:cc_comic/router/app_router.dart';
 
 class Client {
   static const _maxRetries = 3;
 
   static CancelToken _cancelToken = CancelToken();
+
+  static void cancelSessionRequests() {
+    final previous = _cancelToken;
+    _cancelToken = CancelToken();
+    previous.cancel('登录状态已更改');
+  }
 
   static void setBaseUrl(String url) => _client.options.baseUrl = url;
 
@@ -44,6 +50,9 @@ class Client {
               if (shouldRetry && retryCount < _maxRetries - 1) {
                 await Future.delayed(const Duration(seconds: 1));
                 final reqOpt = err.requestOptions;
+                if (reqOpt.cancelToken?.isCancelled == true) {
+                  return handler.reject(err);
+                }
                 reqOpt.extra['retryCount'] = retryCount + 1;
                 try {
                   final ret = await _client.fetch(reqOpt);
@@ -63,6 +72,7 @@ class Client {
     Map<String, dynamic>? payload,
     String? baseUrl,
   }) async {
+    final revision = AppConf.instance.sessionRevision;
     String queryString = '';
     if (method == Method.get) {
       queryString = Uri(
@@ -120,9 +130,8 @@ class Client {
           var data = response.data;
           throw data['message'];
         case 401:
-          _cancelToken.cancel();
-          _cancelToken = CancelToken();
-          logout();
+          if (path == 'auth/sign-in') throw '账号或密码不正确';
+          logout(expectedRevision: revision);
           throw '登录失效';
         default:
           throw Exception("Invalid Status Code ${response.statusCode}");

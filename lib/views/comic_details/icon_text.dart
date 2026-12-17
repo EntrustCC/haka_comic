@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cc_comic/utils/extension.dart';
 
 class IconText extends StatelessWidget {
   const IconText({
@@ -20,7 +20,14 @@ class IconText extends StatelessWidget {
       spacing: spacing,
       children: [
         icon,
-        Text(text, style: context.textTheme.bodySmall),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.bodySmall,
+          ),
+        ),
       ],
     );
   }

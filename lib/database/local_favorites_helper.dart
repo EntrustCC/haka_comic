@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/database/utils.dart';
-import 'package:haka_comic/network/models.dart';
+import 'package:cc_comic/database/utils.dart';
+import 'package:cc_comic/network/models.dart';
 import 'package:sqlite3/common.dart';
 import 'package:sqlite_async/sqlite_async.dart';
 

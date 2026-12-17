@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/config/project.dart';
-import 'package:haka_comic/config/setup_config.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/views/about/about.dart';
+import 'package:cc_comic/config/project.dart';
+import 'package:cc_comic/config/setup_config.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/views/about/about.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:version/version.dart';
 
@@ -68,6 +69,7 @@ void main() {
           ),
         ),
       );
+      expect(find.byType(IosPageScaffold), findsOneWidget);
       expect(find.text('版本 ${SetupConf.appVersion}'), findsOneWidget);
       await tester.tap(find.text('GitHub 仓库'));
       await tester.tap(find.text('检查更新'));

@@ -1,7 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/widgets/ios/ios_slider.dart';
 
-/// 标题、当前值和范围说明统一布局，滑块保留完整的系统触控高度。
+/// 阅读底部表单内的设置行。用 Flutter 绘制滑块，避免裁切/滚动经过独立 UIKit 图层。
 class IosSliderSetting extends StatelessWidget {
   const IosSliderSetting({
     super.key,
@@ -32,7 +31,7 @@ class IosSliderSetting extends StatelessWidget {
   Widget build(BuildContext context) {
     final secondary = CupertinoColors.secondaryLabel.resolveFrom(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -52,15 +51,21 @@ class IosSliderSetting extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 8),
-          IosSlider(
-            value: value,
-            min: min,
-            max: max,
-            divisions: divisions,
+          const SizedBox(height: 4),
+          Semantics(
             label: title,
-            valueLabel: valueLabel,
-            onChanged: onChanged,
+            value: valueLabel,
+            child: SizedBox(
+              height: 44,
+              width: double.infinity,
+              child: CupertinoSlider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                divisions: divisions,
+                onChanged: onChanged,
+              ),
+            ),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

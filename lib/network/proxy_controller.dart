@@ -1,6 +1,6 @@
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/proxy_config.dart';
-import 'package:haka_comic/network/proxy_overrides.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/proxy_config.dart';
+import 'package:cc_comic/network/proxy_overrides.dart';
 
 typedef LoadProxyConfig = ProxyConfig Function();
 typedef SaveProxyConfig = void Function(ProxyConfig proxy);

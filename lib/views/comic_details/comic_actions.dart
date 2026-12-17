@@ -1,11 +1,57 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/views/comic_details/action_button.dart';
-import 'package:haka_comic/views/comic_details/collect_action.dart';
-import 'package:haka_comic/views/comic_details/liked_action.dart';
-import 'package:haka_comic/views/download/background_downloader.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/views/comic_details/action_button.dart';
+import 'package:cc_comic/views/comic_details/collect_action.dart';
+import 'package:cc_comic/views/comic_details/liked_action.dart';
+import 'package:cc_comic/views/download/background_downloader.dart';
+import 'package:cc_comic/widgets/ios/ios_menu_button.dart';
+
+/// iOS 直接显示锚定在按钮上的 UIMenu，不在原生视图上叠加模糊弹层。
+class ComicMoreMenu extends StatelessWidget {
+  const ComicMoreMenu({
+    super.key,
+    required this.onCopyTitle,
+    required this.onChooseFolder,
+    this.onRestart,
+  });
+
+  final VoidCallback onCopyTitle;
+  final VoidCallback onChooseFolder;
+  final VoidCallback? onRestart;
+
+  @override
+  Widget build(BuildContext context) {
+    return IosMenuButton(
+      tooltip: '更多操作',
+      items: [
+        const IosMenuItem(id: 'copy', title: '复制标题', systemImage: 'doc.on.doc'),
+        const IosMenuItem(
+          id: 'folder',
+          title: '放入收藏夹',
+          systemImage: 'folder.badge.plus',
+        ),
+        if (onRestart != null)
+          const IosMenuItem(
+            id: 'restart',
+            title: '从头开始',
+            systemImage: 'backward.end',
+          ),
+      ],
+      onSelected: (id) {
+        switch (id) {
+          case 'copy':
+            onCopyTitle();
+          case 'folder':
+            onChooseFolder();
+          case 'restart':
+            onRestart?.call();
+        }
+      },
+    );
+  }
+}
 
 class ComicActionBar extends StatelessWidget {
   const ComicActionBar({
@@ -61,11 +107,11 @@ class ComicActionBar extends StatelessWidget {
     ];
     return Material(
       color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       child: LayoutBuilder(
         builder: (context, box) {
           final columns =
-              box.maxWidth < MediaQuery.textScalerOf(context).scale(13) * 15
+              box.maxWidth < MediaQuery.textScalerOf(context).scale(13) * 18
               ? 2
               : 4;
           return Wrap(

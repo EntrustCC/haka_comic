@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/widgets/toast.dart';
 import 'package:provider/provider.dart';
 
 extension BuildContextListState on BuildContext {
@@ -11,6 +11,23 @@ extension BuildContextListState on BuildContext {
 }
 
 class ListStateProvider extends ChangeNotifier {
+  bool _settingsSheetPresented = false;
+  bool get settingsSheetPresented => _settingsSheetPresented;
+  set settingsSheetPresented(bool value) {
+    if (_settingsSheetPresented == value) return;
+    _settingsSheetPresented = value;
+    notifyListeners();
+  }
+
+  bool _chapterSheetPresented = false;
+  bool get readerPanelPresented =>
+      _settingsSheetPresented || _chapterSheetPresented;
+  set chapterSheetPresented(bool value) {
+    if (_chapterSheetPresented == value) return;
+    _chapterSheetPresented = value;
+    notifyListeners();
+  }
+
   /// 是否按下了Ctrl
   bool _isCtrlPressed = false;
   bool get isCtrlPressed => _isCtrlPressed;

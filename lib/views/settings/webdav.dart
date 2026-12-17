@@ -2,20 +2,21 @@ import 'dart:io' show File, Directory;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/database/history_helper.dart';
-import 'package:haka_comic/database/images_helper.dart';
-import 'package:haka_comic/database/local_favorites_helper.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/rust/api/compress.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/log.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/database/history_helper.dart';
+import 'package:cc_comic/database/images_helper.dart';
+import 'package:cc_comic/database/local_favorites_helper.dart';
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/rust/api/compress.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/log.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoActivityIndicator, CupertinoIcons;
-import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
-import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
-import 'package:haka_comic/widgets/ios/confirm_action.dart';
-import 'package:haka_comic/widgets/toast.dart';
+    show CupertinoActivityIndicator, CupertinoButton, CupertinoIcons;
+import 'package:cc_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:cc_comic/widgets/ios/ios_grouped_section.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
+import 'package:cc_comic/widgets/ios/confirm_action.dart';
+import 'package:cc_comic/widgets/toast.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:webdav_client/webdav_client.dart' hide File;
 import 'package:path/path.dart' as p;
@@ -202,8 +203,8 @@ class _WebDAVState extends State<WebDAV> {
   @override
   Widget build(BuildContext context) {
     final upload = _actionType == ActionType.upload;
-    return Scaffold(
-      appBar: AppBar(title: const Text('WebDAV 备份')),
+    return IosPageScaffold(
+      title: 'WebDAV 备份',
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -214,6 +215,7 @@ class _WebDAVState extends State<WebDAV> {
               children: [
                 IosGroupedSection(
                   header: '服务器',
+                  cornerRadius: 20,
                   hasLeading: false,
                   children: [
                     _field('服务器地址', _urlController, url: true),
@@ -223,6 +225,8 @@ class _WebDAVState extends State<WebDAV> {
                 ),
                 const SizedBox(height: 26),
                 IosGroupedSection(
+                  header: '备份操作',
+                  cornerRadius: 20,
                   footer: upload
                       ? '将浏览历史、阅读进度、本地收藏夹和图片尺寸信息备份到服务器。'
                       : '恢复备份会替换本地浏览历史、阅读进度、本地收藏夹和图片尺寸信息。',
@@ -244,7 +248,8 @@ class _WebDAVState extends State<WebDAV> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                FilledButton(
+                CupertinoButton.filled(
+                  minimumSize: const Size.fromHeight(44),
                   onPressed: _loading ? null : connectWebDAV,
                   child: _loading
                       ? const CupertinoActivityIndicator()

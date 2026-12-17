@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/painting.dart' show FractionalOffset;
-import 'package:haka_comic/network/utils.dart';
-import 'package:haka_comic/network/proxy_config.dart';
-import 'package:haka_comic/utils/shared_preferences_util.dart';
-import 'package:haka_comic/views/download/downloads_ui.dart';
-import 'package:haka_comic/views/reader/state/read_mode.dart';
-import 'package:haka_comic/views/settings/browse_mode.dart';
+import 'package:cc_comic/network/utils.dart';
+import 'package:cc_comic/network/proxy_config.dart';
+import 'package:cc_comic/utils/shared_preferences_util.dart';
+import 'package:cc_comic/views/download/downloads_ui.dart';
+import 'package:cc_comic/views/reader/state/read_mode.dart';
+import 'package:cc_comic/views/settings/browse_mode.dart';
 
 class AppConf {
   static const defaultNextChapterButtonPosition = FractionalOffset.bottomRight;
@@ -25,8 +25,9 @@ class AppConf {
   /// 账号
   String _email = '';
 
-  /// 密码
-  String _password = '';
+  // 同一账号重新登录也必须使先前的请求和弹窗失效。
+  int _sessionRevision = 0;
+  int get sessionRevision => _sessionRevision;
 
   /// token
   String _token = '';
@@ -139,12 +140,11 @@ class AppConf {
   String? _androidDownloadTreeName;
 
   bool get isLogged => _token.isNotEmpty;
-  bool get hasAccount => _email.isNotEmpty && _password.isNotEmpty;
 
   static Future<void> initialize() async {
     final prefsWithCache = await SharedPreferencesUtil.init();
     instance._email = prefsWithCache.getString('email') ?? '';
-    instance._password = prefsWithCache.getString('password') ?? '';
+    instance._sessionRevision++;
     instance._token = prefsWithCache.getString('token') ?? '';
     instance._imageQuality = ImageQuality.fromName(
       prefsWithCache.getString('imageQuality'),
@@ -231,12 +231,9 @@ class AppConf {
     SharedPreferencesUtil.prefsWithCache.setString('email', value);
   }
 
-  set password(String value) {
-    _password = value;
-    SharedPreferencesUtil.prefsWithCache.setString('password', value);
-  }
-
   set token(String value) {
+    _sessionRevision++;
+    _removeLegacyPassword();
     _token = value;
     SharedPreferencesUtil.prefsWithCache.setString('token', value);
   }
@@ -527,7 +524,6 @@ class AppConf {
   }
 
   String get email => _email;
-  String get password => _password;
   String get token => _token;
   ImageQuality get imageQuality => _imageQuality;
   bool get checkUpdate => _checkUpdate;
@@ -573,8 +569,15 @@ class AppConf {
   String? get androidDownloadTreeUri => _androidDownloadTreeUri;
   String? get androidDownloadTreeName => _androidDownloadTreeName;
 
-  /// 清除token
+  // 仅移除旧版本保存的登录密码，不触碰系统钥匙串、代理或 WebDAV 配置。
+  void _removeLegacyPassword() {
+    final prefs = SharedPreferencesUtil.prefsWithCache;
+    if (prefs.containsKey('password')) prefs.remove('password');
+  }
+
   void clearAuth() {
+    _sessionRevision++;
+    _removeLegacyPassword();
     _token = '';
     SharedPreferencesUtil.prefsWithCache.remove('token');
   }

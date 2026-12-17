@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:haka_comic/network/proxy_config.dart';
+import 'package:cc_comic/network/proxy_config.dart';
 import 'package:socks5_proxy/socks_client.dart' as socks5;
 
 /// 全局 HttpOverrides，让所有 HttpClient（包括图片缓存、Dio 底层）

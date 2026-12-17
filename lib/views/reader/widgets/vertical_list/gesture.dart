@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 class GestureWrapper extends StatefulWidget {

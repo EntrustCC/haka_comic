@@ -1,13 +1,14 @@
 import 'dart:io';
 
-import 'package:haka_comic/widgets/ios/ios_glass_button.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/views/comic_details/read_status_bar.dart';
+import 'package:cc_comic/views/comic_details/types.dart';
+import 'package:cc_comic/widgets/ios/ios_glass_button.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/views/comic_details/read_status_bar.dart';
-import 'package:haka_comic/views/comic_details/types.dart';
 
+/// Only one primary reading action; restarting is a deliberate menu action.
 class ComicReadButtons extends StatelessWidget {
   const ComicReadButtons({
     super.key,
@@ -22,7 +23,11 @@ class ComicReadButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     final record = readRecord;
     final colors = Theme.of(context).colorScheme;
-    final compact = MediaQuery.sizeOf(context).height < 430;
+    final label = record == null ? '开始阅读' : '继续阅读';
+
+    void read() =>
+        onStartRead(chapterId: record?.chapterId, pageNo: record?.pageNo);
+
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surface,
@@ -44,81 +49,52 @@ class ComicReadButtons extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (record != null && !compact) ...[
+                if (record != null) ...[
                   ReadStatusBar(readRecord: record),
                   const SizedBox(height: 8),
                 ],
                 LayoutBuilder(
                   builder: (context, box) {
-                    final narrow =
-                        box.maxWidth <
-                        MediaQuery.textScalerOf(context).scale(17) * 9 + 114;
-                    void resume() => onStartRead(
-                      chapterId: record?.chapterId,
-                      pageNo: record?.pageNo,
-                    );
-                    final primary = Platform.isIOS
+                    final showIcon =
+                        box.maxWidth >=
+                        MediaQuery.textScalerOf(context).scale(17) * 7 + 48;
+                    return Platform.isIOS
                         ? IosGlassButton(
-                            label: record == null ? '开始阅读' : '继续阅读',
-                            systemImage: narrow ? null : 'book.fill',
+                            label: label,
+                            systemImage: showIcon ? 'book.fill' : null,
                             prominent: true,
                             minimumHeight: 48,
                             fontSize: 17,
-                            onPressed: resume,
+                            onPressed: read,
                           )
                         : FilledButton(
                             style: FilledButton.styleFrom(
                               minimumSize: const Size(0, 48),
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 9,
+                                horizontal: 14,
+                                vertical: 10,
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
+                              shape: const StadiumBorder(),
                             ),
-                            onPressed: resume,
+                            onPressed: read,
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
+                              spacing: 8,
                               children: [
-                                if (!narrow) ...[
+                                if (showIcon)
                                   const Icon(
                                     CupertinoIcons.book_fill,
                                     size: 20,
                                   ),
-                                  const SizedBox(width: 8),
-                                ],
                                 Flexible(
-                                  child: Text(record == null ? '开始阅读' : '继续阅读'),
+                                  child: Text(
+                                    label,
+                                    textAlign: TextAlign.center,
+                                  ),
                                 ),
                               ],
                             ),
                           );
-                    if (record == null) return primary;
-                    final restart = TextButton(
-                      onPressed: () => onStartRead(),
-                      child: const Text('从头开始'),
-                    );
-                    if (narrow && !compact) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [primary, restart],
-                      );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(child: primary),
-                        const SizedBox(width: 10),
-                        if (narrow)
-                          IconButton(
-                            tooltip: '从头开始',
-                            onPressed: () => onStartRead(),
-                            icon: const Icon(CupertinoIcons.backward_end),
-                          )
-                        else
-                          restart,
-                      ],
-                    );
                   },
                 ),
               ],

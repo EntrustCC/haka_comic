@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/widgets/ios/transparency.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/widgets/ios/transparency.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
 
 class MenuLock extends StatelessWidget {
   const MenuLock({super.key});

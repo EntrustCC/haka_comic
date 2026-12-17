@@ -1,8 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/providers/theme_color_provider.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:cc_comic/providers/theme_color_provider.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/views/settings/widgets/menu_list_tile.dart';
 
 class ThemeColor extends StatelessWidget {
   const ThemeColor({super.key});

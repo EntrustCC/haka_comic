@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/extension.dart';
 
 /// iOS 分组列表容器（insetGrouped 风格）。
 ///
@@ -21,6 +21,7 @@ class IosGroupedSection extends StatelessWidget {
     super.key,
     required this.children,
     this.header,
+    this.headerStyle,
     this.footer,
     this.hasLeading = true,
     this.dividerIndent,
@@ -33,6 +34,7 @@ class IosGroupedSection extends StatelessWidget {
 
   /// 分组标题。会以 iOS 风格显示为小号灰字。
   final String? header;
+  final TextStyle? headerStyle;
 
   /// 分组脚注。用于补充说明。
   final String? footer;
@@ -68,7 +70,9 @@ class IosGroupedSection extends StatelessWidget {
               header: true,
               child: Text(
                 header!,
-                style: AppTheme.sectionHeader.copyWith(color: secondary),
+                style:
+                    headerStyle ??
+                    AppTheme.sectionHeader.copyWith(color: secondary),
               ),
             ),
           ),

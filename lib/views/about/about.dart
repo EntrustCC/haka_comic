@@ -7,14 +7,15 @@ import 'package:cupertino_ui/cupertino_ui.dart'
         CupertinoSwitch,
         showCupertinoDialog;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/config/project.dart';
-import 'package:haka_comic/config/setup_config.dart';
-import 'package:haka_comic/network/app_update.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
-import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/config/project.dart';
+import 'package:cc_comic/config/setup_config.dart';
+import 'package:cc_comic/network/app_update.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/widgets/ios/ios_grouped_section.dart';
+import 'package:cc_comic/widgets/ios/ios_list_tile.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:version/version.dart';
 
@@ -77,8 +78,8 @@ class _AboutState extends State<About> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('关于'), centerTitle: true),
+    return IosPageScaffold(
+      title: '关于',
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -116,6 +117,9 @@ class _AboutState extends State<About> {
                 ),
                 const SizedBox(height: 28),
                 IosGroupedSection(
+                  header: '更新',
+                  headerStyle: AppTheme.title,
+                  cornerRadius: 20,
                   children: [
                     MergeSemantics(
                       child: IosListTile(
@@ -142,6 +146,9 @@ class _AboutState extends State<About> {
                 ),
                 const SizedBox(height: AppTheme.sectionGap),
                 IosGroupedSection(
+                  header: '项目',
+                  headerStyle: AppTheme.title,
+                  cornerRadius: 20,
                   footer: '基于 HaKa Comic 开发，遵循 GPL-3.0 协议。',
                   children: [
                     IosListTile(

@@ -6,16 +6,16 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/utils/common.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/macos_security_scoped_bookmark.dart';
-import 'package:haka_comic/utils/native_folder_picker.dart';
-import 'package:haka_comic/views/download/background_downloader.dart';
-import 'package:haka_comic/views/download/download_storage.dart';
-import 'package:haka_comic/views/download/download_storage_migration.dart';
-import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/utils/common.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/macos_security_scoped_bookmark.dart';
+import 'package:cc_comic/utils/native_folder_picker.dart';
+import 'package:cc_comic/views/download/background_downloader.dart';
+import 'package:cc_comic/views/download/download_storage.dart';
+import 'package:cc_comic/views/download/download_storage_migration.dart';
+import 'package:cc_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:cc_comic/widgets/toast.dart';
 import 'package:path/path.dart' as p;
 
 class DownloadPathSetting extends StatefulWidget {

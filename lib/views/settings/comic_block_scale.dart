@@ -1,9 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:haka_comic/widgets/ios/ios_slider.dart';
+import 'package:cc_comic/widgets/ios/ios_slider.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/widgets/ios/ios_list_tile.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/widgets/ios/ios_list_tile.dart';
 
 class ComicBlockScale extends StatefulWidget {
   const ComicBlockScale({super.key});

@@ -43,6 +43,7 @@ class IosMenuButton extends StatefulWidget {
     this.semanticValue,
     this.icon = CupertinoIcons.ellipsis,
     this.size = 44,
+    this.settingsRow,
   });
 
   final List<IosMenuItem> items;
@@ -53,6 +54,10 @@ class IosMenuButton extends StatefulWidget {
   final IconData icon;
   final double size;
 
+  /// A row picker keeps the existing adaptive Flutter labels, but lets a
+  /// single UIKit button own the entire row's menu and VoiceOver target.
+  final Widget? settingsRow;
+
   @override
   State<IosMenuButton> createState() => _IosMenuButtonState();
 }
@@ -62,6 +67,7 @@ class _IosMenuButtonState extends State<IosMenuButton> {
 
   Map<String, Object?> get _arguments => {
     'tooltip': widget.tooltip,
+    if (widget.settingsRow != null) 'settingsRow': true,
     'systemImage': widget.systemImage,
     'accessibilityValue': widget.semanticValue,
     'dark': CupertinoTheme.brightnessOf(context) == Brightness.dark,
@@ -99,8 +105,10 @@ class _IosMenuButtonState extends State<IosMenuButton> {
   }
 
   void _onCreated(int viewId) {
+    if (!mounted) return;
     final channel = MethodChannel('cc_comic/ios_menu/$viewId');
     _channel = channel;
+    if (widget.settingsRow != null) setState(() {});
     channel.setMethodCallHandler((call) async {
       if (call.method == 'selected' && mounted && call.arguments is String) {
         widget.onSelected(call.arguments as String);
@@ -154,19 +162,45 @@ class _IosMenuButtonState extends State<IosMenuButton> {
     if (selected != null && mounted) widget.onSelected(selected);
   }
 
+  Widget _nativeMenu() => UiKitView(
+    viewType: 'cc_comic/ios_menu',
+    creationParams: _arguments,
+    creationParamsCodec: const StandardMessageCodec(),
+    onPlatformViewCreated: _onCreated,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final row = widget.settingsRow;
+    if (row != null) {
+      if (!Platform.isIOS) return row;
+      final ready = _channel != null;
+      // Until UIKit has a button, keep the Flutter action sheet reachable.
+      // After handoff there is only one tap target and one VoiceOver label.
+      return Stack(
+        children: [
+          ExcludeSemantics(
+            excluding: ready,
+            child: IgnorePointer(
+              ignoring: ready,
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(end: 24),
+                child: row,
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: IgnorePointer(ignoring: !ready, child: _nativeMenu()),
+          ),
+        ],
+      );
+    }
     return Tooltip(
       message: widget.tooltip,
       child: SizedBox.square(
         dimension: widget.size,
         child: Platform.isIOS
-            ? UiKitView(
-                viewType: 'cc_comic/ios_menu',
-                creationParams: _arguments,
-                creationParamsCodec: const StandardMessageCodec(),
-                onPlatformViewCreated: _onCreated,
-              )
+            ? _nativeMenu()
             : CupertinoButton(
                 padding: EdgeInsets.zero,
                 onPressed: _showFallback,

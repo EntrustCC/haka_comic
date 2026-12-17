@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/views/reader/state/comic_state.dart';
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/views/reader/state/comic_state.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

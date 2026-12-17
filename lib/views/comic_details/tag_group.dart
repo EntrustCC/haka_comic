@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/providers/block_provider.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/widgets/toast.dart';
-import 'package:haka_comic/widgets/ios/confirm_action.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/providers/block_provider.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/widgets/toast.dart';
+import 'package:cc_comic/widgets/ios/confirm_action.dart';
 import 'package:provider/provider.dart';
 
 class ComicTagGroup extends StatelessWidget {

@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/widgets/global_mouse_back_listener.dart';
+import 'package:cc_comic/widgets/global_mouse_back_listener.dart';
 
 void main() {
   Future<void> pumpTestApp(

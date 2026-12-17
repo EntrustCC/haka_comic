@@ -1,9 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/views/comments/comment_list.dart';
-import 'package:haka_comic/views/comments/comment_tile.dart';
-import 'package:haka_comic/widgets/ui_avatar.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/views/comments/comment_list.dart';
+import 'package:cc_comic/views/comments/comment_tile.dart';
+import 'package:cc_comic/widgets/ui_avatar.dart';
 
 class CommentPreview extends StatelessWidget {
   const CommentPreview({

@@ -3,21 +3,27 @@ import 'package:cupertino_ui/cupertino_ui.dart'
         CupertinoActionSheet,
         CupertinoActionSheetAction,
         CupertinoAlertDialog,
+        CupertinoColors,
         CupertinoDialogAction,
         CupertinoIcons,
         CupertinoSearchTextField,
         CupertinoTextField,
+        CupertinoTheme,
         showCupertinoDialog,
         showCupertinoModalPopup;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/views/reader/state/read_mode.dart';
-import 'package:haka_comic/views/reader/widgets/reader_settings.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/views/reader/state/read_mode.dart';
+import 'package:cc_comic/views/reader/widgets/ios_reader_chapters.dart';
+import 'package:cc_comic/views/reader/widgets/ios_reader_settings.dart';
+import 'package:cc_comic/views/reader/widgets/reader_settings.dart';
+import 'package:cc_comic/widgets/toast.dart';
 import 'package:provider/provider.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
@@ -35,24 +41,134 @@ Future<T?> _panel<T>(BuildContext context, Widget child) =>
       builder: (_) => FractionallySizedBox(heightFactor: .87, child: child),
     );
 
-Future<void> showReaderSettings(BuildContext context) => _panel<void>(
-  context,
-  MultiProvider(
-    providers: [
-      ChangeNotifierProvider.value(value: context.reader),
-      ChangeNotifierProvider.value(value: context.stateReader),
-    ],
-    child: const ReaderSettings(),
-  ),
-);
+Future<void> showReaderSettings(BuildContext context) async {
+  final reader = context.reader;
+  final state = context.stateReader;
+  if (state.readerPanelPresented) return;
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+    final dark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    var unavailable = false;
+    state.settingsSheetPresented = true;
+    try {
+      // Remove reader UIKit platform views before the native sheet is presented.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!context.mounted) return;
+      await IosReaderSettings.present(
+        ReaderSettingsModel(reader, state),
+        dark: dark,
+        disableAnimations: disableAnimations,
+        isActive: () => context.mounted,
+      );
+    } on MissingPluginException {
+      unavailable = true;
+    } on PlatformException {
+      unavailable = true;
+    } finally {
+      if (context.mounted) state.settingsSheetPresented = false;
+    }
+    if (unavailable && context.mounted) {
+      await showCupertinoDialog<void>(
+        context: context,
+        builder: (dialog) => CupertinoAlertDialog(
+          title: const Text('无法打开阅读设置'),
+          content: const Text('原生设置面板未能打开，请稍后重试。'),
+          actions: [
+            CupertinoDialogAction(
+              onPressed: () => Navigator.of(dialog).pop(),
+              child: const Text('好'),
+            ),
+          ],
+        ),
+      );
+    }
+    return;
+  }
+  final navigator = Navigator.of(context);
+  final localizations = MaterialLocalizations.of(context);
+  final route = ModalBottomSheetRoute<void>(
+    builder: (_) => FractionallySizedBox(
+      heightFactor: .87,
+      child: MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: reader),
+          ChangeNotifierProvider.value(value: state),
+        ],
+        child: const ReaderSettings(),
+      ),
+    ),
+    capturedThemes: InheritedTheme.capture(
+      from: context,
+      to: navigator.context,
+    ),
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    barrierLabel: localizations.scrimLabel,
+    barrierOnTapHint: localizations.scrimOnTapHint(
+      localizations.bottomSheetLabel,
+    ),
+    modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
+    backgroundColor: CupertinoColors.systemGroupedBackground.resolveFrom(
+      context,
+    ),
+    constraints: const BoxConstraints(maxWidth: 620),
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+    ),
+    sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+        ? AnimationStyle.noAnimation
+        : null,
+  );
+  state.settingsSheetPresented = true;
+  try {
+    await navigator.push(route);
+    // Pop resolves before the exit animation. Keep UIKit backdrops suspended
+    // until the sheet actually leaves the overlay.
+    await route.completed;
+  } finally {
+    if (context.mounted) state.settingsSheetPresented = false;
+  }
+}
 
 Future<void> showChapters(BuildContext context) async {
   final reader = context.reader;
-  final chapter = await pickChapter(
-    context,
-    chapters: reader.chapters,
-    current: reader.chapter,
-  );
+  Chapter? chapter;
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+    final state = context.stateReader;
+    if (state.readerPanelPresented) return;
+    final dark = CupertinoTheme.brightnessOf(context) == Brightness.dark;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    var unavailable = false;
+    state.chapterSheetPresented = true;
+    try {
+      // Let Flutter remove its floating native backdrops before UIKit presents.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!context.mounted) return;
+      chapter = await IosReaderChapters.present(
+        chapters: reader.chapters,
+        current: reader.chapter,
+        dark: dark,
+        disableAnimations: disableAnimations,
+      );
+    } on MissingPluginException {
+      unavailable = true;
+    } on PlatformException {
+      unavailable = true;
+    } finally {
+      if (context.mounted) state.chapterSheetPresented = false;
+    }
+    if (unavailable && context.mounted) {
+      Toast.show(message: '无法打开章节目录，请重试');
+    }
+  } else {
+    chapter = await pickChapter(
+      context,
+      chapters: reader.chapters,
+      current: reader.chapter,
+    );
+  }
   if (!context.mounted || chapter == null) return;
   reader.hideToolbar();
   if (chapter.uid != reader.chapter.uid) reader.go(chapter);
@@ -239,6 +355,22 @@ Future<T?> _options<T>(
       ),
     ),
   );
+}
+
+enum _ReaderTool { mode, autoRead }
+
+Future<void> showReaderTools(BuildContext context, TickerProvider vsync) async {
+  final tool = await _options(context, '更多阅读工具', const {
+    _ReaderTool.mode: '阅读模式',
+    _ReaderTool.autoRead: '自动阅读',
+  });
+  if (!context.mounted || tool == null) return;
+  switch (tool) {
+    case _ReaderTool.mode:
+      await chooseReadingMode(context);
+    case _ReaderTool.autoRead:
+      await chooseAutoRead(context, vsync);
+  }
 }
 
 Future<void> chooseReadingMode(BuildContext context) async {

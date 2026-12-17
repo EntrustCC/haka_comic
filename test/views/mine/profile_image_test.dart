@@ -9,7 +9,7 @@ void main() {
     expect(profile, contains('UiAvatar('));
     final source = profile + avatar;
 
-    expect(source, contains("package:haka_comic/widgets/ui_image.dart"));
+    expect(source, contains("package:cc_comic/widgets/ui_image.dart"));
     expect(source, contains('UiImage('));
     expect(
       source,

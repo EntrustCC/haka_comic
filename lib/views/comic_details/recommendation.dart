@@ -4,12 +4,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/widgets/empty.dart';
-import 'package:haka_comic/widgets/ui_image.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/widgets/empty.dart';
+import 'package:cc_comic/widgets/ui_image.dart';
 import 'package:pool/pool.dart';
 
 const _extraRecommendComicLimit = 10;

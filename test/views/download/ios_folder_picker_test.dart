@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/utils/common.dart' as platform;
-import 'package:haka_comic/utils/native_folder_picker.dart';
-import 'package:haka_comic/views/download/local_comic_importer.dart';
+import 'package:cc_comic/utils/common.dart' as platform;
+import 'package:cc_comic/utils/native_folder_picker.dart';
+import 'package:cc_comic/views/download/local_comic_importer.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

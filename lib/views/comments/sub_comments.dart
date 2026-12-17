@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/views/comments/comment_list.dart';
-import 'package:haka_comic/views/comments/comment_tile.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/views/comments/comment_list.dart';
+import 'package:cc_comic/views/comments/comment_tile.dart';
 
 class SubCommentsPage extends StatelessWidget {
   const SubCommentsPage({

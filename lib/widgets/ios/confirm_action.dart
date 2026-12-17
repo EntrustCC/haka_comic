@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:haka_comic/widgets/ios/ios_dialogs.dart';
+import 'package:cc_comic/widgets/ios/ios_dialogs.dart';
 
 Future<bool> confirmAction(
   BuildContext context, {

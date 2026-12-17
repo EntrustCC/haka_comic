@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:haka_comic/utils/request/request_state.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/utils/request/request_state.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
 
 /// Detects horizontal edge swipes to jump chapters.
 /// Left edge swipe → previous chapter, right edge swipe → next chapter.

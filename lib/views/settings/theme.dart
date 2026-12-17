@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/providers/theme_mode_provider.dart';
-import 'package:haka_comic/views/settings/widgets/menu_list_tile.dart';
+import 'package:cc_comic/providers/theme_mode_provider.dart';
+import 'package:cc_comic/views/settings/widgets/menu_list_tile.dart';
 
 class Theme extends StatelessWidget {
   const Theme({super.key});
@@ -17,6 +17,11 @@ class Theme extends StatelessWidget {
         ThemeModeOption.system: '跟随系统',
         ThemeModeOption.light: '浅色',
         ThemeModeOption.dark: '深色',
+      },
+      optionSymbol: (item) => switch (item) {
+        ThemeModeOption.system => 'circle.lefthalf.filled',
+        ThemeModeOption.light => 'sun.max',
+        ThemeModeOption.dark => 'moon',
       },
       optionIcon: (item) => Icon(switch (item) {
         ThemeModeOption.system => CupertinoIcons.circle_lefthalf_fill,

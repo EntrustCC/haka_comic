@@ -11,6 +11,7 @@ class CommentListFooter extends StatelessWidget {
     required this.more,
     required this.onLoad,
     required this.noun,
+    this.onWrite,
   });
 
   final bool loading;
@@ -19,13 +20,50 @@ class CommentListFooter extends StatelessWidget {
   final bool more;
   final String noun;
   final VoidCallback onLoad;
+  final VoidCallback? onWrite;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     if (loading) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(child: CupertinoActivityIndicator()),
+      return Semantics(
+        liveRegion: true,
+        label: '正在加载$noun',
+        child: const Padding(
+          padding: EdgeInsets.all(24),
+          child: Center(child: CupertinoActivityIndicator()),
+        ),
+      );
+    }
+    if (empty && (failed || !more)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              failed
+                  ? CupertinoIcons.exclamationmark_circle
+                  : CupertinoIcons.chat_bubble_2,
+              size: 38,
+              color: colors.onSurfaceVariant,
+            ),
+            const SizedBox(height: 12),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                failed ? '$noun加载失败' : '暂时没有$noun',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            if (failed || onWrite != null)
+              TextButton(
+                onPressed: failed ? onLoad : onWrite,
+                child: Text(failed ? '重新加载' : '写第一条$noun'),
+              ),
+          ],
+        ),
       );
     }
     if (failed || more) {
@@ -36,24 +74,12 @@ class CommentListFooter extends StatelessWidget {
         ),
       );
     }
-    final colors = Theme.of(context).colorScheme;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: empty ? 52 : 20),
-      child: Column(
-        children: [
-          if (empty) ...[
-            Icon(
-              CupertinoIcons.chat_bubble_2,
-              size: 38,
-              color: colors.onSurfaceVariant,
-            ),
-            const SizedBox(height: 12),
-          ],
-          Text(
-            empty ? '暂时没有$noun' : '已显示全部$noun',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ],
+      padding: const EdgeInsets.symmetric(vertical: 20),
+      child: Text(
+        '已显示全部$noun',
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodyMedium,
       ),
     );
   }

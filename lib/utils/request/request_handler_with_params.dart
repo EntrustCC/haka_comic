@@ -1,4 +1,4 @@
-import 'package:haka_comic/utils/request/request_handler.dart';
+import 'package:cc_comic/utils/request/request_handler.dart';
 
 class RequestHandlerWithParams<T, P> extends RequestHandler<T, P> {
   late P _lastParam;

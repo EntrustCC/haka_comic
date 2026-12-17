@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/network/models.dart';
+import 'package:cc_comic/network/models.dart';
 
 void main() {
   test('parses extra recommendation comic id response', () {

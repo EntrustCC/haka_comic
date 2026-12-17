@@ -1,15 +1,18 @@
+import 'dart:io';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoIcons, CupertinoSliverRefreshControl;
+    show CupertinoIcons, CupertinoNavigationBar, CupertinoSliverRefreshControl;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/views/comments/comment_input.dart';
-import 'package:haka_comic/views/comments/comment_list_footer.dart';
-import 'package:haka_comic/views/comments/comment_tile.dart';
-import 'package:haka_comic/views/comments/thumb_up.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/views/comments/comment_input.dart';
+import 'package:cc_comic/views/comments/comment_list_footer.dart';
+import 'package:cc_comic/views/comments/comment_tile.dart';
+import 'package:cc_comic/views/comments/thumb_up.dart';
+import 'package:cc_comic/widgets/ios/ios_glass_button.dart';
+import 'package:cc_comic/widgets/toast.dart';
 
 typedef CommentBatch = ({List<CommentEntry> items, int total, int pages});
 typedef ThreadLink = ({Comment comment, ValueChanged<int> onTotal});
@@ -57,6 +60,7 @@ class _CommentListState extends State<CommentList> {
   int _total = 0;
   int _request = 0;
   bool _loading = false;
+  bool _editing = false;
   int? _failedPage;
 
   @override
@@ -220,19 +224,46 @@ class _CommentListState extends State<CommentList> {
     final original = widget.original;
     final noun = widget.noun;
     final firstFailed = _failedPage == 1 && _page > 0;
+    final footer = CommentListFooter(
+      loading: _loading,
+      failed: _failedPage != null,
+      empty: items.isEmpty,
+      more: _page < _pages,
+      noun: noun,
+      onLoad: () => _fetch(_failedPage ?? _page + 1),
+      onWrite: widget.send != null && !_editing
+          ? () => _input.currentState?.replyTo(null)
+          : null,
+    );
     return Scaffold(
       backgroundColor: colors.surface,
-      appBar: AppBar(
-        centerTitle: true,
-        leading: IconButton(
-          tooltip: '返回',
-          icon: const Icon(CupertinoIcons.back),
+      appBar: CupertinoNavigationBar(
+        transitionBetweenRoutes: false,
+        automaticallyImplyLeading: false,
+        backgroundColor: colors.surface,
+        border: null,
+        leading: _DiscussionAction(
+          label: '返回',
+          symbol: 'chevron.backward',
+          icon: CupertinoIcons.back,
           onPressed: () => Navigator.of(
             context,
             rootNavigator: !Navigator.of(context).canPop(),
           ).maybePop(),
         ),
-        title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        middle: Text(
+          widget.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: _editing
+            ? _DiscussionAction(
+                label: '收起键盘',
+                symbol: 'keyboard.chevron.compact.down',
+                icon: CupertinoIcons.keyboard_chevron_compact_down,
+                onPressed: () => _input.currentState?.dismissKeyboard(),
+              )
+            : null,
       ),
       body: SafeArea(
         top: false,
@@ -257,22 +288,25 @@ class _CommentListState extends State<CommentList> {
                           onReply: () => _input.currentState?.replyTo(null),
                         ),
                       ),
-                    if (_page > 0)
+                    if (items.isNotEmpty)
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 16, 16, 4),
+                          padding: const EdgeInsets.fromLTRB(18, 14, 16, 4),
                           child: Row(
                             children: [
-                              Expanded(
+                              Flexible(
                                 child: Semantics(
                                   header: true,
                                   child: Text('全部$noun', style: AppTheme.title),
                                 ),
                               ),
-                              Text(
-                                '$_total',
-                                style: AppTheme.subhead.copyWith(
-                                  color: colors.onSurfaceVariant,
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  '$_total',
+                                  style: AppTheme.rowTitle.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
                             ],
@@ -297,30 +331,35 @@ class _CommentListState extends State<CommentList> {
                       itemBuilder: (_, i) => _row(items[i]),
                     ),
                     if (!firstFailed)
-                      SliverToBoxAdapter(
-                        child: CommentListFooter(
-                          loading: _loading,
-                          failed: _failedPage != null,
-                          empty: items.isEmpty,
-                          more: _page < _pages,
-                          noun: noun,
-                          onLoad: () => _fetch(_failedPage ?? _page + 1),
-                        ),
-                      ),
+                      if (original == null && items.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(child: footer),
+                        )
+                      else
+                        SliverToBoxAdapter(child: footer),
                   ],
                 ),
               ),
               if (widget.send != null)
-                CommentInput(
-                  key: _input,
-                  availableHeight: box.maxHeight,
-                  placeholder: original == null
-                      ? '写$noun…'
-                      : '回复 ${original.user.name}…',
-                  autofocus: widget.autofocus,
-                  send: widget.send!,
-                  reply: widget.reply,
-                  onSent: _sent,
+                Focus(
+                  canRequestFocus: false,
+                  onFocusChange: (editing) {
+                    if (mounted && editing != _editing) {
+                      setState(() => _editing = editing);
+                    }
+                  },
+                  child: CommentInput(
+                    key: _input,
+                    availableHeight: box.maxHeight,
+                    placeholder: original == null
+                        ? '写$noun…'
+                        : '回复 ${original.user.name}…',
+                    autofocus: widget.autofocus,
+                    send: widget.send!,
+                    reply: widget.reply,
+                    onSent: _sent,
+                  ),
                 ),
             ],
           ),
@@ -328,4 +367,37 @@ class _CommentListState extends State<CommentList> {
       ),
     );
   }
+}
+
+/// Native views stay in the navigation bar, never in scrolling comment cells.
+class _DiscussionAction extends StatelessWidget {
+  const _DiscussionAction({
+    required this.label,
+    required this.symbol,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String symbol;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 44,
+    child: Platform.isIOS
+        ? IosGlassButton(
+            label: label,
+            systemImage: symbol,
+            iconOnly: true,
+            onPressed: onPressed,
+          )
+        : IconButton(
+            tooltip: label,
+            icon: Icon(icon, size: 22),
+            color: Theme.of(context).colorScheme.primary,
+            onPressed: onPressed,
+          ),
+  );
 }

@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/providers/search_provider.dart';
-import 'package:haka_comic/views/search/search_bar.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/views/search/hot_search_words.dart';
-import 'package:haka_comic/views/search/search_history.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/providers/search_provider.dart';
+import 'package:cc_comic/views/search/search_bar.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/views/search/hot_search_words.dart';
+import 'package:cc_comic/views/search/search_history.dart';
 import 'package:provider/provider.dart';
 
 class Search extends StatefulWidget {

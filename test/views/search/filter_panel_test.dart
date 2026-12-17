@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/utils/shared_preferences_util.dart';
-import 'package:haka_comic/views/search/filter_panel.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/utils/shared_preferences_util.dart';
+import 'package:cc_comic/views/search/filter_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 // ignore: depend_on_referenced_packages
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/theme/app_theme.dart';
+import 'package:cc_comic/theme/app_theme.dart';
 
 /// Only offer expansion when the text actually wraps past the visible lines.
 class ExpandableText extends StatefulWidget {

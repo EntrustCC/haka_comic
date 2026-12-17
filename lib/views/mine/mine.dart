@@ -1,20 +1,34 @@
+import 'dart:io';
+
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/views/mine/ios_mine_view.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/views/home/navigation.dart';
+import 'package:go_router/go_router.dart';
+import 'package:cc_comic/views/home/navigation.dart';
 
 export 'reading_library.dart' show FavoritePreview;
 
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/providers/user_provider.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/mine/mine_menu_row.dart';
-import 'package:haka_comic/views/mine/profile.dart';
-import 'package:haka_comic/views/mine/reading_library.dart';
-import 'package:haka_comic/widgets/ios/ios_grouped_section.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/providers/user_provider.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/views/mine/mine_menu_row.dart';
+import 'package:cc_comic/views/mine/profile.dart';
+import 'package:cc_comic/views/mine/reading_library.dart';
+import 'package:cc_comic/widgets/ios/ios_grouped_section.dart';
 
 class Mine extends StatefulWidget {
-  const Mine({super.key, this.controller});
+  const Mine({
+    super.key,
+    this.controller,
+    this.scrollRequest = 0,
+    this.bottomClearance = 0,
+    this.isActive = true,
+  });
 
   final ScrollController? controller;
+  final int scrollRequest;
+  final double bottomClearance;
+  final bool isActive;
 
   @override
   State<Mine> createState() => _MineState();
@@ -24,25 +38,24 @@ class _MineState extends State<Mine> {
   @override
   void initState() {
     super.initState();
-    context.userReader.userHandler.run();
+    if (AppConf.instance.isLogged) context.userReader.userHandler.run();
   }
 
   @override
   Widget build(BuildContext context) {
     final state = context.userSelector((p) => p.userHandler.state);
+    if (Platform.isIOS) return _nativeBody(context, state);
     return SafeArea(
       top: !usesHomeTabs(context),
       bottom: !usesHomeTabs(context),
       child: CustomScrollView(
         controller: widget.controller,
         slivers: [
-          const HomeHeader(title: '我的'),
+          const HomeHeader(title: '我的', tab: HomeTab.mine),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             sliver: SliverList.list(
               children: [
-                _ProfileHeader(state: state),
-                const SizedBox(height: 28),
                 const IosGroupedSection(
                   header: '阅读资料库',
                   cornerRadius: 20,
@@ -79,6 +92,8 @@ class _MineState extends State<Mine> {
                   ],
                 ),
                 const SizedBox(height: 28),
+                _ProfileHeader(state: state),
+                const SizedBox(height: 28),
                 const IosGroupedSection(
                   header: '应用',
                   cornerRadius: 20,
@@ -99,6 +114,91 @@ class _MineState extends State<Mine> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _nativeBody(
+    BuildContext context,
+    RequestState<UserProfileResponse> state,
+  ) {
+    final compact = usesHomeTabs(context);
+    final signedIn = AppConf.instance.isLogged;
+    return ColoredBox(
+      color: CupertinoColors.systemGroupedBackground.resolveFrom(context),
+      child: SafeArea(
+        bottom: !compact,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (compact)
+              const IosHomeNavigationHeader(tab: HomeTab.mine)
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    '我的',
+                    style: CupertinoTheme.of(context)
+                        .textTheme
+                        .navLargeTitleTextStyle,
+                  ),
+                ),
+              ),
+            Expanded(
+              child: MineHistoryCount(
+                builder: (context, history, refreshHistory) {
+                  Widget body(
+                    MineCount favorites,
+                    Future<void> Function()? refreshFavorites,
+                  ) => IosMineView(
+                    snapshot: IosMineSnapshot(
+                      signedIn: signedIn,
+                      profile: state,
+                      history: history,
+                      favorites: favorites,
+                    ),
+                    scrollRequest: widget.scrollRequest,
+                    bottomClearance: widget.bottomClearance,
+                    onAction: (action) async {
+                      if (!mounted ||
+                          !widget.isActive ||
+                          ModalRoute.of(context)?.isCurrent == false) {
+                        return;
+                      }
+                      final currentSignedIn = AppConf.instance.isLogged;
+                      final profileRequest = context.userReader.userHandler;
+                      switch (action) {
+                        case IosMineAction.refresh:
+                          await Future.wait([
+                            refreshHistory(),
+                            if (currentSignedIn) profileRequest.run(),
+                            if (currentSignedIn && refreshFavorites != null)
+                              refreshFavorites(),
+                          ]);
+                        case IosMineAction.retryProfile:
+                          if (currentSignedIn) await profileRequest.run();
+                        default:
+                          final destination = action.destination(
+                            signedIn: currentSignedIn,
+                          );
+                          if (destination != null) {
+                            await context.push<void>(destination);
+                          }
+                      }
+                    },
+                  );
+                  return signedIn
+                      ? MineFavoriteCount(
+                          builder: (_, count, refresh) => body(count, refresh),
+                        )
+                      : body(const MineCount(), null);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

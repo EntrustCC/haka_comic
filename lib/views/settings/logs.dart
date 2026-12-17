@@ -1,13 +1,13 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/widgets/error_page.dart';
-import 'package:haka_comic/widgets/ios/ios_dialogs.dart';
-import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
-import 'package:haka_comic/widgets/toast.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/widgets/error_page.dart';
+import 'package:cc_comic/widgets/ios/ios_dialogs.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
+import 'package:cc_comic/widgets/toast.dart';
 
 class Logs extends StatefulWidget {
   const Logs({super.key});

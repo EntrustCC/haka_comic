@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/extension.dart';
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/extension.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoIcons, CupertinoActivityIndicator;
 
-import 'package:haka_comic/widgets/ui_image.dart';
+import 'package:cc_comic/widgets/ui_image.dart';
 
 const double _kPreviewHeight = 135;
 const double _kComicItemWidth = 100;

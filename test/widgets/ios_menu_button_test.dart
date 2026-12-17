@@ -1,7 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/widgets/ios/ios_menu_button.dart';
+import 'package:cc_comic/widgets/ios/ios_menu_button.dart';
 
 void main() {
   testWidgets('selecting an option returns its id and closes the menu', (

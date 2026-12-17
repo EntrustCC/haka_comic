@@ -1,8 +1,8 @@
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/router/route_observer.dart';
-import 'package:haka_comic/utils/extension.dart';
-import 'package:haka_comic/widgets/retry_for_image.dart';
+import 'package:cc_comic/router/route_observer.dart';
+import 'package:cc_comic/utils/extension.dart';
+import 'package:cc_comic/widgets/retry_for_image.dart';
 import 'package:pool/pool.dart';
 
 class _UiImage extends StatelessWidget {

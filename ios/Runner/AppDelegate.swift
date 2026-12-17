@@ -30,6 +30,18 @@ import UIKit
       CcNativeUiPlugin.register(with: registrar)
     }
 
+    if !registry.hasPlugin(CcDiscoveryFactory.pluginKey),
+      let registrar = registry.registrar(forPlugin: CcDiscoveryFactory.pluginKey)
+    {
+      registrar.register(CcDiscoveryFactory(messenger: registrar.messenger()), withId: CcDiscoveryFactory.viewType)
+    }
+
+    if !registry.hasPlugin(CcMineFactory.pluginKey),
+      let registrar = registry.registrar(forPlugin: CcMineFactory.pluginKey)
+    {
+      registrar.register(CcMineFactory(messenger: registrar.messenger()), withId: CcMineFactory.viewType)
+    }
+
     if !registry.hasPlugin(HakaIosFileSaverPlugin.pluginKey),
       let registrar = registry.registrar(forPlugin: HakaIosFileSaverPlugin.pluginKey)
     {

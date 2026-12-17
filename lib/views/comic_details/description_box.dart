@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/views/comic_details/title_box.dart';
-import 'package:haka_comic/widgets/ios/expandable_text.dart';
+import 'package:cc_comic/views/comic_details/title_box.dart';
+import 'package:cc_comic/widgets/ios/expandable_text.dart';
 
 class DescriptionBox extends StatelessWidget {
   const DescriptionBox({super.key, required this.description});

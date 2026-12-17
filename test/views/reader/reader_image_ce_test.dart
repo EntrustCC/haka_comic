@@ -1,17 +1,17 @@
 import 'dart:io';
 
 import 'package:cached_network_image_ce/cached_network_image.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActivityIndicator;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/database/images_helper.dart';
-import 'package:haka_comic/views/reader/widgets/reader_image.dart';
-import 'package:haka_comic/widgets/retry_for_image.dart';
+import 'package:cc_comic/database/images_helper.dart';
+import 'package:cc_comic/views/reader/widgets/reader_image.dart';
+import 'package:cc_comic/widgets/retry_for_image.dart';
 
 void main() {
   test('ReaderImage CE uses the cached_network_image_ce provider', () {
-    final source = File(
-      'lib/views/reader/widgets/reader_image.dart',
-    ).readAsStringSync();
+    final source = File('lib/views/reader/widgets/reader_image.dart')
+        .readAsStringSync();
 
     expect(
       source,
@@ -23,9 +23,8 @@ void main() {
   });
 
   test('reader preloader uses the same CE network provider', () {
-    final source = File(
-      'lib/views/reader/utils/image_preload_controller.dart',
-    ).readAsStringSync();
+    final source = File('lib/views/reader/utils/image_preload_controller.dart')
+        .readAsStringSync();
 
     expect(
       source,
@@ -120,6 +119,41 @@ void main() {
     final aspectRatio = tester.widget<AspectRatio>(find.byType(AspectRatio));
     expect(aspectRatio.aspectRatio, 0.5);
   });
+
+  for (final reduceMotion in [false, true]) {
+    testWidgets(
+      'unknown image progress is visible (reduce motion: $reduceMotion)',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(disableAnimations: reduceMotion),
+              child: child!,
+            ),
+            home: ReaderImage(
+              url: 'missing-reader-loading-fixture.png',
+              onImageSizeChanged: (_, _) {},
+            ),
+          ),
+        );
+
+        final indicator = tester.widget<CupertinoActivityIndicator>(
+          find.byType(CupertinoActivityIndicator),
+        );
+        // The partially revealed indicator paints zero ticks at progress 0.
+        expect(indicator.progress, greaterThan(0.0));
+        expect(indicator.animating, !reduceMotion);
+        expect(find.bySemanticsLabel('正在加载漫画图片'), findsOneWidget);
+        if (reduceMotion) {
+          final retry = tester.widget<RetryForImage>(
+            find.byType(RetryForImage),
+          );
+          expect(retry.fadeDuration, Duration.zero);
+        }
+      },
+    );
+  }
 
   testWidgets('network ReaderImage applies the requested memory cache width', (
     tester,

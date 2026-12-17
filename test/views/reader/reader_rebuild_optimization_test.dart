@@ -5,16 +5,16 @@ import 'dart:ui' show SemanticsAction;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/views/reader/providers/list_state_provider.dart';
-import 'package:haka_comic/views/reader/providers/reader_provider.dart';
-import 'package:haka_comic/views/reader/state/comic_state.dart';
-import 'package:haka_comic/views/reader/widgets/app_bar.dart';
-import 'package:haka_comic/views/reader/widgets/bottom.dart';
-import 'package:haka_comic/views/reader/widgets/next_chapter.dart';
-import 'package:haka_comic/views/reader/widgets/reader_keyboard_listener.dart';
-import 'package:haka_comic/views/reader/widgets/vertical_list/gesture.dart';
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/views/reader/providers/list_state_provider.dart';
+import 'package:cc_comic/views/reader/providers/reader_provider.dart';
+import 'package:cc_comic/views/reader/state/comic_state.dart';
+import 'package:cc_comic/views/reader/widgets/app_bar.dart';
+import 'package:cc_comic/views/reader/widgets/bottom.dart';
+import 'package:cc_comic/views/reader/widgets/next_chapter.dart';
+import 'package:cc_comic/views/reader/widgets/reader_keyboard_listener.dart';
+import 'package:cc_comic/views/reader/widgets/vertical_list/gesture.dart';
 import 'package:provider/provider.dart';
 
 void main() {

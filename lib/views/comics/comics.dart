@@ -1,17 +1,16 @@
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:haka_comic/mixin/pagination.dart';
-import 'package:haka_comic/network/http.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/providers/block_provider.dart';
-import 'package:haka_comic/utils/log.dart';
-import 'package:haka_comic/utils/request/request.dart';
-import 'package:haka_comic/views/comics/comics_page.dart';
-import 'package:haka_comic/widgets/error_page.dart';
-import 'package:haka_comic/widgets/empty.dart';
-import 'package:haka_comic/widgets/ios/ios_menu_button.dart';
-import 'package:haka_comic/widgets/ios/ios_page_scaffold.dart';
+import 'package:cc_comic/mixin/pagination.dart';
+import 'package:cc_comic/network/http.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/providers/block_provider.dart';
+import 'package:cc_comic/utils/log.dart';
+import 'package:cc_comic/utils/request/request.dart';
+import 'package:cc_comic/views/comics/comics_page.dart';
+import 'package:cc_comic/widgets/error_page.dart';
+import 'package:cc_comic/widgets/ios/ios_menu_button.dart';
+import 'package:cc_comic/widgets/ios/ios_page_scaffold.dart';
 
 class Comics extends StatefulWidget {
   const Comics({
@@ -22,7 +21,10 @@ class Comics extends StatefulWidget {
     this.ct,
     this.ca,
     this.navigationTitle,
+    this.fetch = fetchComics,
   });
+
+  final Future<ComicsResponse> Function(ComicsPayload) fetch;
 
   // Tag
   final String? t;
@@ -49,9 +51,9 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
   ComicSortType sortType = ComicSortType.dd;
   int page = 1;
   bool _pageRequestLoading = false;
-  bool _loadMoreScheduled = false;
+  int? _failedAppend;
 
-  late final handler = fetchComics.useRequest(
+  late final handler = widget.fetch.useRequest(
     defaultParams: ComicsPayload(
       c: widget.c,
       s: sortType,
@@ -83,25 +85,16 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
   @override
   Future<void> loadMore() async {
     final pages = handler.state.data?.comics.pages ?? 1;
-    if (page >= pages) return;
+    if (page >= pages || _failedAppend != null || handler.state.loading) return;
     await _onPageChange(page + 1);
   }
 
-  void _scheduleLoadMore() {
-    if (_loadMoreScheduled || _pageRequestLoading || pagination) return;
-    _loadMoreScheduled = true;
-    // 避免滚动通知在 build 阶段触发修改页面状态。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadMoreScheduled = false;
-      if (mounted) unawaited(loadMore());
-    });
-  }
-
   Future<void> _onPageChange(int page) async {
-    final lastPage = handler.state.data?.comics.pages ?? 1;
+    final previous = handler.state.data;
+    final lastPage = previous?.comics.pages ?? 1;
     if (page < 1 || page > lastPage || _pageRequestLoading) return;
     setState(() {
-      this.page = page;
+      _failedAppend = null;
       _pageRequestLoading = true;
     });
     try {
@@ -116,6 +109,14 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
           ct: widget.ct,
         ),
       );
+      if (!mounted) return;
+      if (handler.state.hasError && !pagination && previous != null) {
+        // 请求层会在失败时清空数据，追加失败时保留已读内容，只重试失败页。
+        _failedAppend = page;
+        handler.mutate(previous);
+      } else {
+        this.page = page;
+      }
     } finally {
       if (mounted) setState(() => _pageRequestLoading = false);
     }
@@ -123,10 +124,20 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
 
   @override
   Widget build(BuildContext context) {
+    final category = widget.c?.trim();
+    final categoryTitle = category == null || category.isEmpty
+        ? null
+        : category;
     final title =
-        widget.c ?? widget.t ?? widget.a ?? widget.ct ?? widget.ca ?? '最近更新';
+        categoryTitle ??
+        widget.navigationTitle ??
+        widget.t ??
+        widget.a ??
+        widget.ct ??
+        widget.ca ??
+        '最近更新';
     return IosPageScaffold(
-      title: widget.navigationTitle ?? title,
+      title: title,
       trailing: IosMenuButton(
         tooltip: '排序',
         // 原生按钮以符号显示当前选中的排序方式。
@@ -139,7 +150,7 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
                 id: type.name,
                 title: type.title,
                 selected: type == sortType,
-                enabled: !_pageRequestLoading,
+                enabled: !_pageRequestLoading && !handler.state.loading,
               ),
             )
             .toList(),
@@ -148,9 +159,12 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
         ),
       ),
       body: switch (handler.state) {
-        RequestState(:final data) when data != null => _buildComicList(data),
-        Error(:final error) => ErrorPage(
-          errorMessage: error.toString(),
+        RequestState(:final data) when data != null => _buildComicList(
+          data,
+          category: categoryTitle,
+        ),
+        Error() => ErrorPage(
+          errorMessage: '漫画加载失败，请检查网络连接',
           onRetry: handler.refresh,
         ),
         _ => const Center(child: CupertinoActivityIndicator()),
@@ -158,42 +172,47 @@ class _ComicsState extends State<Comics> with RequestMixin, PaginationMixin {
     );
   }
 
-  Widget _buildComicList(ComicsResponse data) {
+  Widget _buildComicList(ComicsResponse data, {required String? category}) {
     final comics = context.filtered(data.comics.docs);
-    if (data.comics.docs.isEmpty && data.comics.pages <= 1) {
-      return const Empty();
-    }
-
+    final retryPage = _failedAppend;
     return ComicsPage(
       comics: comics,
+      categoryTotal: category == null ? null : data.comics.total,
       loading: handler.state.loading,
       currentPage: page,
       pages: data.comics.pages,
       pagination: pagination,
       onPageChange: (target) => unawaited(_onPageChange(target)),
-      onLoadMore: _scheduleLoadMore,
+      onLoadMore: () => unawaited(loadMore()),
+      onRetry: retryPage == null
+          ? null
+          : () => unawaited(_onPageChange(retryPage)),
       scrollController: pagination ? null : scrollController,
     );
   }
 
   void _onSortTypeChange(ComicSortType type) {
-    if (type == sortType) return;
+    if (type == sortType || _pageRequestLoading || handler.state.loading) {
+      return;
+    }
     setState(() {
       sortType = type;
       page = 1;
-      _pageRequestLoading = false;
+      _failedAppend = null;
     });
     handler.mutate(ComicsResponse.empty);
-    unawaited(handler.run(
-      ComicsPayload(
-        c: widget.c,
-        s: type,
-        page: 1,
-        t: widget.t,
-        ca: widget.ca,
-        a: widget.a,
-        ct: widget.ct,
+    unawaited(
+      handler.run(
+        ComicsPayload(
+          c: widget.c,
+          s: type,
+          page: 1,
+          t: widget.t,
+          ca: widget.ca,
+          a: widget.a,
+          ct: widget.ct,
+        ),
       ),
-    ));
+    );
   }
 }

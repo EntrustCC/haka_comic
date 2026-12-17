@@ -1,23 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:haka_comic/config/app_config.dart';
-import 'package:haka_comic/database/read_record_helper.dart';
-import 'package:haka_comic/network/models.dart' as net;
-import 'package:haka_comic/providers/block_provider.dart';
-import 'package:haka_comic/providers/search_provider.dart';
-import 'package:haka_comic/providers/user_provider.dart';
-import 'package:haka_comic/views/comic_details/collect_action.dart';
-import 'package:haka_comic/views/mine/mine.dart' show FavoritePreview;
-import 'package:haka_comic/theme/app_theme.dart';
-import 'package:haka_comic/utils/shared_preferences_util.dart';
-import 'package:haka_comic/views/categories/categories.dart';
-import 'package:haka_comic/views/comic_details/chapters_list.dart';
-import 'package:haka_comic/views/comic_details/read_buttons.dart';
-import 'package:haka_comic/views/home/navigation.dart';
-import 'package:haka_comic/views/search/search_comics.dart';
-import 'package:haka_comic/widgets/deferred_blur.dart';
-import 'package:haka_comic/widgets/ios/transparency.dart';
+import 'package:cc_comic/config/app_config.dart';
+import 'package:cc_comic/database/read_record_helper.dart';
+import 'package:cc_comic/network/models.dart' as net;
+import 'package:cc_comic/providers/block_provider.dart';
+import 'package:cc_comic/providers/search_provider.dart';
+import 'package:cc_comic/providers/user_provider.dart';
+import 'package:cc_comic/views/comic_details/collect_action.dart';
+import 'package:cc_comic/views/mine/mine.dart' show FavoritePreview;
+import 'package:cc_comic/theme/app_theme.dart';
+import 'package:cc_comic/utils/shared_preferences_util.dart';
+import 'package:cc_comic/views/categories/categories.dart';
+import 'package:cc_comic/views/comic_details/chapters_list.dart';
+import 'package:cc_comic/views/comic_details/comic_actions.dart';
+import 'package:cc_comic/views/comic_details/read_buttons.dart';
+import 'package:cc_comic/views/home/navigation.dart';
+import 'package:cc_comic/views/search/search_comics.dart';
+import 'package:cc_comic/widgets/deferred_blur.dart';
+import 'package:cc_comic/widgets/ios/transparency.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -105,13 +106,22 @@ void main() {
     },
   );
 
-  testWidgets('resume preserves chapter and page, restart clears both', (
+  testWidgets('resume keeps the reading position and restart is in More', (
     tester,
   ) async {
     final calls = <(String?, int?)>[];
     await _pumpCompact(
       tester,
       Scaffold(
+        appBar: AppBar(
+          actions: [
+            ComicMoreMenu(
+              onCopyTitle: () {},
+              onChooseFolder: () {},
+              onRestart: () => calls.add((null, null)),
+            ),
+          ],
+        ),
         body: Center(
           child: ComicReadButtons(
             readRecord: ComicReadRecord(
@@ -127,7 +137,11 @@ void main() {
       ),
     );
     await tester.tap(find.text('继续阅读'));
+    expect(find.text('从头开始'), findsNothing);
+    await tester.tap(find.byTooltip('更多操作'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('从头开始'));
+    await tester.pumpAndSettle();
     expect(calls, [('c4', 6), (null, null)]);
   });
 

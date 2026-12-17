@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/utils/log.dart';
+import 'package:cc_comic/utils/log.dart';
 import 'package:legalize/legalize.dart';
 import 'package:path/path.dart' as p;
 

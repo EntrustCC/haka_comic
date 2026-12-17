@@ -1,8 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoActivityIndicator, CupertinoIcons, CupertinoTextField;
 import 'package:material_ui/material_ui.dart';
-import 'package:haka_comic/network/models.dart';
-import 'package:haka_comic/theme/app_theme.dart';
+import 'package:cc_comic/network/models.dart';
+import 'package:cc_comic/theme/app_theme.dart';
 
 class CommentInput extends StatefulWidget {
   const CommentInput({
@@ -34,6 +34,8 @@ class CommentInputState extends State<CommentInput> {
   Comment? _target;
   bool _sending = false;
   bool _failed = false;
+
+  void dismissKeyboard() => _focus.unfocus();
 
   void replyTo(Comment? target) {
     if (_sending) return;
@@ -99,57 +101,61 @@ class CommentInputState extends State<CommentInput> {
     final compact = widget.availableHeight < 190;
     final short = widget.availableHeight < 320;
     final target = _target;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(
-          top: BorderSide(
-            color: colors.outlineVariant,
-            width: AppTheme.hairline,
-          ),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 12, vertical: compact ? 0 : 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(24),
+          border: MediaQuery.highContrastOf(context)
+              ? Border.all(color: colors.onSurfaceVariant)
+              : null,
         ),
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(14, compact ? 0 : 6, 8, compact ? 0 : 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (target != null && !compact)
-              Row(
-                children: [
-                  const Icon(CupertinoIcons.reply, size: 17),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      '回复 ${target.user.name} · ${target.content}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTheme.subhead.copyWith(
-                        color: colors.onSurfaceVariant,
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 16),
+                child: Row(
+                  children: [
+                    Icon(CupertinoIcons.reply, size: 17, color: colors.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        '回复 ${target.user.name} · ${target.content}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.subhead.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: '取消回复',
-                    onPressed: _sending ? null : () => replyTo(null),
-                    icon: const Icon(
-                      CupertinoIcons.xmark_circle_fill,
-                      size: 19,
+                    IconButton(
+                      tooltip: '取消回复',
+                      onPressed: _sending ? null : () => replyTo(null),
+                      icon: const Icon(
+                        CupertinoIcons.xmark_circle_fill,
+                        size: 19,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             if (_failed && !compact)
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  '发送失败，请重试',
-                  style: AppTheme.subhead.copyWith(color: colors.error),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    '发送失败，请重试',
+                    style: AppTheme.subhead.copyWith(color: colors.error),
+                  ),
                 ),
               ),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 if (compact && target != null)
                   IconButton(
@@ -174,9 +180,11 @@ class CommentInputState extends State<CommentInput> {
                         : 4,
                     keyboardType: TextInputType.multiline,
                     textInputAction: TextInputAction.newline,
-                    padding: EdgeInsets.symmetric(
-                      vertical: compact ? 4 : 11,
-                      horizontal: 15,
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      compact && target != null ? 0 : 16,
+                      compact ? 4 : 12,
+                      0,
+                      compact ? 4 : 12,
                     ),
                     placeholder: target == null
                         ? widget.placeholder
@@ -187,10 +195,7 @@ class CommentInputState extends State<CommentInput> {
                       color: colors.onSurfaceVariant,
                     ),
                     style: AppTheme.rowTitle.copyWith(color: colors.onSurface),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(21),
-                    ),
+                    decoration: null,
                   ),
                 ),
                 const SizedBox(width: 4),
